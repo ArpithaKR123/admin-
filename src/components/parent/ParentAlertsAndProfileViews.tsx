@@ -154,8 +154,9 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
           <Bell className="w-8 h-8 text-[#94A3B8]" />
           <div className="text-[15px] font-bold text-[#0B1C30]">{t('parent.alerts.empty')}</div>
           <p className="text-[13px] max-w-md">
-            You will automatically receive real-time alerts here when your child&apos;s bus starts
-            a trip, boards your child, or enters {school.alertRadiusMeters}m of {school.name}.
+            You will automatically receive real-time alerts here when your child&apos;s bus is
+            within 5 minutes of their pickup location, boards your child, or enters{' '}
+            {school.alertRadiusMeters}m of {school.name}.
           </p>
         </div>
       ) : (

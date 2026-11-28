@@ -25,7 +25,11 @@ import {
 } from './geofence.ts';
 import { resolveRealTracker } from './tracker.ts';
 import { getCallServiceStatus, initiateVoiceCall } from './twilio.ts';
-import { invalidateCombinedRouteCache, parseTripProgressNotes } from './combinedRoute.ts';
+import {
+  invalidateCombinedRouteCache,
+  isValidCoordinate,
+  parseTripProgressNotes,
+} from './combinedRoute.ts';
 
 let ioInstance: SocketIOServer | null = null;
 let pollingTimer: NodeJS.Timeout | null = null;
@@ -119,10 +123,181 @@ export async function evaluateBusGeofenceAndAlert(params: {
     return { busId, distanceMeters, proximityStatus, etaMinutes };
   }
 
+  const [bus] = await db.select().from(buses).where(eq(buses.id, busId)).limit(1);
+  if (!bus) {
+    return { busId, distanceMeters, proximityStatus, etaMinutes };
+  }
+
+  const driverRows = bus.driverId
+    ? await db.select().from(drivers).where(eq(drivers.id, bus.driverId)).limit(1)
+    : [];
+  const driverName = driverRows[0]?.name || 'Assigned Driver';
+  const busStudents = await db.select().from(students).where(eq(students.busId, bus.id));
+  const callService = getCallServiceStatus();
+  const locText = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+
+  // 1. Automatic 5-minute pre-arrival alerts before reaching each student's pickup location
+  const PICKUP_ALERT_MINUTES = 5;
+  const PICKUP_ALERT_RADIUS_METERS = 2000;
+  if (busStudents.length > 0) {
+    const progress = parseTripProgressNotes(activeTrip.notes);
+    const pickedUpMap = progress.pickedUp || {};
+
+    const stopIds = Array.from(
+      new Set(busStudents.map((s) => s.stopId).filter((id): id is number => id !== null))
+    );
+    const stopRows =
+      stopIds.length > 0 ? await db.select().from(busStops).where(inArray(busStops.id, stopIds)) : [];
+    const stopById = new Map(stopRows.map((st) => [st.id, st]));
+
+    const parentIds = Array.from(new Set(busStudents.map((s) => s.parentId)));
+    const targetParents =
+      parentIds.length > 0
+        ? await db
+            .select()
+            .from(parents)
+            .where(and(inArray(parents.id, parentIds), eq(parents.active, true)))
+        : [];
+    const parentById = new Map(targetParents.map((p) => [p.id, p]));
+
+    interface ClaimedStudentAlert {
+      student: typeof busStudents[number];
+      stopLabel: string;
+      distanceMeters: number;
+      etaMinutes: number;
+    }
+    const newlyTriggeredByParent = new Map<number, ClaimedStudentAlert[]>();
+
+    for (const stu of busStudents) {
+      // Do not alert parents for children already boarded on this trip
+      if (pickedUpMap[String(stu.id)]) continue;
+
+      const assignedStop = stu.stopId ? stopById.get(stu.stopId) : undefined;
+      let targetLat: number | null = null;
+      let targetLng: number | null = null;
+      if (isValidCoordinate(stu.pickupLat, stu.pickupLng)) {
+        targetLat = stu.pickupLat;
+        targetLng = stu.pickupLng;
+      } else if (assignedStop && isValidCoordinate(assignedStop.lat, assignedStop.lng)) {
+        targetLat = assignedStop.lat;
+        targetLng = assignedStop.lng;
+      } else if (isValidCoordinate(stu.homeLat, stu.homeLng)) {
+        targetLat = stu.homeLat;
+        targetLng = stu.homeLng;
+      }
+      if (targetLat === null || targetLng === null) continue;
+
+      const pickupDistanceMeters = haversineMeters(lat, lng, targetLat, targetLng);
+      const pickupEtaMinutes = estimateEtaMinutes(pickupDistanceMeters);
+
+      if (pickupEtaMinutes > PICKUP_ALERT_MINUTES) continue;
+
+      // Atomic deduplication per (tripId, studentId) so each parent is alerted once per trip
+      const claimedStopAlert = await db
+        .insert(tripStopAlerts)
+        .values({
+          tripId: activeTrip.id,
+          busId: bus.id,
+          studentId: stu.id,
+          parentId: stu.parentId,
+          stopId: stu.stopId,
+          pickupLat: targetLat,
+          pickupLng: targetLng,
+          alertRadiusMeters: PICKUP_ALERT_RADIUS_METERS,
+          distanceMeters: pickupDistanceMeters,
+          etaMinutes: pickupEtaMinutes,
+        })
+        .onConflictDoNothing()
+        .returning({ id: tripStopAlerts.id });
+
+      if (claimedStopAlert.length === 0) continue;
+
+      const stopLabel =
+        stu.pickupAddress?.trim() ||
+        assignedStop?.name?.trim() ||
+        stu.homeAddress?.trim() ||
+        'Assigned Pickup Location';
+
+      const list = newlyTriggeredByParent.get(stu.parentId) || [];
+      list.push({
+        student: stu,
+        stopLabel,
+        distanceMeters: pickupDistanceMeters,
+        etaMinutes: pickupEtaMinutes,
+      });
+      newlyTriggeredByParent.set(stu.parentId, list);
+    }
+
+    const pickupAlertTime = nowTimeStr();
+    for (const [parentId, items] of newlyTriggeredByParent.entries()) {
+      const parent = parentById.get(parentId);
+      if (!parent) continue;
+      if (!parent.inAppAlertsEnabled && !parent.pushAlertsEnabled && !parent.callConsent) {
+        continue;
+      }
+
+      items.sort((a, b) => a.distanceMeters - b.distanceMeters);
+      const nearest = items[0];
+      const studentNames = items.map((i) => i.student.name).join(', ');
+      const etaMin = nearest.etaMinutes;
+      const distM = nearest.distanceMeters;
+      const titleSuffix = etaMin === 0 ? 'Arriving Now' : `Arriving in ~${etaMin} min`;
+      const etaPhrase =
+        etaMin === 0
+          ? 'arriving now at'
+          : etaMin === 1
+          ? 'about 1 minute away from'
+          : `within ${etaMin} minutes (${distM}m) of`;
+
+      const title = `Bus ${bus.reg} ${titleSuffix}`;
+      const message = `NEXVIA ALERT: Bus ${bus.reg} (${driverName}) is ${etaPhrase} ${studentNames}'s pickup location (${nearest.stopLabel}). Trip: ${activeTrip.tripCode}.`;
+      const voiceMsg = `NEXVIA Bus Arrival Alert. Bus ${bus.reg} driven by ${driverName} will arrive at ${studentNames}'s pickup stop ${nearest.stopLabel} in approximately ${Math.max(1, etaMin)} minutes.`;
+
+      let parentCallStatus: string = 'disabled';
+      if (school.callsEnabled && parent.callConsent) {
+        if (!callService.configured) {
+          parentCallStatus = 'not_configured';
+        } else {
+          const res = await initiateVoiceCall(parent.phone, voiceMsg);
+          parentCallStatus = res.callStatus;
+        }
+      }
+
+      const [parentNotif] = await db
+        .insert(notifications)
+        .values({
+          audience: 'parent',
+          parentId: parent.id,
+          studentId: nearest.student.id,
+          tripId: activeTrip.id,
+          busId: bus.id,
+          type: 'approaching',
+          title,
+          message,
+          busReg: bus.reg,
+          busLocationText: locText,
+          distanceMeters: distM,
+          etaMinutes: etaMin,
+          channelInApp: parent.inAppAlertsEnabled,
+          channelPush: parent.pushAlertsEnabled,
+          channelCall: Boolean(school.callsEnabled && parent.callConsent),
+          callStatus: parentCallStatus,
+          timestamp: pickupAlertTime,
+          read: false,
+        })
+        .returning();
+
+      if (ioInstance && parentNotif && (parent.inAppAlertsEnabled || parent.pushAlertsEnabled)) {
+        ioInstance.to(`parent:${parent.id}`).emit('notification:new', parentNotif);
+      }
+    }
+  }
+
+  // 2. School campus geofence arrival alert (deduplicated via trips.arrivalAlertSent)
   const radius = Math.max(100, school.alertRadiusMeters || 500);
   const exitThreshold = Math.round(radius * 1.3);
 
-  // Hysteresis reset if bus exited geofence
+  // Hysteresis reset if bus exited school geofence
   if (activeTrip.arrivalAlertSent && distanceMeters > exitThreshold) {
     await db
       .update(trips)
@@ -131,7 +306,7 @@ export async function evaluateBusGeofenceAndAlert(params: {
     return { busId, distanceMeters, proximityStatus, etaMinutes };
   }
 
-  // Initial entry into arrival alert radius -> atomic deduplication claim
+  // Initial entry into school arrival alert radius -> atomic deduplication claim
   if (!activeTrip.arrivalAlertSent && distanceMeters <= radius) {
     const claimed = await db
       .update(trips)
@@ -143,21 +318,11 @@ export async function evaluateBusGeofenceAndAlert(params: {
       return { busId, distanceMeters, proximityStatus, etaMinutes };
     }
 
-    const [bus] = await db.select().from(buses).where(eq(buses.id, busId)).limit(1);
-    if (!bus) return { busId, distanceMeters, proximityStatus, etaMinutes };
-
-    const driverRows = bus.driverId
-      ? await db.select().from(drivers).where(eq(drivers.id, bus.driverId)).limit(1)
-      : [];
-    const driverName = driverRows[0]?.name || 'Assigned Driver';
-
     const alertTime = nowTimeStr();
-    const locText = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
     const title = `Bus Near School — ${bus.reg}`;
     const alertMsg = `NEXVIA ALERT: Bus ${bus.reg} is near your school. Current distance: ${distanceMeters} meters. Driver: ${driverName}.`;
     const voiceMsg = `NEXVIA School Bus Alert. Bus ${bus.reg} driven by ${driverName} is near ${school.name}, approximately ${distanceMeters} meters away.`;
 
-    const callService = getCallServiceStatus();
     let adminCallStatus: string = 'disabled';
     if (school.callsEnabled) {
       if (!callService.configured) {
@@ -178,7 +343,7 @@ export async function evaluateBusGeofenceAndAlert(params: {
       }
     }
 
-    // 1. Insert Admin Notification
+    // 2a. Insert Admin Notification
     const [adminNotif] = await db
       .insert(notifications)
       .values({
@@ -205,32 +370,13 @@ export async function evaluateBusGeofenceAndAlert(params: {
       ioInstance.to('admin').emit('notification:new', adminNotif);
     }
 
-    // 2. Notify ONLY parents whose children are assigned to THIS bus
-    const busStudents = await db.select().from(students).where(eq(students.busId, bus.id));
+    // 2b. Notify ONLY parents whose children are assigned to THIS bus
     if (busStudents.length > 0) {
       const parentIds = Array.from(new Set(busStudents.map((s) => s.parentId)));
       const targetParents = await db
         .select()
         .from(parents)
         .where(and(inArray(parents.id, parentIds), eq(parents.active, true)));
-
-      for (const stu of busStudents) {
-        await db
-          .insert(tripStopAlerts)
-          .values({
-            tripId: activeTrip.id,
-            busId: bus.id,
-            studentId: stu.id,
-            parentId: stu.parentId,
-            stopId: stu.stopId,
-            pickupLat: school.lat,
-            pickupLng: school.lng,
-            alertRadiusMeters: radius,
-            distanceMeters,
-            etaMinutes,
-          })
-          .onConflictDoNothing();
-      }
 
       for (const parent of targetParents) {
         if (!parent.inAppAlertsEnabled && !parent.pushAlertsEnabled && !parent.callConsent) {

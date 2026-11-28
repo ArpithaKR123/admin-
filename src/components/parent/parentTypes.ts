@@ -76,7 +76,9 @@ export function isEmergencyNotification(n: AlertNotification): boolean {
 export function getNotificationCategoryLabel(n: AlertNotification): string {
   switch (n.type) {
     case 'approaching':
-      return 'APPROACHING SCHOOL';
+      return n.title.toLowerCase().includes('near ')
+        ? 'APPROACHING SCHOOL'
+        : 'ARRIVING AT STOP (≤5 MIN)';
     case 'gps_off':
       return 'GPS ALERT';
     case 'licence':

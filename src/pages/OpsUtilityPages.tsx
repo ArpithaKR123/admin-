@@ -345,6 +345,15 @@ export const SettingsPage: React.FC = () => {
           </button>
         </div>
       </form>
+
+      <section className="bg-white border border-light-outline-variant rounded-lg p-6 flex flex-col gap-2">
+        <h2 className="font-title text-[16px] font-semibold text-light-on-surface">
+          Automatic 5-Minute Student Pickup Alerts
+        </h2>
+        <p className="text-[13.5px] text-light-outline">
+          During any <strong>ACTIVE</strong> trip with an <strong>ONLINE</strong> GPS device, NEXVIA automatically calculates live distance and ETA from the bus to each unassigned-pickup student&apos;s pickup coordinates (or assigned Bus Stop) on every GPS update. When the bus comes within <strong>5 minutes (~2 km)</strong> before reaching a student&apos;s location, their parent receives a deduplicated in-app and browser push alert (plus voice call if enabled).
+        </p>
+      </section>
     </div>
   );
 };

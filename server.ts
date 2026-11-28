@@ -2328,6 +2328,15 @@ async function startServer() {
         })
         .returning();
       invalidateCombinedRouteCache(busRow.id);
+      if (status === 'ACTIVE' && dev && dev.status === 'ONLINE' && typeof dev.lat === 'number' && typeof dev.lng === 'number') {
+        await evaluateBusGeofenceAndAlert({
+          busId: busRow.id,
+          lat: dev.lat,
+          lng: dev.lng,
+          gpsStatus: dev.status,
+          lastGpsTimestamp: dev.lastGpsTimestamp,
+        });
+      }
       await emitFleetSync({
         reason: 'trip_created',
         busIds: [busRow.id],
@@ -2349,14 +2358,19 @@ async function startServer() {
       const status = String((req.body as { status?: string })?.status || 'ACTIVE');
 
       let nextNotes = current.notes;
+      let activeDevice: typeof gpsDevices.$inferSelect | undefined;
       if (status === 'ACTIVE') {
+        if (current.status !== 'ACTIVE') {
+          await db.delete(tripStopAlerts).where(eq(tripStopAlerts.tripId, id));
+        }
+        const [dev] = await db
+          .select()
+          .from(gpsDevices)
+          .where(eq(gpsDevices.busId, current.busId))
+          .limit(1);
+        activeDevice = dev;
         const progress = parseTripProgressNotes(current.notes);
         if (!isValidCoordinate(progress.startLat, progress.startLng)) {
-          const [dev] = await db
-            .select()
-            .from(gpsDevices)
-            .where(eq(gpsDevices.busId, current.busId))
-            .limit(1);
           if (dev && typeof dev.lat === 'number' && typeof dev.lng === 'number' && isValidCoordinate(dev.lat, dev.lng)) {
             progress.startLat = dev.lat;
             progress.startLng = dev.lng;
@@ -2376,6 +2390,21 @@ async function startServer() {
         .where(eq(trips.id, id))
         .returning();
       invalidateCombinedRouteCache(current.busId);
+      if (
+        status === 'ACTIVE' &&
+        activeDevice &&
+        activeDevice.status === 'ONLINE' &&
+        typeof activeDevice.lat === 'number' &&
+        typeof activeDevice.lng === 'number'
+      ) {
+        await evaluateBusGeofenceAndAlert({
+          busId: current.busId,
+          lat: activeDevice.lat,
+          lng: activeDevice.lng,
+          gpsStatus: activeDevice.status,
+          lastGpsTimestamp: activeDevice.lastGpsTimestamp,
+        });
+      }
       await emitFleetSync({
         reason: 'trip_status_updated',
         busIds: [current.busId],
