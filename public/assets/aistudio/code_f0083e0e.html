@@ -1,0 +1,356 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXVIA — Welcome &amp; Platform Overview</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'navy-sidebar': '#0F2744',
+        'on-navy-sidebar': '#F1F5F9',
+        'navy-sidebar-active': '#1E3A5F',
+        'on-navy-sidebar-active': '#FFFFFF',
+        'amber-accent': '#B45309',
+        'on-amber-accent': '#FFFFFF',
+        'route-blue': '#0284C7',
+        'on-route-blue': '#131313',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'offline': '#475569',
+        'on-offline': '#FFFFFF',
+        'offline-container': '#F1F5F9',
+        'on-offline-container': '#334155',
+        'light-primary': '#001229',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F2744',
+        'light-on-primary-container': '#D4E3FF',
+        'light-secondary': '#006398',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E7F2FF',
+        'light-on-secondary-container': '#00476E',
+        'light-tertiary': '#210D00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEDE3',
+        'light-on-tertiary-container': '#6E3900',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#1B1C1E',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#DBD9DC',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8FAFC',
+        'light-surface-container': '#F1F5F9',
+        'light-surface-container-high': '#E2E8F0',
+        'light-surface-container-highest': '#CBD5E1',
+        'light-on-surface': '#1B1C1E',
+        'light-surface-variant': '#E0E2EA',
+        'light-on-surface-variant': '#44474D',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E8F0',
+        'light-inverse-surface': '#303033',
+        'light-inverse-on-surface': '#F2F0F3',
+        'light-inverse-primary': '#B2C8ED',
+        'dark-primary': '#B2C8ED',
+        'dark-on-primary': '#1B314F',
+        'dark-primary-container': '#0F2744',
+        'dark-on-primary-container': '#D4E3FF',
+        'dark-secondary': '#93CCFF',
+        'dark-on-secondary': '#003351',
+        'dark-secondary-container': '#004B73',
+        'dark-on-secondary-container': '#CCE5FF',
+        'dark-tertiary': '#FFB77D',
+        'dark-on-tertiary': '#4D2600',
+        'dark-tertiary-container': '#3F1E00',
+        'dark-on-tertiary-container': '#FFDCC3',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121316',
+        'dark-on-background': '#E3E2E5',
+        'dark-surface': '#121316',
+        'dark-surface-dim': '#121316',
+        'dark-surface-bright': '#38393B',
+        'dark-surface-container-lowest': '#0D0E10',
+        'dark-surface-container-low': '#1B1C1E',
+        'dark-surface-container': '#1F2022',
+        'dark-surface-container-high': '#292A2C',
+        'dark-surface-container-highest': '#343537',
+        'dark-on-surface': '#E3E2E5',
+        'dark-surface-variant': '#44474D',
+        'dark-on-surface-variant': '#C4C6CE',
+        'dark-outline': '#8E9198',
+        'dark-outline-variant': '#44474D',
+        'dark-inverse-surface': '#E3E2E5',
+        'dark-inverse-on-surface': '#303033',
+        'dark-inverse-primary': '#4A5F7F',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Radio Canada Big"', 'sans-serif'],
+        'label': ['"Radio Canada Big"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Radio+Canada+Big:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <!-- Top Navigation Bar -->
+  <header class="bg-navy-sidebar text-on-navy-sidebar border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded bg-amber-accent text-light-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">directions_bus</span>
+        </div>
+        <div>
+          <span data-design-text-token="title-md" class="font-headline text-title-md tracking-wider text-on-navy-sidebar block">NEXVIA</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-widest text-on-navy-sidebar/60 block">School Fleet Admin Portal</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-md">
+        <span class="hidden sm:inline-flex items-center gap-1.5 px-gutter-md py-1 rounded-full bg-white/10 text-on-navy-sidebar">
+          <span class="w-2 h-2 rounded-full bg-success"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">MySQL &amp; Socket.IO Connected</span>
+        </span>
+        <a href="../admin-dashboard/AdminDashboard.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-secondary text-light-on-secondary hover:bg-amber-accent hover:text-light-on-primary font-label text-label-md transition-colors">
+          <span>Enter Dashboard</span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Showcase Section -->
+    <section class="bg-navy-sidebar text-on-navy-sidebar py-12 lg:py-16 border-b border-white/10">
+      <div class="max-w-7xl mx-auto px-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+        <div class="lg:col-span-6 flex flex-col gap-gutter-lg">
+          <div class="inline-flex items-center gap-gutter-xs self-start px-gutter-md py-1 rounded-full bg-white/10 border border-white/10">
+            <span class="material-symbols-outlined text-[16px] text-amber-accent" aria-hidden="true">verified_user</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-wider text-on-navy-sidebar">Welcome, Vikram Mehta · System Admin</span>
+          </div>
+
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-navy-sidebar leading-tight">
+            Intelligent School Bus Tracking &amp; Multi-School Fleet Command
+          </h1>
+
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-navy-sidebar/80">
+            NEXVIA unifies live GPS telemetry, road-following route planning, and strict per-school student isolation in one centralized Admin Console—synchronized in real time with the Parent App through a shared MySQL backend.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
+            <a href="../admin-dashboard/AdminDashboard.html" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-amber-accent text-light-on-primary hover:opacity-90 font-label text-label-lg transition-opacity">
+              <span>Launch Admin Dashboard</span>
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+            </a>
+            <a href="../live-tracking/LiveTrackingMap.html" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded border border-white/25 bg-white/5 text-on-navy-sidebar hover:bg-white/10 font-label text-label-lg transition-colors">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">satellite_alt</span>
+              <span>Open Live Satellite Map</span>
+            </a>
+          </div>
+
+          <!-- Key Metrics Strip -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-md pt-gutter-md border-t border-white/10">
+            <div>
+              <div data-design-text-token="headline-md" class="font-headline text-headline-md text-on-navy-sidebar tabular-nums">4</div>
+              <div data-design-text-token="body-sm" class="font-body text-body-sm text-on-navy-sidebar/60">Isolated Schools</div>
+            </div>
+            <div>
+              <div data-design-text-token="headline-md" class="font-headline text-headline-md text-on-navy-sidebar tabular-nums">20</div>
+              <div data-design-text-token="body-sm" class="font-body text-body-sm text-on-navy-sidebar/60">GPS-Paired Buses</div>
+            </div>
+            <div>
+              <div data-design-text-token="headline-md" class="font-headline text-headline-md text-on-navy-sidebar tabular-nums">1,248</div>
+              <div data-design-text-token="body-sm" class="font-body text-body-sm text-on-navy-sidebar/60">Protected Students</div>
+            </div>
+            <div>
+              <div data-design-text-token="headline-md" class="font-headline text-headline-md text-on-navy-sidebar tabular-nums">99.9%</div>
+              <div data-design-text-token="body-sm" class="font-body text-body-sm text-on-navy-sidebar/60">Telemetry Uptime</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Visual Showcase -->
+        <div class="lg:col-span-6 flex flex-col gap-gutter-md">
+          <div class="rounded-lg overflow-hidden border border-white/15 bg-light-primary-container shadow-lg">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBCk_gfpaNfvAGoH_JWKsjpJz70aYvdIeg-moIwi1KPq2i_n_gCsDdT1R4PLRqjWmzf0kxpuOneQZSwKZbLzN1lHz5J7j1ZARGN4rnldoIKxFPmXApv3GBlPUd1K7a7abHjzgfL9UReHAfBtuaR1ypWfykJSeXzOxEumpJRxHmxHXBWnY5L7vDOvQ_RqH5wO5sMWX34LVoOZkI30IixcdmHFm_DasMtJKaqAgVZxCmrS-muytgR3FRvVdLgxiI" alt="NEXVIA school bus fleet lined up at modern school campus" class="w-full h-64 sm:h-80 object-cover">
+            <div class="p-gutter-md bg-navy-sidebar/95 border-t border-white/10 flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="w-2.5 h-2.5 rounded-full bg-success"></span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-navy-sidebar">17 Buses Streaming Live</span>
+              </div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-navy-sidebar/70">DB: school_bus_tracking</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- System Architecture & Core Pillars -->
+    <section class="max-w-7xl mx-auto px-gutter-lg py-12 flex flex-col gap-gutter-lg">
+      <div class="flex flex-col gap-gutter-xs max-w-2xl">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-widest text-light-secondary">HOW NEXVIA WORKS</span>
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Built for Safety, School Isolation &amp; Real-Time Clarity</h2>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-outline">
+          Every transportation record—from student home coordinates to hardware GPS links—is structured for zero cross-school mixing and instant visibility.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+        <article class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+          <div class="w-10 h-10 rounded bg-light-surface-container flex items-center justify-center text-light-primary">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">domain</span>
+          </div>
+          <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Strict Multi-School Isolation</h3>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+            Every student, parent, bus, driver, and route is bound to a specific School ID, ensuring campuses never mix rosters or live tracking feeds.
+          </p>
+        </article>
+
+        <article class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+          <div class="w-10 h-10 rounded bg-light-surface-container flex items-center justify-center text-light-secondary">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">satellite_alt</span>
+          </div>
+          <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Satellite &amp; Road-Following Maps</h3>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+            Track buses with REAL TRACKER hardware or mobile GPS links over high-resolution satellite imagery with true street-level route paths.
+          </p>
+        </article>
+
+        <article class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+          <div class="w-10 h-10 rounded bg-light-surface-container flex items-center justify-center text-amber-accent">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">family_restroom</span>
+          </div>
+          <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Admin-Only Console &amp; Parent Sync</h3>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+            No Driver App or Driver Login required. Admins manage all operations here while parents receive live bus ETAs on their separate Parent App.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Satellite Preview Banner + Quick Module Directory -->
+    <section class="max-w-7xl mx-auto px-gutter-lg pb-12 flex flex-col gap-gutter-lg">
+      <div class="bg-light-surface border border-light-outline-variant rounded-md overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        <div class="lg:col-span-5 relative min-h-[240px] bg-light-surface-container">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrB-T44hSSJ8pNKMMbAo5zoHoRkV3_HYEuzMPFsADHLMggQuQsgUMDEEr10UZX-hg85C0QscrfzFnx6ZNMcI7gyxNOwP-McKVUaCvmChzUnRya2JRx64Jo1htDX8kDfIAaCXoqXHDY0RriYajOEXopQTKgW7HG4RS8HQGzc5tKsFuM1sum4_mm5smxiWrV0L0WI5RK6dOLZtM0lyQUEEW2mMNR8fo5uF73Z73ej1_KbppP3vNgV1IvZusmpn-Q" alt="NEXVIA satellite route tracking preview" class="w-full h-full object-cover">
+        </div>
+        <div class="lg:col-span-7 p-gutter-xl flex flex-col justify-center gap-gutter-md">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tracking-widest text-light-secondary">COMMAND MODULES</span>
+          <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Jump Directly Into Any Operation</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+            Explore real-time fleet positions, pair GPS trackers, configure school stops, or review daily trip logs.
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm pt-gutter-xs">
+            <a href="../live-tracking/LiveTrackingMap.html" class="flex items-center gap-gutter-sm p-gutter-sm rounded border border-light-outline-variant hover:border-light-secondary hover:bg-light-surface-container-low transition-colors">
+              <span class="material-symbols-outlined text-[20px] text-light-secondary" aria-hidden="true">map</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Live Tracking</span>
+            </a>
+            <a href="../schools/SchoolManagement.html" class="flex items-center gap-gutter-sm p-gutter-sm rounded border border-light-outline-variant hover:border-light-secondary hover:bg-light-surface-container-low transition-colors">
+              <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">school</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Schools</span>
+            </a>
+            <a href="../gps-devices/GpsDeviceManagement.html" class="flex items-center gap-gutter-sm p-gutter-sm rounded border border-light-outline-variant hover:border-light-secondary hover:bg-light-surface-container-low transition-colors">
+              <span class="material-symbols-outlined text-[20px] text-success" aria-hidden="true">satellite_alt</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">GPS Devices</span>
+            </a>
+            <a href="../students/StudentManagement.html" class="flex items-center gap-gutter-sm p-gutter-sm rounded border border-light-outline-variant hover:border-light-secondary hover:bg-light-surface-container-low transition-colors">
+              <span class="material-symbols-outlined text-[20px] text-amber-accent" aria-hidden="true">groups</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Students</span>
+            </a>
+            <a href="../routes/RouteManagement.html" class="flex items-center gap-gutter-sm p-gutter-sm rounded border border-light-outline-variant hover:border-light-secondary hover:bg-light-surface-container-low transition-colors">
+              <span class="material-symbols-outlined text-[20px] text-light-secondary" aria-hidden="true">route</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Routes</span>
+            </a>
+            <a href="../notifications/Notifications.html" class="flex items-center gap-gutter-sm p-gutter-sm rounded border border-light-outline-variant hover:border-light-secondary hover:bg-light-surface-container-low transition-colors">
+              <span class="material-symbols-outlined text-[20px] text-light-error" aria-hidden="true">notifications</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Alerts (4)</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-light-outline-variant bg-light-surface py-gutter-md">
+    <div class="max-w-7xl mx-auto px-gutter-lg flex flex-wrap items-center justify-between gap-gutter-sm text-light-outline">
+      <span data-design-text-token="body-sm" class="font-body text-body-sm">© 2026 NEXVIA School Bus Tracking System · Admin Console</span>
+      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">Shared MySQL: school_bus_tracking</span>
+    </div>
+  </footer>
+
+
+</body></html>

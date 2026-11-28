@@ -1,0 +1,358 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXVIA — Routes</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'navy-sidebar': '#0F2744',
+        'on-navy-sidebar': '#F1F5F9',
+        'navy-sidebar-active': '#1E3A5F',
+        'on-navy-sidebar-active': '#FFFFFF',
+        'amber-accent': '#B45309',
+        'on-amber-accent': '#FFFFFF',
+        'route-blue': '#0284C7',
+        'on-route-blue': '#131313',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'offline': '#475569',
+        'on-offline': '#FFFFFF',
+        'offline-container': '#F1F5F9',
+        'on-offline-container': '#334155',
+        'light-primary': '#001229',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F2744',
+        'light-on-primary-container': '#D4E3FF',
+        'light-secondary': '#006398',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E7F2FF',
+        'light-on-secondary-container': '#00476E',
+        'light-tertiary': '#210D00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEDE3',
+        'light-on-tertiary-container': '#6E3900',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#1B1C1E',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#DBD9DC',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8FAFC',
+        'light-surface-container': '#F1F5F9',
+        'light-surface-container-high': '#E2E8F0',
+        'light-surface-container-highest': '#CBD5E1',
+        'light-on-surface': '#1B1C1E',
+        'light-surface-variant': '#E0E2EA',
+        'light-on-surface-variant': '#44474D',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E8F0',
+        'light-inverse-surface': '#303033',
+        'light-inverse-on-surface': '#F2F0F3',
+        'light-inverse-primary': '#B2C8ED',
+        'dark-primary': '#B2C8ED',
+        'dark-on-primary': '#1B314F',
+        'dark-primary-container': '#0F2744',
+        'dark-on-primary-container': '#D4E3FF',
+        'dark-secondary': '#93CCFF',
+        'dark-on-secondary': '#003351',
+        'dark-secondary-container': '#004B73',
+        'dark-on-secondary-container': '#CCE5FF',
+        'dark-tertiary': '#FFB77D',
+        'dark-on-tertiary': '#4D2600',
+        'dark-tertiary-container': '#3F1E00',
+        'dark-on-tertiary-container': '#FFDCC3',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121316',
+        'dark-on-background': '#E3E2E5',
+        'dark-surface': '#121316',
+        'dark-surface-dim': '#121316',
+        'dark-surface-bright': '#38393B',
+        'dark-surface-container-lowest': '#0D0E10',
+        'dark-surface-container-low': '#1B1C1E',
+        'dark-surface-container': '#1F2022',
+        'dark-surface-container-high': '#292A2C',
+        'dark-surface-container-highest': '#343537',
+        'dark-on-surface': '#E3E2E5',
+        'dark-surface-variant': '#44474D',
+        'dark-on-surface-variant': '#C4C6CE',
+        'dark-outline': '#8E9198',
+        'dark-outline-variant': '#44474D',
+        'dark-inverse-surface': '#E3E2E5',
+        'dark-inverse-on-surface': '#303033',
+        'dark-inverse-primary': '#4A5F7F',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Radio Canada Big"', 'sans-serif'],
+        'label': ['"Radio Canada Big"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Radio+Canada+Big:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex bg-light-background text-light-on-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <aside class="relative overflow-hidden hidden lg:flex lg:flex-col w-64 shrink-0 min-h-[1024px] bg-navy-sidebar text-on-navy-sidebar justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrD2txom5TLPUe9aCLL-rh2v1lL2Sr_HpUQevF6cbNjQ-xMiU70D9zKTzxMg0Or0oykFmRdALAN1Rb6VjEeLhQb4uc4qi24DltlgnWyEIM0Al_ROKzJdZvwQxiqstwzSeaE6lZpJIntxUaaBXdJxEboZWSStw8Ei1xEW1MEYt_4zOoMsU18zI3KgLmfjm8S2y_nPJ4xRoyJqB0Krxo2xGo6NnbCJqYGHBW4i0Mh8esrFB8HJnA" alt aria-hidden="true" class="absolute inset-0 w-full h-full object-cover opacity-55 pointer-events-none">
+      <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-b from-navy-sidebar/75 via-navy-sidebar/55 to-navy-sidebar/80 pointer-events-none"></div>
+      <div class="relative z-10 flex flex-col gap-gutter-md p-gutter-md">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm border-b border-navy-sidebar-active">
+          <div class="w-9 h-9 rounded bg-amber-accent text-on-amber-accent flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">directions_bus</span></div>
+          <div class="flex flex-col"><span class="font-headline text-title-lg text-on-navy-sidebar-active">NEXVIA</span><span class="font-label text-label-sm text-on-navy-sidebar opacity-75">School Fleet Admin</span></div>
+        </div>
+        <nav class="flex flex-col gap-gutter-xs">
+          <a href="../admin-dashboard/AdminDashboard.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active"><span class="material-symbols-outlined text-[20px]">dashboard</span><span class="font-body text-body-md">Dashboard</span></a>
+          <a href="../schools/SchoolManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active"><span class="material-symbols-outlined text-[20px]">school</span><span class="font-body text-body-md">Schools</span></a>
+          <a href="../live-tracking/LiveTrackingMap.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active"><span class="material-symbols-outlined text-[20px]">map</span><span class="font-body text-body-md">Live Tracking</span></a>
+          <a href="../buses/BusManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active"><span class="material-symbols-outlined text-[20px]">directions_bus</span><span class="font-body text-body-md">Buses</span></a>
+          <a href="../drivers/DriverManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active"><span class="material-symbols-outlined text-[20px]">badge</span><span class="font-body text-body-md">Drivers</span></a>
+          <a href="../gps-devices/GpsDeviceManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active"><span class="material-symbols-outlined text-[20px]">satellite_alt</span><span class="font-body text-body-md">GPS Devices</span></a>
+          <a href="../routes/RouteManagement.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded bg-navy-sidebar-active text-on-navy-sidebar-active"><span class="material-symbols-outlined text-[20px]">route</span><span class="font-label text-label-lg">Routes</span></a>
+          <a href="../bus-stops/BusStopManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active"><span class="material-symbols-outlined text-[20px]">pin_drop</span><span class="font-body text-body-md">Bus Stops</span></a>
+          <a href="../trips/TripManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active"><span class="material-symbols-outlined text-[20px]">schedule</span><span class="font-body text-body-md">Trips</span></a>
+          <a href="../students/StudentManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active"><span class="material-symbols-outlined text-[20px]">groups</span><span class="font-body text-body-md">Students</span></a>
+          <a href="../parents/ParentManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active"><span class="material-symbols-outlined text-[20px]">family_restroom</span><span class="font-body text-body-md">Parents</span></a>
+          <a href="../notifications/Notifications.html" class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active"><span class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="font-body text-body-md">Notifications</span></span><span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-light-error text-light-on-error tabular-nums font-label text-label-sm">4</span></a>
+          <a href="../reports/Reports.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active"><span class="material-symbols-outlined text-[20px]">assessment</span><span class="font-body text-body-md">Reports</span></a>
+          <a href="../settings/Settings.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active"><span class="material-symbols-outlined text-[20px]">settings</span><span class="font-body text-body-md">Settings</span></a>
+        </nav>
+      </div>
+      <div class="relative z-10 p-gutter-md border-t border-white/15\"><a href="../auth/AdminLogin.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active"><span class="material-symbols-outlined text-[20px]">logout</span><span class="font-body text-body-md">Logout</span></a></div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="bg-light-surface border-b border-light-outline-variant px-gutter-lg py-gutter-md flex items-center justify-between sticky top-0 z-20">
+        <div class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-[20px] text-light-outline">route</span><span class="font-label text-label-md text-light-on-surface">Multiple Routes per School · Common School Destination</span></div>
+        <div class="flex items-center gap-gutter-sm"><div class="w-8 h-8 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-label text-label-md">VM</div><span class="font-label text-label-md text-light-on-surface">Vikram Mehta</span></div>
+      </header>
+
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg max-w-[1440px] w-full mx-auto">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div>
+            <h1 class="font-headline text-headline-lg text-light-on-surface">Route Management</h1>
+            <p class="font-body text-body-md text-light-outline">Configure multiple routes per school with OSRM road geometry and shared campus destinations</p>
+          </div>
+          <button type="button" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary"><span class="material-symbols-outlined text-[18px]">add</span><span class="font-label text-label-lg">Create Route</span></button>
+        </div>
+
+        <section class="bg-light-surface border border-light-outline-variant rounded-md overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[860px] text-left border-collapse">
+              <thead>
+                <tr class="bg-light-surface-container border-b border-light-outline-variant">
+                  <th class="px-gutter-sm py-gutter-sm font-label text-label-md text-light-on-surface-variant">Route Name</th>
+                  <th class="px-gutter-sm py-gutter-sm font-label text-label-md text-light-on-surface-variant">School Destination</th>
+                  <th class="px-gutter-sm py-gutter-sm font-label text-label-md text-light-on-surface-variant">Pickup Stops</th>
+                  <th class="px-gutter-sm py-gutter-sm font-label text-label-md text-light-on-surface-variant">Assigned Bus</th>
+                  <th class="px-gutter-sm py-gutter-sm font-label text-label-md text-light-on-surface-variant">Students</th>
+                  <th class="px-gutter-sm py-gutter-sm font-label text-label-md text-light-on-surface-variant">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant">
+                <tr class="cursor-pointer bg-light-surface-container-low hover:bg-light-surface-container-low" data-route-id="route-04">
+                  <td class="px-gutter-sm py-gutter-sm font-title text-title-sm text-light-on-surface">Route 04 — Whitefield North</td>
+                  <td class="px-gutter-sm py-gutter-sm font-body text-body-md text-light-on-surface">Oakridge International</td>
+                  <td class="px-gutter-sm py-gutter-sm font-mono text-mono-sm text-light-outline tabular-nums">6 Stops</td>
+                  <td class="px-gutter-sm py-gutter-sm font-mono text-mono-sm text-light-on-surface">KA-01-AB-4021</td>
+                  <td class="px-gutter-sm py-gutter-sm font-mono text-mono-sm text-light-outline tabular-nums">34</td>
+                  <td class="px-gutter-sm py-gutter-sm"><a href="../bus-stops/BusStopManagement.html" class="font-label text-label-md text-light-secondary hover:underline">Manage Stops</a></td>
+                </tr>
+                <tr class="cursor-pointer hover:bg-light-surface-container-low" data-route-id="route-02">
+                  <td class="px-gutter-sm py-gutter-sm font-title text-title-sm text-light-on-surface">Route 02 — Indiranagar East</td>
+                  <td class="px-gutter-sm py-gutter-sm font-body text-body-md text-light-on-surface">St. Xavier&#39;s High</td>
+                  <td class="px-gutter-sm py-gutter-sm font-mono text-mono-sm text-light-outline tabular-nums">5 Stops</td>
+                  <td class="px-gutter-sm py-gutter-sm font-mono text-mono-sm text-light-on-surface">KA-02-CD-8834</td>
+                  <td class="px-gutter-sm py-gutter-sm font-mono text-mono-sm text-light-outline tabular-nums">29</td>
+                  <td class="px-gutter-sm py-gutter-sm"><a href="../bus-stops/BusStopManagement.html" class="font-label text-label-md text-light-secondary hover:underline">Manage Stops</a></td>
+                </tr>
+                <tr class="cursor-pointer hover:bg-light-surface-container-low" data-route-id="route-07">
+                  <td class="px-gutter-sm py-gutter-sm font-title text-title-sm text-light-on-surface">Route 07 — Koramangala Loop</td>
+                  <td class="px-gutter-sm py-gutter-sm font-body text-body-md text-light-on-surface">Greenwood Academy</td>
+                  <td class="px-gutter-sm py-gutter-sm font-mono text-mono-sm text-light-outline tabular-nums">7 Stops</td>
+                  <td class="px-gutter-sm py-gutter-sm font-mono text-mono-sm text-light-on-surface">KA-03-EF-2091</td>
+                  <td class="px-gutter-sm py-gutter-sm font-mono text-mono-sm text-light-outline tabular-nums">38</td>
+                  <td class="px-gutter-sm py-gutter-sm"><a href="../bus-stops/BusStopManagement.html" class="font-label text-label-md text-light-secondary hover:underline">Manage Stops</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Satellite Road-Following Route Preview -->
+        <section class="bg-light-surface border border-light-outline-variant rounded-md overflow-hidden flex flex-col">
+          <header class="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div>
+              <h2 id="preview-route-title" class="font-title text-title-lg text-light-on-surface">Route 04 — Whitefield North · Satellite Road Preview</h2>
+              <p id="preview-route-subtitle" class="font-body text-body-sm text-light-outline">Oakridge International · Real-world OSRM street geometry (click any route row above to preview)</p>
+            </div>
+            <a href="../live-tracking/LiveTrackingMap.html" class="inline-flex items-center gap-1 text-light-secondary hover:underline font-label text-label-md">
+              <span>Open Full Live Map</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span>
+            </a>
+          </header>
+
+          <div class="relative w-full h-[380px] bg-light-surface-container overflow-hidden">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrB-T44hSSJ8pNKMMbAo5zoHoRkV3_HYEuzMPFsADHLMggQuQsgUMDEEr10UZX-hg85C0QscrfzFnx6ZNMcI7gyxNOwP-McKVUaCvmChzUnRya2JRx64Jo1htDX8kDfIAaCXoqXHDY0RriYajOEXopQTKgW7HG4RS8HQGzc5tKsFuM1sum4_mm5smxiWrV0L0WI5RK6dOLZtM0lyQUEEW2mMNR8fo5uF73Z73ej1_KbppP3vNgV1IvZusmpn-Q" alt="Satellite aerial map" class="absolute inset-0 w-full h-full object-cover">
+            <svg viewBox="0 0 900 560" preserveAspectRatio="xMidYMid slice" class="relative z-10 w-full h-full block" aria-label="Selected Route Satellite Preview">
+              <g id="route-preview-layer"></g>
+            </svg>
+          </div>
+
+          <div class="px-gutter-md py-gutter-sm bg-light-surface-container-low border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex flex-wrap items-center gap-gutter-md">
+              <span class="inline-flex items-center gap-1.5"><span class="w-4 h-1 bg-route-blue rounded"></span><span class="font-body text-body-sm text-light-on-surface">OSRM Road Route</span></span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-accent"></span><span class="font-body text-body-sm text-light-on-surface">Pickup Stop</span></span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-navy-sidebar"></span><span class="font-body text-body-sm text-light-on-surface">School Destination</span></span>
+            </div>
+            <span id="preview-route-meta" class="font-mono text-mono-sm text-light-outline">Bus: KA-01-AB-4021 · 34 Students</span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const routeData = {
+        'route-04': {
+          title: 'Route 04 — Whitefield North · Satellite Road Preview',
+          subtitle: 'Oakridge International · Real-world OSRM street geometry (click any route row above to preview)',
+          meta: 'Bus: KA-01-AB-4021 · 34 Students',
+          path: 'M 58 454 L 270 454 Q 286 454 286 438 L 286 78 Q 286 62 302 62 L 626 62 Q 642 62 642 78 L 642 215',
+          stops: [
+            { x: 58, y: 454 },
+            { x: 286, y: 252 },
+            { x: 530, y: 62 },
+            { x: 642, y: 215, isSchool: true }
+          ]
+        },
+        'route-02': {
+          title: 'Route 02 — Indiranagar East · Satellite Road Preview',
+          subtitle: "St. Xavier's High · Real-world OSRM street geometry (click any route row above to preview)",
+          meta: 'Bus: KA-02-CD-8834 · 29 Students',
+          path: 'M 855 62 L 658 62 Q 642 62 642 78 L 642 236 Q 642 252 626 252 L 530 252',
+          stops: [
+            { x: 855, y: 62 },
+            { x: 642, y: 252 },
+            { x: 530, y: 252, isSchool: true }
+          ]
+        },
+        'route-07': {
+          title: 'Route 07 — Koramangala Loop · Satellite Road Preview',
+          subtitle: 'Greenwood Academy · Real-world OSRM street geometry (click any route row above to preview)',
+          meta: 'Bus: KA-03-EF-2091 · 38 Students',
+          path: 'M 852 454 L 546 454 Q 530 454 530 438 L 530 268 Q 530 252 514 252 L 286 252',
+          stops: [
+            { x: 852, y: 454 },
+            { x: 530, y: 454 },
+            { x: 286, y: 252, isSchool: true }
+          ]
+        }
+      };
+
+      function renderPreview(id) {
+        const r = routeData[id];
+        if (!r) return;
+        document.getElementById('preview-route-title').textContent = r.title;
+        document.getElementById('preview-route-subtitle').textContent = r.subtitle;
+        document.getElementById('preview-route-meta').textContent = r.meta;
+
+        let html = '<path d="' + r.path + '" stroke="#FFFFFF" stroke-width="7.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.9" />';
+        html += '<path d="' + r.path + '" stroke="#0284C7" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />';
+        r.stops.forEach(function (s) {
+          html += '<circle cx="' + s.x + '" cy="' + s.y + '" r="' + (s.isSchool ? 10 : 7) + '" fill="' + (s.isSchool ? '#001229' : '#B45309') + '" stroke="#FFFFFF" stroke-width="2.5" />';
+        });
+        document.getElementById('route-preview-layer').innerHTML = html;
+
+        document.querySelectorAll('tr[data-route-id]').forEach(function (tr) {
+          tr.classList.toggle('bg-light-surface-container-low', tr.getAttribute('data-route-id') === id);
+        });
+      }
+
+      document.querySelectorAll('tr[data-route-id]').forEach(function (tr) {
+        tr.addEventListener('click', function () {
+          renderPreview(tr.getAttribute('data-route-id'));
+        });
+      });
+
+      renderPreview('route-04');
+    })();
+  </script>
+
+
+</body></html>

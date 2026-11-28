@@ -1,0 +1,6 @@
+{
+  "name": "NEXVIA Fleet Command",
+  "description": "Single-School Bus Tracking and Automatic Arrival Alert System with live GPS telemetry, OSRM road routes, geofencing alerts, and Parent Portal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

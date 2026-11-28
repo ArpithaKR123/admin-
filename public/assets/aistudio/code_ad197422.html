@@ -1,0 +1,691 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXVIA — All Buses Live Tracking</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'navy-sidebar': '#0F2744',
+        'on-navy-sidebar': '#F1F5F9',
+        'navy-sidebar-active': '#1E3A5F',
+        'on-navy-sidebar-active': '#FFFFFF',
+        'amber-accent': '#B45309',
+        'on-amber-accent': '#FFFFFF',
+        'route-blue': '#0284C7',
+        'on-route-blue': '#131313',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'offline': '#475569',
+        'on-offline': '#FFFFFF',
+        'offline-container': '#F1F5F9',
+        'on-offline-container': '#334155',
+        'light-primary': '#001229',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F2744',
+        'light-on-primary-container': '#D4E3FF',
+        'light-secondary': '#006398',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E7F2FF',
+        'light-on-secondary-container': '#00476E',
+        'light-tertiary': '#210D00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEDE3',
+        'light-on-tertiary-container': '#6E3900',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#1B1C1E',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#DBD9DC',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8FAFC',
+        'light-surface-container': '#F1F5F9',
+        'light-surface-container-high': '#E2E8F0',
+        'light-surface-container-highest': '#CBD5E1',
+        'light-on-surface': '#1B1C1E',
+        'light-surface-variant': '#E0E2EA',
+        'light-on-surface-variant': '#44474D',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E8F0',
+        'light-inverse-surface': '#303033',
+        'light-inverse-on-surface': '#F2F0F3',
+        'light-inverse-primary': '#B2C8ED',
+        'dark-primary': '#B2C8ED',
+        'dark-on-primary': '#1B314F',
+        'dark-primary-container': '#0F2744',
+        'dark-on-primary-container': '#D4E3FF',
+        'dark-secondary': '#93CCFF',
+        'dark-on-secondary': '#003351',
+        'dark-secondary-container': '#004B73',
+        'dark-on-secondary-container': '#CCE5FF',
+        'dark-tertiary': '#FFB77D',
+        'dark-on-tertiary': '#4D2600',
+        'dark-tertiary-container': '#3F1E00',
+        'dark-on-tertiary-container': '#FFDCC3',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121316',
+        'dark-on-background': '#E3E2E5',
+        'dark-surface': '#121316',
+        'dark-surface-dim': '#121316',
+        'dark-surface-bright': '#38393B',
+        'dark-surface-container-lowest': '#0D0E10',
+        'dark-surface-container-low': '#1B1C1E',
+        'dark-surface-container': '#1F2022',
+        'dark-surface-container-high': '#292A2C',
+        'dark-surface-container-highest': '#343537',
+        'dark-on-surface': '#E3E2E5',
+        'dark-surface-variant': '#44474D',
+        'dark-on-surface-variant': '#C4C6CE',
+        'dark-outline': '#8E9198',
+        'dark-outline-variant': '#44474D',
+        'dark-inverse-surface': '#E3E2E5',
+        'dark-inverse-on-surface': '#303033',
+        'dark-inverse-primary': '#4A5F7F',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Radio Canada Big"', 'sans-serif'],
+        'label': ['"Radio Canada Big"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Radio+Canada+Big:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex bg-light-background text-light-on-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Dark Navy Sidebar -->
+    <aside id="admin-sidebar" class="relative overflow-hidden hidden lg:flex lg:flex-col w-64 shrink-0 min-h-[1024px] bg-navy-sidebar text-on-navy-sidebar justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrD2txom5TLPUe9aCLL-rh2v1lL2Sr_HpUQevF6cbNjQ-xMiU70D9zKTzxMg0Or0oykFmRdALAN1Rb6VjEeLhQb4uc4qi24DltlgnWyEIM0Al_ROKzJdZvwQxiqstwzSeaE6lZpJIntxUaaBXdJxEboZWSStw8Ei1xEW1MEYt_4zOoMsU18zI3KgLmfjm8S2y_nPJ4xRoyJqB0Krxo2xGo6NnbCJqYGHBW4i0Mh8esrFB8HJnA" alt aria-hidden="true" class="absolute inset-0 w-full h-full object-cover opacity-55 pointer-events-none">
+      <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-b from-navy-sidebar/75 via-navy-sidebar/55 to-navy-sidebar/80 pointer-events-none"></div>
+      <div class="relative z-10 flex flex-col gap-gutter-md p-gutter-md">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm border-b border-navy-sidebar-active">
+          <div class="w-9 h-9 rounded bg-amber-accent text-on-amber-accent flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">directions_bus</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-lg" class="font-headline text-title-lg text-on-navy-sidebar-active tracking-tight">NEXVIA</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-navy-sidebar opacity-75">School Fleet Admin</span>
+          </div>
+        </div>
+
+        <nav aria-label="Admin Navigation" class="flex flex-col gap-gutter-xs">
+          <a href="../admin-dashboard/AdminDashboard.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Dashboard</span>
+          </a>
+          <a href="../schools/SchoolManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Schools</span>
+          </a>
+          <a href="../live-tracking/LiveTrackingMap.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded bg-navy-sidebar-active text-on-navy-sidebar-active">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">map</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Live Tracking</span>
+          </a>
+          <a href="../buses/BusManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">directions_bus</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Buses</span>
+          </a>
+          <a href="../drivers/DriverManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">badge</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Drivers</span>
+          </a>
+          <a href="../gps-devices/GpsDeviceManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">satellite_alt</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">GPS Devices</span>
+          </a>
+          <a href="../routes/RouteManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">route</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Routes</span>
+          </a>
+          <a href="../bus-stops/BusStopManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">pin_drop</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Bus Stops</span>
+          </a>
+          <a href="../trips/TripManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">schedule</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Trips</span>
+          </a>
+          <a href="../students/StudentManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">groups</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Students</span>
+          </a>
+          <a href="../parents/ParentManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">family_restroom</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Parents</span>
+          </a>
+          <a href="../notifications/Notifications.html" class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md">Notifications</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-light-error text-light-on-error tabular-nums">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">4</span>
+            </span>
+          </a>
+          <a href="../reports/Reports.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">assessment</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Reports</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="relative z-10 p-gutter-md border-t border-white/15\">
+        <a href="../auth/AdminLogin.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md">Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="bg-light-surface border-b border-light-outline-variant px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md sticky top-0 z-20">
+        <div class="flex items-center gap-gutter-md">
+          <button type="button" id="mobile-menu-btn" aria-label="Toggle navigation menu" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant bg-light-surface text-light-on-surface">
+            <span class="material-symbols-outlined text-[20px]">menu</span>
+          </button>
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[20px] text-light-outline" aria-hidden="true">school</span>
+            <label for="school-filter" class="sr-only">Filter by School</label>
+            <select id="school-filter" class="rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md py-1.5 pl-gutter-sm pr-8 focus:border-light-secondary focus:ring-1 focus:ring-light-secondary">
+              <option value="all">All Schools (4 Registered)</option>
+              <option value="Oakridge International">Oakridge International School</option>
+              <option value="St. Xavier&#39;s High">St. Xavier&#39;s High School</option>
+              <option value="Greenwood Academy">Greenwood Academy</option>
+              <option value="Horizon Public School">Horizon Public School</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-md">
+          <span class="inline-flex items-center gap-1.5 px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container">
+            <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Socket.IO Live</span>
+          </span>
+          <div class="flex items-center gap-gutter-sm pl-gutter-md border-l border-light-outline-variant">
+            <div class="w-8 h-8 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center">
+              <span data-design-text-token="label-md" class="font-label text-label-md">VM</span>
+            </div>
+            <div class="hidden sm:flex flex-col">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Vikram Mehta</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-outline">System Admin</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-md max-w-[1600px] w-full mx-auto">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">All Buses Live Tracking</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-outline">Real-time coordinates from REAL TRACKER devices · OSRM road-following routes</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <div class="inline-flex rounded border border-light-outline-variant bg-light-surface p-0.5">
+              <button type="button" id="layer-osm" class="px-gutter-sm py-1 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md">Street Map</button>
+              <button type="button" id="layer-sat" class="px-gutter-sm py-1 rounded-sm bg-light-primary text-light-on-primary font-label text-label-md">Satellite</button>
+            </div>
+            <button type="button" id="zoom-in-btn" aria-label="Zoom in" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container">
+              <span class="material-symbols-outlined text-[18px]">add</span>
+            </button>
+            <button type="button" id="zoom-out-btn" aria-label="Zoom out" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container">
+              <span class="material-symbols-outlined text-[18px]">remove</span>
+            </button>
+            <button type="button" id="fit-all-btn" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-surface text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">fit_screen</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Fit All Buses</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Search & Filter Strip -->
+        <div class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+          <label class="relative flex items-center">
+            <span class="material-symbols-outlined text-[18px] text-light-outline absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+            <input id="bus-search" type="search" placeholder="Search bus reg, driver, or route..." class="w-full pl-9 pr-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md placeholder:text-light-outline">
+          </label>
+
+          <select id="route-filter" class="rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md py-gutter-sm px-gutter-md">
+            <option value="all">All Routes</option>
+            <option value="Route 04">Route 04 — Whitefield North</option>
+            <option value="Route 02">Route 02 — Indiranagar East</option>
+            <option value="Route 07">Route 07 — Koramangala Loop</option>
+            <option value="Route 01">Route 01 — Jayanagar South</option>
+          </select>
+
+          <select id="driver-filter" class="rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md py-gutter-sm px-gutter-md">
+            <option value="all">All Drivers</option>
+            <option value="Rajesh Kumar">Rajesh Kumar</option>
+            <option value="Suresh Babu">Suresh Babu</option>
+            <option value="Mahesh Gowda">Mahesh Gowda</option>
+            <option value="Anil Nair">Anil Nair</option>
+            <option value="Prakash Rao">Prakash Rao</option>
+          </select>
+
+          <select id="gps-filter" class="rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-body-md py-gutter-sm px-gutter-md">
+            <option value="all">All GPS States (5 Active)</option>
+            <option value="ONLINE">ONLINE Only</option>
+            <option value="GPS UNAVAILABLE">OFFLINE / GPS UNAVAILABLE</option>
+          </select>
+        </div>
+
+        <!-- Map + Selected Bus Inspector Grid -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg items-stretch">
+          <div class="xl:col-span-8 bg-light-surface border border-light-outline-variant rounded-md overflow-hidden flex flex-col">
+            <div id="map-viewport" class="relative w-full min-h-[540px] flex-1 bg-light-surface-container overflow-hidden">
+              <div id="map-zoom-wrapper" class="relative w-full h-full min-h-[540px] transition-transform duration-150">
+                <img id="sat-raster-layer" src="https://lh3.googleusercontent.com/aida/ALJJyrB-T44hSSJ8pNKMMbAo5zoHoRkV3_HYEuzMPFsADHLMggQuQsgUMDEEr10UZX-hg85C0QscrfzFnx6ZNMcI7gyxNOwP-McKVUaCvmChzUnRya2JRx64Jo1htDX8kDfIAaCXoqXHDY0RriYajOEXopQTKgW7HG4RS8HQGzc5tKsFuM1sum4_mm5smxiWrV0L0WI5RK6dOLZtM0lyQUEEW2mMNR8fo5uF73Z73ej1_KbppP3vNgV1IvZusmpn-Q" alt="Satellite aerial map" class="absolute inset-0 w-full h-full object-cover opacity-100 transition-opacity duration-150">
+                <svg id="live-svg-map" viewBox="0 0 900 560" preserveAspectRatio="xMidYMid slice" class="relative z-10 w-full h-full min-h-[540px] block">
+                  <rect id="map-bg" width="900" height="560" fill="transparent"></rect>
+                  <g id="street-vector-layer" opacity="0">
+                    <g id="map-roads" stroke="#CBD5E1" stroke-width="1.5" fill="none">
+                      <path d="M0 62 H900 M0 252 H900 M0 454 H900"></path>
+                      <path d="M58 0 V560 M286 0 V560 M530 0 V560 M642 0 V560 M855 0 V560"></path>
+                    </g>
+                    <g id="map-labels" fill="#64748B" font-family="Radio Canada Big, sans-serif" font-size="12" font-weight="600">
+                      <text x="150" y="48">Malleswaram</text>
+                      <text x="360" y="48">MG Road</text>
+                      <text x="570" y="48">Indiranagar</text>
+                      <text x="720" y="48">Whitefield</text>
+                      <text x="360" y="240">Central Park</text>
+                      <text x="690" y="215">Oakridge Campus</text>
+                    </g>
+                  </g>
+                  <g id="svg-route-layer"></g>
+                  <g id="svg-bus-layer"></g>
+                </svg>
+              </div>
+            </div>
+            <div class="px-gutter-md py-gutter-sm bg-light-surface-container-low border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex flex-wrap items-center gap-gutter-md">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-success"></span><span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">GPS Online</span></span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-light-error"></span><span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">GPS Unavailable</span></span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-4 h-1 bg-route-blue rounded"></span><span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">OSRM Road Route</span></span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-accent"></span><span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">Pickup Stop / School</span></span>
+              </div>
+              <span id="plotted-count" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">5 Buses Plotted</span>
+            </div>
+          </div>
+
+          <aside class="xl:col-span-4 bg-light-surface border border-light-outline-variant rounded-md flex flex-col overflow-hidden">
+            <div class="p-gutter-md border-b border-light-outline-variant flex flex-col gap-gutter-sm">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Active Fleet on Map</h2>
+              <div id="bus-list" class="flex flex-col gap-gutter-xs max-h-44 overflow-y-auto"></div>
+            </div>
+
+            <div id="bus-inspector" class="p-gutter-md flex flex-col gap-gutter-md flex-1 overflow-y-auto">
+              <div class="flex items-start justify-between gap-gutter-sm">
+                <div>
+                  <span id="insp-reg" data-design-text-token="title-lg" class="font-mono text-title-lg text-light-on-surface tabular-nums">KA-01-AB-4021</span>
+                  <p id="insp-school" data-design-text-token="body-sm" class="font-body text-body-sm text-light-outline">Oakridge International School</p>
+                </div>
+                <span id="insp-status-pill" class="inline-flex items-center gap-1 px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container">
+                  <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">ONLINE</span>
+                </span>
+              </div>
+
+              <dl class="grid grid-cols-2 gap-gutter-sm p-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant">
+                <div>
+                  <dt data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline">Assigned Driver</dt>
+                  <dd id="insp-driver" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Rajesh Kumar</dd>
+                </div>
+                <div>
+                  <dt data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline">Route</dt>
+                  <dd id="insp-route" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Route 04</dd>
+                </div>
+                <div>
+                  <dt data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline">Last GPS Update</dt>
+                  <dd id="insp-updated" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface tabular-nums">12s ago (±6m)</dd>
+                </div>
+                <div>
+                  <dt data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline">Coordinates</dt>
+                  <dd id="insp-coords" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface tabular-nums">12.98250, 77.64120</dd>
+                </div>
+              </dl>
+
+              <div>
+                <h3 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface mb-gutter-xs">Pickup Stops &amp; Destination</h3>
+                <ol id="insp-stops" class="flex flex-col gap-gutter-xs text-body-sm font-body text-light-on-surface-variant"></ol>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-gutter-xs">
+                  <h3 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Assigned Students</h3>
+                  <span id="insp-student-count" data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline tabular-nums">34 Total</span>
+                </div>
+                <ul id="insp-students" class="divide-y divide-light-outline-variant border border-light-outline-variant rounded"></ul>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const mobileBtn = document.getElementById('mobile-menu-btn');
+      const sidebar = document.getElementById('admin-sidebar');
+      if (mobileBtn && sidebar) {
+        mobileBtn.addEventListener('click', function () {
+          sidebar.classList.toggle('hidden');
+          sidebar.classList.toggle('fixed');
+          sidebar.classList.toggle('inset-y-0');
+          sidebar.classList.toggle('left-0');
+          sidebar.classList.toggle('z-50');
+        });
+      }
+
+      const buses = [
+        {
+          id: 'bus-1', reg: 'KA-01-AB-4021', school: 'Oakridge International', driver: 'Rajesh Kumar',
+          route: 'Route 04', routeName: 'Route 04 — Whitefield North', status: 'ONLINE',
+          updated: '12s ago (±6m)', lat: 12.98250, lng: 77.64120, x: 530, y: 62, studentCount: 34,
+          routePath: 'M 58 454 L 270 454 Q 286 454 286 438 L 286 78 Q 286 62 302 62 L 626 62 Q 642 62 642 78 L 642 215',
+          stops: [
+            { name: 'Stop 1: Hoodi Circle', x: 58, y: 454 },
+            { name: 'Stop 2: Marathahalli Bridge', x: 286, y: 252 },
+            { name: 'Stop 3: Domlur Flyover', x: 530, y: 62 },
+            { name: 'Destination: Oakridge International', x: 642, y: 215, isSchool: true }
+          ],
+          students: [
+            { name: 'Aarav Sharma', cls: 'Grade 6-B', stop: 'Hoodi Circle', home: '12.99210, 77.71450' },
+            { name: 'Diya Nair', cls: 'Grade 4-A', stop: 'Marathahalli Bridge', home: '12.96040, 77.69890' },
+            { name: 'Rohan Verma', cls: 'Grade 8-C', stop: 'Domlur Flyover', home: '12.96220, 77.63710' }
+          ]
+        },
+        {
+          id: 'bus-2', reg: 'KA-02-CD-8834', school: "St. Xavier's High", driver: 'Suresh Babu',
+          route: 'Route 02', routeName: 'Route 02 — Indiranagar East', status: 'ONLINE',
+          updated: '18s ago (±8m)', lat: 12.97190, lng: 77.62150, x: 642, y: 252, studentCount: 29,
+          routePath: 'M 855 62 L 658 62 Q 642 62 642 78 L 642 236 Q 642 252 626 252 L 530 252',
+          stops: [
+            { name: 'Stop 1: CMH Road', x: 855, y: 62 },
+            { name: 'Stop 2: Ulsoor Lake', x: 642, y: 252 },
+            { name: "Destination: St. Xavier's High", x: 530, y: 252, isSchool: true }
+          ],
+          students: [
+            { name: 'Meera Iyer', cls: 'Grade 7-A', stop: 'CMH Road', home: '12.97910, 77.64220' },
+            { name: 'Kabir Das', cls: 'Grade 5-B', stop: 'Ulsoor Lake', home: '12.98250, 77.61810' }
+          ]
+        },
+        {
+          id: 'bus-3', reg: 'KA-03-EF-2091', school: 'Greenwood Academy', driver: 'Mahesh Gowda',
+          route: 'Route 07', routeName: 'Route 07 — Koramangala Loop', status: 'ONLINE',
+          updated: '9s ago (±5m)', lat: 12.93520, lng: 77.62450, x: 642, y: 454, studentCount: 38,
+          routePath: 'M 852 454 L 546 454 Q 530 454 530 438 L 530 268 Q 530 252 514 252 L 286 252',
+          stops: [
+            { name: 'Stop 1: Sony Signal', x: 852, y: 454 },
+            { name: 'Stop 2: Lalbagh East Gate', x: 530, y: 454 },
+            { name: 'Destination: Greenwood Academy', x: 286, y: 252, isSchool: true }
+          ],
+          students: [
+            { name: 'Ananya Rao', cls: 'Grade 9-A', stop: 'Sony Signal', home: '12.93610, 77.62790' },
+            { name: 'Vivaan Joshi', cls: 'Grade 3-C', stop: 'Lalbagh East Gate', home: '12.94980, 77.58610' }
+          ]
+        },
+        {
+          id: 'bus-4', reg: 'KA-04-GH-7710', school: 'Horizon Public School', driver: 'Anil Nair',
+          route: 'Route 01', routeName: 'Route 01 — Jayanagar South', status: 'ONLINE',
+          updated: '24s ago (±10m)', lat: 12.92500, lng: 77.59380, x: 286, y: 454, studentCount: 26,
+          routePath: 'M 58 454 L 270 454 Q 286 454 286 438 L 286 268 Q 286 252 302 252 L 530 252',
+          stops: [
+            { name: 'Stop 1: Jayanagar 4th Block', x: 58, y: 454 },
+            { name: 'Stop 2: South End Circle', x: 286, y: 454 },
+            { name: 'Destination: Horizon Public School', x: 530, y: 252, isSchool: true }
+          ],
+          students: [
+            { name: 'Ishaan Kulkarni', cls: 'Grade 6-A', stop: 'Jayanagar 4th Block', home: '12.92410, 77.58490' }
+          ]
+        },
+        {
+          id: 'bus-5', reg: 'KA-05-MN-1182', school: 'Oakridge International', driver: 'Prakash Rao',
+          route: 'Route 04', routeName: 'Route 04 — Whitefield North', status: 'GPS UNAVAILABLE',
+          updated: '18m ago (Last known)', lat: 12.99810, lng: 77.57120, x: 58, y: 62, studentCount: 31,
+          routePath: 'M 58 62 L 626 62 Q 642 62 642 78 L 642 215',
+          stops: [
+            { name: 'Stop 1: Malleswaram 8th Cross', x: 58, y: 62 },
+            { name: 'Destination: Oakridge International', x: 642, y: 215, isSchool: true }
+          ],
+          students: [
+            { name: 'Siddharth Menon', cls: 'Grade 7-B', stop: 'Malleswaram 8th Cross', home: '12.99740, 77.57280' }
+          ]
+        }
+      ];
+
+      let selectedBusId = buses[0].id;
+      let zoomLevel = 1;
+
+      function applyZoom() {
+        document.getElementById('map-zoom-wrapper').style.transform = 'scale(' + zoomLevel + ')';
+      }
+      document.getElementById('zoom-in-btn').addEventListener('click', function () {
+        zoomLevel = Math.min(1.8, +(zoomLevel + 0.2).toFixed(1));
+        applyZoom();
+      });
+      document.getElementById('zoom-out-btn').addEventListener('click', function () {
+        zoomLevel = Math.max(1, +(zoomLevel - 0.2).toFixed(1));
+        applyZoom();
+      });
+      document.getElementById('fit-all-btn').addEventListener('click', function () {
+        zoomLevel = 1;
+        applyZoom();
+      });
+
+      document.getElementById('layer-osm').addEventListener('click', function () {
+        document.getElementById('sat-raster-layer').style.opacity = '0';
+        document.getElementById('map-bg').setAttribute('fill', '#EFF0F9');
+        document.getElementById('street-vector-layer').setAttribute('opacity', '1');
+        this.className = 'px-gutter-sm py-1 rounded-sm bg-light-primary text-light-on-primary font-label text-label-md';
+        document.getElementById('layer-sat').className = 'px-gutter-sm py-1 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md';
+      });
+      document.getElementById('layer-sat').addEventListener('click', function () {
+        document.getElementById('sat-raster-layer').style.opacity = '1';
+        document.getElementById('map-bg').setAttribute('fill', 'transparent');
+        document.getElementById('street-vector-layer').setAttribute('opacity', '0');
+        this.className = 'px-gutter-sm py-1 rounded-sm bg-light-primary text-light-on-primary font-label text-label-md';
+        document.getElementById('layer-osm').className = 'px-gutter-sm py-1 rounded-sm text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md';
+      });
+
+      function renderInspector(bus) {
+        document.getElementById('insp-reg').textContent = bus.reg;
+        document.getElementById('insp-school').textContent = bus.school;
+        document.getElementById('insp-driver').textContent = bus.driver;
+        document.getElementById('insp-route').textContent = bus.route;
+        document.getElementById('insp-updated').textContent = bus.updated;
+        document.getElementById('insp-coords').textContent = bus.lat.toFixed(5) + ', ' + bus.lng.toFixed(5);
+        document.getElementById('insp-student-count').textContent = bus.studentCount + ' Total';
+
+        const pill = document.getElementById('insp-status-pill');
+        if (bus.status === 'ONLINE') {
+          pill.className = 'inline-flex items-center gap-1 px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container';
+          pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-success"></span><span class="font-label text-label-sm">ONLINE</span>';
+        } else {
+          pill.className = 'inline-flex items-center gap-1 px-gutter-sm py-gutter-xs rounded-full bg-light-error-container text-light-on-error-container';
+          pill.innerHTML = '<span class="font-label text-label-sm">GPS UNAVAILABLE</span>';
+        }
+
+        document.getElementById('insp-stops').innerHTML = bus.stops.map(function (s) {
+          return '<li class="flex items-center gap-gutter-xs"><span class="material-symbols-outlined text-[16px] ' + (s.isSchool ? 'text-light-primary' : 'text-amber-accent') + '">' + (s.isSchool ? 'school' : 'pin_drop') + '</span><span>' + s.name + '</span></li>';
+        }).join('');
+
+        document.getElementById('insp-students').innerHTML = bus.students.map(function (st) {
+          return '<li class="p-gutter-sm flex items-center justify-between gap-gutter-sm"><div><div class="font-label text-label-md text-light-on-surface">' + st.name + ' <span class="text-light-outline font-body">(' + st.cls + ')</span></div><div class="font-body text-body-sm text-light-outline">Stop: ' + st.stop + '</div></div><span class="font-mono text-mono-sm text-light-outline tabular-nums">' + st.home + '</span></li>';
+        }).join('');
+      }
+
+      function renderSvgRoute(bus) {
+        const layer = document.getElementById('svg-route-layer');
+        let html = '<path d="' + bus.routePath + '" stroke="#FFFFFF" stroke-width="7.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.9" />';
+        html += '<path d="' + bus.routePath + '" stroke="#0284C7" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />';
+        bus.stops.forEach(function (s) {
+          html += '<circle cx="' + s.x + '" cy="' + s.y + '" r="' + (s.isSchool ? 9 : 6) + '" fill="' + (s.isSchool ? '#001229' : '#B45309') + '" stroke="#FFFFFF" stroke-width="2" />';
+        });
+        layer.innerHTML = html;
+      }
+
+      function renderSvgBuses(list) {
+        const layer = document.getElementById('svg-bus-layer');
+        layer.innerHTML = list.map(function (b) {
+          const isSelected = b.id === selectedBusId;
+          const color = b.status === 'ONLINE' ? '#15803D' : '#BA1A1A';
+          return '<g class="cursor-pointer" data-svg-bus="' + b.id + '">' +
+            (isSelected ? '<circle cx="' + b.x + '" cy="' + b.y + '" r="17" fill="none" stroke="#0284C7" stroke-width="2.5" />' : '') +
+            '<circle cx="' + b.x + '" cy="' + b.y + '" r="11" fill="' + color + '" stroke="#FFFFFF" stroke-width="2.5" />' +
+            '<rect x="' + (b.x + 14) + '" y="' + (b.y - 12) + '" width="112" height="24" rx="4" fill="#FFFFFF" stroke="' + (isSelected ? '#0284C7' : '#E2E8F0') + '" stroke-width="' + (isSelected ? '1.5' : '1') + '" />' +
+            '<text x="' + (b.x + 21) + '" y="' + (b.y + 4) + '" fill="#1B1C1E" font-family="Source Code Pro, monospace" font-size="11" font-weight="600">' + b.reg + '</text>' +
+            '</g>';
+        }).join('');
+
+        layer.querySelectorAll('g[data-svg-bus]').forEach(function (el) {
+          el.addEventListener('click', function () {
+            const found = buses.find(function (x) { return x.id === el.getAttribute('data-svg-bus'); });
+            if (found) selectBus(found);
+          });
+        });
+        document.getElementById('plotted-count').textContent = list.length + ' Buses Plotted';
+      }
+
+      function getFilteredBuses() {
+        const q = document.getElementById('bus-search').value.toLowerCase();
+        const school = document.getElementById('school-filter').value;
+        const route = document.getElementById('route-filter').value;
+        const driver = document.getElementById('driver-filter').value;
+        const gps = document.getElementById('gps-filter').value;
+
+        return buses.filter(function (b) {
+          if (school !== 'all' && b.school !== school) return false;
+          if (route !== 'all' && b.route !== route) return false;
+          if (driver !== 'all' && b.driver !== driver) return false;
+          if (gps !== 'all' && b.status !== gps) return false;
+          if (q && !(b.reg.toLowerCase().includes(q) || b.driver.toLowerCase().includes(q) || b.routeName.toLowerCase().includes(q))) return false;
+          return true;
+        });
+      }
+
+      function renderBusList(list) {
+        const listEl = document.getElementById('bus-list');
+        listEl.innerHTML = list.map(function (b) {
+          const active = b.id === selectedBusId;
+          return '<button type="button" data-bus-id="' + b.id + '" class="w-full text-left p-gutter-sm rounded ' + (active ? 'border-2 border-light-secondary bg-light-surface' : 'border border-light-outline-variant bg-light-surface hover:bg-light-surface-container-low') + ' flex items-center justify-between gap-gutter-sm"><div><div class="font-mono text-label-md text-light-on-surface tabular-nums">' + b.reg + '</div><div class="font-body text-body-sm text-light-outline">' + b.driver + ' · ' + b.route + '</div></div><span class="font-label text-label-sm ' + (b.status === 'ONLINE' ? 'text-success' : 'text-light-error') + '">' + b.status + '</span></button>';
+        }).join('');
+
+        listEl.querySelectorAll('button[data-bus-id]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const found = buses.find(function (x) { return x.id === btn.getAttribute('data-bus-id'); });
+            if (found) selectBus(found);
+          });
+        });
+      }
+
+      function selectBus(bus) {
+        selectedBusId = bus.id;
+        renderInspector(bus);
+        renderSvgRoute(bus);
+        const filtered = getFilteredBuses();
+        renderBusList(filtered);
+        renderSvgBuses(filtered);
+      }
+
+      function applyFilters() {
+        const filtered = getFilteredBuses();
+        renderBusList(filtered);
+        renderSvgBuses(filtered);
+      }
+
+      ['bus-search', 'school-filter', 'route-filter', 'driver-filter', 'gps-filter'].forEach(function (id) {
+        document.getElementById(id).addEventListener('input', applyFilters);
+        document.getElementById(id).addEventListener('change', applyFilters);
+      });
+
+      selectBus(buses[0]);
+    })();
+  </script>
+
+
+</body></html>

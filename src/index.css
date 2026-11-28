@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-sidebar: #0F2744;
+  --color-on-navy-sidebar: #F1F5F9;
+  --color-navy-sidebar-active: #1E3A5F;
+  --color-on-navy-sidebar-active: #FFFFFF;
+  --color-amber-accent: #B45309;
+  --color-on-amber-accent: #FFFFFF;
+  --color-route-blue: #0284C7;
+  --color-on-route-blue: #131313;
+
+  --color-success: #15803D;
+  --color-on-success: #FFFFFF;
+  --color-success-container: #DCFCE7;
+  --color-on-success-container: #14532D;
+
+  --color-warning: #B45309;
+  --color-on-warning: #FFFFFF;
+  --color-warning-container: #FEF3C7;
+  --color-on-warning-container: #78350F;
+
+  --color-offline: #475569;
+  --color-on-offline: #FFFFFF;
+  --color-offline-container: #F1F5F9;
+  --color-on-offline-container: #334155;
+
+  --color-light-primary: #001229;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #0F2744;
+  --color-light-on-primary-container: #D4E3FF;
+
+  --color-light-secondary: #006398;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-secondary-container: #E7F2FF;
+  --color-light-on-secondary-container: #00476E;
+
+  --color-light-error: #BA1A1A;
+  --color-light-on-error: #FFFFFF;
+  --color-light-error-container: #FFDAD6;
+  --color-light-on-error-container: #93000A;
+
+  --color-light-background: #F8FAFC;
+  --color-light-on-background: #1B1C1E;
+  --color-light-surface: #FFFFFF;
+  --color-light-surface-container-low: #F8FAFC;
+  --color-light-surface-container: #F1F5F9;
+  --color-light-surface-container-high: #E2E8F0;
+  --color-light-on-surface: #1B1C1E;
+  --color-light-on-surface-variant: #44474D;
+  --color-light-outline: #64748B;
+  --color-light-outline-variant: #E2E8F0;
+  --color-light-inverse-surface: #303033;
+
+  --font-display: "Red Hat Text", system-ui, sans-serif;
+  --font-headline: "Red Hat Text", system-ui, sans-serif;
+  --font-title: "Red Hat Text", system-ui, sans-serif;
+  --font-body: "Radio Canada Big", system-ui, sans-serif;
+  --font-label: "Radio Canada Big", system-ui, sans-serif;
+  --font-mono: "Source Code Pro", ui-monospace, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-body);
+    background-color: var(--color-light-background);
+    color: var(--color-light-on-background);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}

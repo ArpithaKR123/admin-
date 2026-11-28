@@ -1,0 +1,700 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXVIA — Admin Dashboard</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'navy-sidebar': '#0F2744',
+        'on-navy-sidebar': '#F1F5F9',
+        'navy-sidebar-active': '#1E3A5F',
+        'on-navy-sidebar-active': '#FFFFFF',
+        'amber-accent': '#B45309',
+        'on-amber-accent': '#FFFFFF',
+        'route-blue': '#0284C7',
+        'on-route-blue': '#131313',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'offline': '#475569',
+        'on-offline': '#FFFFFF',
+        'offline-container': '#F1F5F9',
+        'on-offline-container': '#334155',
+        'light-primary': '#001229',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F2744',
+        'light-on-primary-container': '#D4E3FF',
+        'light-secondary': '#006398',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E7F2FF',
+        'light-on-secondary-container': '#00476E',
+        'light-tertiary': '#210D00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEDE3',
+        'light-on-tertiary-container': '#6E3900',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F8FAFC',
+        'light-on-background': '#1B1C1E',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#DBD9DC',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8FAFC',
+        'light-surface-container': '#F1F5F9',
+        'light-surface-container-high': '#E2E8F0',
+        'light-surface-container-highest': '#CBD5E1',
+        'light-on-surface': '#1B1C1E',
+        'light-surface-variant': '#E0E2EA',
+        'light-on-surface-variant': '#44474D',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E2E8F0',
+        'light-inverse-surface': '#303033',
+        'light-inverse-on-surface': '#F2F0F3',
+        'light-inverse-primary': '#B2C8ED',
+        'dark-primary': '#B2C8ED',
+        'dark-on-primary': '#1B314F',
+        'dark-primary-container': '#0F2744',
+        'dark-on-primary-container': '#D4E3FF',
+        'dark-secondary': '#93CCFF',
+        'dark-on-secondary': '#003351',
+        'dark-secondary-container': '#004B73',
+        'dark-on-secondary-container': '#CCE5FF',
+        'dark-tertiary': '#FFB77D',
+        'dark-on-tertiary': '#4D2600',
+        'dark-tertiary-container': '#3F1E00',
+        'dark-on-tertiary-container': '#FFDCC3',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#121316',
+        'dark-on-background': '#E3E2E5',
+        'dark-surface': '#121316',
+        'dark-surface-dim': '#121316',
+        'dark-surface-bright': '#38393B',
+        'dark-surface-container-lowest': '#0D0E10',
+        'dark-surface-container-low': '#1B1C1E',
+        'dark-surface-container': '#1F2022',
+        'dark-surface-container-high': '#292A2C',
+        'dark-surface-container-highest': '#343537',
+        'dark-on-surface': '#E3E2E5',
+        'dark-surface-variant': '#44474D',
+        'dark-on-surface-variant': '#C4C6CE',
+        'dark-outline': '#8E9198',
+        'dark-outline-variant': '#44474D',
+        'dark-inverse-surface': '#E3E2E5',
+        'dark-inverse-on-surface': '#303033',
+        'dark-inverse-primary': '#4A5F7F',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Radio Canada Big"', 'sans-serif'],
+        'label': ['"Radio Canada Big"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Radio+Canada+Big:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex bg-light-background text-light-on-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Dark Navy Sidebar -->
+    <aside id="admin-sidebar" class="relative overflow-hidden hidden lg:flex lg:flex-col w-64 shrink-0 min-h-[1024px] bg-navy-sidebar text-on-navy-sidebar justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrD2txom5TLPUe9aCLL-rh2v1lL2Sr_HpUQevF6cbNjQ-xMiU70D9zKTzxMg0Or0oykFmRdALAN1Rb6VjEeLhQb4uc4qi24DltlgnWyEIM0Al_ROKzJdZvwQxiqstwzSeaE6lZpJIntxUaaBXdJxEboZWSStw8Ei1xEW1MEYt_4zOoMsU18zI3KgLmfjm8S2y_nPJ4xRoyJqB0Krxo2xGo6NnbCJqYGHBW4i0Mh8esrFB8HJnA" alt aria-hidden="true" class="absolute inset-0 w-full h-full object-cover opacity-55 pointer-events-none">
+      <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-b from-navy-sidebar/75 via-navy-sidebar/55 to-navy-sidebar/80 pointer-events-none"></div>
+      <div class="relative z-10 flex flex-col gap-gutter-md p-gutter-md">
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm border-b border-navy-sidebar-active">
+          <div class="w-9 h-9 rounded bg-amber-accent text-on-amber-accent flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">directions_bus</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-lg" class="font-headline text-title-lg text-on-navy-sidebar-active tracking-tight">NEXVIA</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-navy-sidebar opacity-75">School Fleet Admin</span>
+          </div>
+        </div>
+
+        <nav aria-label="Admin Navigation" class="flex flex-col gap-gutter-xs">
+          <a href="../admin-dashboard/AdminDashboard.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded bg-navy-sidebar-active text-on-navy-sidebar-active">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Dashboard</span>
+          </a>
+          <a href="../schools/SchoolManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Schools</span>
+          </a>
+          <a href="../live-tracking/LiveTrackingMap.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">map</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Live Tracking</span>
+          </a>
+          <a href="../buses/BusManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">directions_bus</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Buses</span>
+          </a>
+          <a href="../drivers/DriverManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">badge</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Drivers</span>
+          </a>
+          <a href="../gps-devices/GpsDeviceManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">satellite_alt</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">GPS Devices</span>
+          </a>
+          <a href="../routes/RouteManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">route</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Routes</span>
+          </a>
+          <a href="../bus-stops/BusStopManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">pin_drop</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Bus Stops</span>
+          </a>
+          <a href="../trips/TripManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">schedule</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Trips</span>
+          </a>
+          <a href="../students/StudentManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">groups</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Students</span>
+          </a>
+          <a href="../parents/ParentManagement.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">family_restroom</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Parents</span>
+          </a>
+          <a href="../notifications/Notifications.html" class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md">Notifications</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-light-error text-light-on-error tabular-nums">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">4</span>
+            </span>
+          </a>
+          <a href="../reports/Reports.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">assessment</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Reports</span>
+          </a>
+          <a href="../settings/Settings.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md">Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="relative z-10 p-gutter-md border-t border-white/15\">
+        <a href="../auth/AdminLogin.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-on-navy-sidebar hover:bg-navy-sidebar-active transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">logout</span>
+          <span data-design-text-token="body-md" class="font-body text-body-md">Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="bg-light-surface border-b border-light-outline-variant px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md sticky top-0 z-20">
+        <div class="flex items-center gap-gutter-md">
+          <button type="button" id="mobile-menu-btn" aria-label="Toggle navigation menu" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant bg-light-surface text-light-on-surface">
+            <span class="material-symbols-outlined text-[20px]">menu</span>
+          </button>
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[20px] text-light-outline" aria-hidden="true">school</span>
+            <label for="school-scope-select" class="sr-only">Filter by School</label>
+            <select id="school-scope-select" class="rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md py-1.5 pl-gutter-sm pr-8 focus:border-light-secondary focus:ring-1 focus:ring-light-secondary">
+              <option value="all">All Schools (4 Registered)</option>
+              <option value="oakridge">Oakridge International School</option>
+              <option value="stxavier">St. Xavier&#39;s High School</option>
+              <option value="greenwood">Greenwood Academy</option>
+              <option value="horizon">Horizon Public School</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-md">
+          <span class="inline-flex items-center gap-1.5 px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container">
+            <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Live Telemetry Active</span>
+          </span>
+          <div class="flex items-center gap-gutter-sm pl-gutter-md border-l border-light-outline-variant">
+            <div class="w-8 h-8 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center">
+              <span data-design-text-token="label-md" class="font-label text-label-md">VM</span>
+            </div>
+            <div class="hidden sm:flex flex-col">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Vikram Mehta</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-outline">System Admin</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg max-w-[1440px] w-full mx-auto">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div>
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Fleet Operations Overview</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-outline">Real-time school bus telemetry, trip status, and multi-school roster metrics from school_bus_tracking.</p>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <a href="../gps-devices/GpsDeviceManagement.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">satellite_alt</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Manage GPS Devices</span>
+            </a>
+            <a href="../live-tracking/LiveTrackingMap.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">map</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Open Live Map</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- 8 Database-Driven KPI Cards -->
+        <section aria-label="Fleet KPIs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+          <article data-component-id="card-metric" data-component-type="card" data-component-variant="outlined" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <header class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-outline">Total Schools</span>
+              <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">school</span>
+            </header>
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">4</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-outline">Isolated rosters</span>
+            </div>
+          </article>
+
+          <article data-component-id="card-metric" data-component-type="card" data-component-variant="outlined" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <header class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-outline">Total Students</span>
+              <span class="material-symbols-outlined text-[20px] text-light-secondary" aria-hidden="true">groups</span>
+            </header>
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">1,248</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-outline">1,194 assigned</span>
+            </div>
+          </article>
+
+          <article data-component-id="card-metric" data-component-type="card" data-component-variant="outlined" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <header class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-outline">Total Parents</span>
+              <span class="material-symbols-outlined text-[20px] text-light-secondary" aria-hidden="true">family_restroom</span>
+            </header>
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">986</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-outline">Active accounts</span>
+            </div>
+          </article>
+
+          <article data-component-id="card-metric" data-component-type="card" data-component-variant="outlined" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <header class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-outline">Total Drivers</span>
+              <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">badge</span>
+            </header>
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">24</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-warning">2 licences expiring</span>
+            </div>
+          </article>
+
+          <article data-component-id="card-metric" data-component-type="card" data-component-variant="outlined" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <header class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-outline">Total Buses</span>
+              <span class="material-symbols-outlined text-[20px] text-amber-accent" aria-hidden="true">directions_bus</span>
+            </header>
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">20</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-outline">20 GPS paired</span>
+            </div>
+          </article>
+
+          <article data-component-id="card-metric" data-component-type="card" data-component-variant="outlined" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <header class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-outline">Active Trips</span>
+              <span class="material-symbols-outlined text-[20px] text-success" aria-hidden="true">route</span>
+            </header>
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">14</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-success">Morning shift</span>
+            </div>
+          </article>
+
+          <article data-component-id="card-metric" data-component-type="card" data-component-variant="outlined" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <header class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-outline">Online GPS Devices</span>
+              <span class="material-symbols-outlined text-[20px] text-success" aria-hidden="true">gps_fixed</span>
+            </header>
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-success tabular-nums">17</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-outline">REAL TRACKER live</span>
+            </div>
+          </article>
+
+          <article data-component-id="card-metric" data-component-type="card" data-component-variant="outlined" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+            <header class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-outline">Offline GPS Devices</span>
+              <span class="material-symbols-outlined text-[20px] text-light-error" aria-hidden="true">gps_off</span>
+            </header>
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-error tabular-nums">3</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">1 unavailable</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- All Buses Live Map Preview (Self-Contained Vector Map) + Notifications -->
+        <section class="grid grid-cols-1 xl:grid-cols-3 gap-gutter-lg items-stretch">
+          <article class="xl:col-span-2 bg-light-surface border border-light-outline-variant rounded-md flex flex-col overflow-hidden">
+            <header class="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div>
+                <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">All Buses Live Map</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-outline">Combined live view of all active school buses across 4 campuses</p>
+              </div>
+              <a href="../live-tracking/LiveTrackingMap.html" class="inline-flex items-center gap-1 text-light-secondary hover:underline">
+                <span data-design-text-token="label-md" class="font-label text-label-md">Full Screen Map</span>
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">open_in_new</span>
+              </a>
+            </header>
+
+            <div class="relative w-full min-h-[360px] flex-1 bg-light-surface-container overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrB-T44hSSJ8pNKMMbAo5zoHoRkV3_HYEuzMPFsADHLMggQuQsgUMDEEr10UZX-hg85C0QscrfzFnx6ZNMcI7gyxNOwP-McKVUaCvmChzUnRya2JRx64Jo1htDX8kDfIAaCXoqXHDY0RriYajOEXopQTKgW7HG4RS8HQGzc5tKsFuM1sum4_mm5smxiWrV0L0WI5RK6dOLZtM0lyQUEEW2mMNR8fo5uF73Z73ej1_KbppP3vNgV1IvZusmpn-Q" alt="Satellite aerial map" class="absolute inset-0 w-full h-full object-cover">
+              <svg viewBox="0 0 900 560" preserveAspectRatio="xMidYMid slice" class="relative z-10 w-full h-full min-h-[360px] block" aria-label="All Buses Live Map Preview">
+                <!-- Road-following OSRM Route Lines -->
+                <path d="M 58 454 L 270 454 Q 286 454 286 438 L 286 78 Q 286 62 302 62 L 626 62 Q 642 62 642 78 L 642 215" stroke="#FFFFFF" stroke-width="7.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.9"></path>
+                <path d="M 58 454 L 270 454 Q 286 454 286 438 L 286 78 Q 286 62 302 62 L 626 62 Q 642 62 642 78 L 642 215" stroke="#0284C7" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>
+                <path d="M 852 454 L 546 454 Q 530 454 530 438 L 530 268 Q 530 252 514 252 L 286 252" stroke="#FFFFFF" stroke-width="6.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.85"></path>
+                <path d="M 852 454 L 546 454 Q 530 454 530 438 L 530 268 Q 530 252 514 252 L 286 252" stroke="#0284C7" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.9"></path>
+                <!-- School Campus Marker -->
+                <g>
+                  <circle cx="642" cy="215" r="10" fill="#001229" stroke="#FFFFFF" stroke-width="2.5"></circle>
+                  <rect x="656" y="203" width="96" height="24" rx="4" fill="#001229" stroke="#FFFFFF" stroke-width="1.5"></rect>
+                  <text x="664" y="219" fill="#FFFFFF" font-family="Red Hat Text, sans-serif" font-size="11" font-weight="700">Oakridge Intl</text>
+                </g>
+                <!-- Bus Markers -->
+                <g>
+                  <circle cx="530" cy="62" r="11" fill="#15803D" stroke="#FFFFFF" stroke-width="2.5"></circle>
+                  <rect x="545" y="50" width="108" height="24" rx="4" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.5"></rect>
+                  <text x="553" y="66" fill="#1B1C1E" font-family="Source Code Pro, monospace" font-size="11" font-weight="600">KA-01-AB-4021</text>
+
+                  <circle cx="642" cy="252" r="11" fill="#15803D" stroke="#FFFFFF" stroke-width="2.5"></circle>
+                  <rect x="657" y="240" width="108" height="24" rx="4" fill="#FFFFFF" stroke="#E2E8F0"></rect>
+                  <text x="665" y="256" fill="#1B1C1E" font-family="Source Code Pro, monospace" font-size="11" font-weight="600">KA-02-CD-8834</text>
+
+                  <circle cx="642" cy="454" r="11" fill="#15803D" stroke="#FFFFFF" stroke-width="2.5"></circle>
+                  <rect x="657" y="442" width="108" height="24" rx="4" fill="#FFFFFF" stroke="#E2E8F0"></rect>
+                  <text x="665" y="458" fill="#1B1C1E" font-family="Source Code Pro, monospace" font-size="11" font-weight="600">KA-03-EF-2091</text>
+
+                  <circle cx="286" cy="454" r="11" fill="#15803D" stroke="#FFFFFF" stroke-width="2.5"></circle>
+                  <rect x="301" y="442" width="108" height="24" rx="4" fill="#FFFFFF" stroke="#E2E8F0"></rect>
+                  <text x="309" y="458" fill="#1B1C1E" font-family="Source Code Pro, monospace" font-size="11" font-weight="600">KA-04-GH-7710</text>
+
+                  <circle cx="58" cy="62" r="11" fill="#BA1A1A" stroke="#FFFFFF" stroke-width="2.5"></circle>
+                  <rect x="73" y="50" width="144" height="24" rx="4" fill="#FFDAD6" stroke="#BA1A1A"></rect>
+                  <text x="81" y="66" fill="#93000A" font-family="Source Code Pro, monospace" font-size="11" font-weight="600">KA-05-MN-1182 (OFF)</text>
+                </g>
+              </svg>
+              <div class="absolute bottom-3 left-3 bg-light-surface border border-light-outline-variant rounded px-gutter-sm py-1 flex items-center gap-gutter-md">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-success"></span><span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Online (17)</span></span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-light-error"></span><span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">GPS Unavailable (1)</span></span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Notifications & Alerts -->
+          <article class="bg-light-surface border border-light-outline-variant rounded-md flex flex-col">
+            <header class="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex items-center justify-between">
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Notifications &amp; Alerts</h2>
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-error-container text-light-on-error-container">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">4 Unread</span>
+              </span>
+            </header>
+            <ul class="divide-y divide-light-outline-variant flex-1">
+              <li class="p-gutter-md flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-[20px] text-light-error mt-0.5 shrink-0" aria-hidden="true">gps_off</span>
+                <div class="flex flex-col gap-0.5">
+                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">GPS UNAVAILABLE — KA-05-MN-1182</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-outline">REAL TRACKER link RT-Phone-11 has not reported for 18m.</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">06:27:04</span>
+                </div>
+              </li>
+              <li class="p-gutter-md flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-[20px] text-warning mt-0.5 shrink-0" aria-hidden="true">badge</span>
+                <div class="flex flex-col gap-0.5">
+                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Driver Licence Expiring in 12 Days</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-outline">Suresh Babu (Bus KA-02-CD-8834, St. Xavier&#39;s High).</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">Exp: 2026-12-08</span>
+                </div>
+              </li>
+              <li class="p-gutter-md flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-[20px] text-light-secondary mt-0.5 shrink-0" aria-hidden="true">directions_bus</span>
+                <div class="flex flex-col gap-0.5">
+                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Morning Trip #TR-409 Started</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-outline">KA-01-AB-4021 departed Whitefield Stop 1 on Route 04.</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">06:35:19</span>
+                </div>
+              </li>
+              <li class="p-gutter-md flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-[20px] text-light-outline mt-0.5 shrink-0" aria-hidden="true">pin_drop</span>
+                <div class="flex flex-col gap-0.5">
+                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">New Student Stop Assignment Needed</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-outline">3 newly registered students at Greenwood Academy await pickup stop assignment.</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">06:10:00</span>
+                </div>
+              </li>
+            </ul>
+          </article>
+        </section>
+
+        <!-- Recent Trips Table -->
+        <section class="bg-light-surface border border-light-outline-variant rounded-md overflow-hidden">
+          <header class="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div>
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface">Recent Trips</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-outline">Active and scheduled morning/afternoon runs across registered schools</p>
+            </div>
+            <a href="../trips/TripManagement.html" data-design-text-token="label-md" class="font-label text-label-md text-light-secondary hover:underline">Manage All Trips</a>
+          </header>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-light-surface-container border-b border-light-outline-variant">
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Trip ID</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">School</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Bus Reg</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Route</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Driver</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Shift</span></th>
+                  <th scope="col" class="px-gutter-md py-gutter-sm"><span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Status</span></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant">
+                <tr class="hover:bg-light-surface-container-low">
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">TR-409</span></td>
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Oakridge International</span></td>
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">KA-01-AB-4021</span></td>
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Route 04 — Whitefield North</span></td>
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Rajesh Kumar</span></td>
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="body-sm" class="font-body text-body-sm text-light-outline">Morning</span></td>
+                  <td class="px-gutter-md py-gutter-sm">
+                    <span class="inline-flex items-center gap-1 px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container">
+                      <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">ACTIVE</span>
+                    </span>
+                  </td>
+                </tr>
+                <tr class="hover:bg-light-surface-container-low">
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">TR-410</span></td>
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">St. Xavier&#39;s High</span></td>
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">KA-02-CD-8834</span></td>
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Route 02 — Indiranagar East</span></td>
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Suresh Babu</span></td>
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="body-sm" class="font-body text-body-sm text-light-outline">Morning</span></td>
+                  <td class="px-gutter-md py-gutter-sm">
+                    <span class="inline-flex items-center gap-1 px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container">
+                      <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">ACTIVE</span>
+                    </span>
+                  </td>
+                </tr>
+                <tr class="hover:bg-light-surface-container-low">
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">TR-411</span></td>
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Greenwood Academy</span></td>
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">KA-03-EF-2091</span></td>
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Route 07 — Koramangala Loop</span></td>
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Mahesh Gowda</span></td>
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="body-sm" class="font-body text-body-sm text-light-outline">Morning</span></td>
+                  <td class="px-gutter-md py-gutter-sm">
+                    <span class="inline-flex items-center gap-1 px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">SCHEDULED</span>
+                    </span>
+                  </td>
+                </tr>
+                <tr class="hover:bg-light-surface-container-low">
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">TR-405</span></td>
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Horizon Public School</span></td>
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">KA-04-GH-7710</span></td>
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Route 01 — Jayanagar South</span></td>
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Anil Nair</span></td>
+                  <td class="px-gutter-md py-gutter-sm"><span data-design-text-token="body-sm" class="font-body text-body-sm text-light-outline">Morning</span></td>
+                  <td class="px-gutter-md py-gutter-sm">
+                    <span class="inline-flex items-center gap-1 px-gutter-sm py-gutter-xs rounded-full bg-offline-container text-on-offline-container">
+                      <span data-design-text-token="label-sm" class="font-label text-label-sm">COMPLETED</span>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Bottom 3 Operational Summaries -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-stretch">
+          <article class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">GPS Device Status</h2>
+              <a href="../gps-devices/GpsDeviceManagement.html" class="text-light-secondary font-label text-label-md hover:underline">View All</a>
+            </header>
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between p-gutter-sm rounded bg-light-surface-container-low">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Connected &amp; Streaming</span>
+                <span class="inline-flex items-center gap-1 px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container tabular-nums">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">17 ONLINE</span>
+                </span>
+              </div>
+              <div class="flex items-center justify-between p-gutter-sm rounded bg-light-surface-container-low">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Idle / Parked</span>
+                <span class="inline-flex items-center gap-1 px-gutter-sm py-gutter-xs rounded-full bg-offline-container text-on-offline-container tabular-nums">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">2 OFFLINE</span>
+                </span>
+              </div>
+              <div class="flex items-center justify-between p-gutter-sm rounded bg-light-surface-container-low">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Signal Lost / Timeout</span>
+                <span class="inline-flex items-center gap-1 px-gutter-sm py-gutter-xs rounded-full bg-light-error-container text-light-on-error-container tabular-nums">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm">1 UNAVAILABLE</span>
+                </span>
+              </div>
+            </div>
+          </article>
+
+          <article class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Driver Assignments</h2>
+              <a href="../drivers/DriverManagement.html" class="text-light-secondary font-label text-label-md hover:underline">Manage</a>
+            </header>
+            <ul class="divide-y divide-light-outline-variant flex-1">
+              <li class="py-gutter-sm flex items-center justify-between gap-gutter-sm">
+                <div class="flex flex-col">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Rajesh Kumar</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-outline">Oakridge International</span>
+                </div>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface bg-light-surface-container px-gutter-sm py-gutter-xs rounded tabular-nums">KA-01-AB-4021</span>
+              </li>
+              <li class="py-gutter-sm flex items-center justify-between gap-gutter-sm">
+                <div class="flex flex-col">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Suresh Babu</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-outline">St. Xavier&#39;s High</span>
+                </div>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface bg-light-surface-container px-gutter-sm py-gutter-xs rounded tabular-nums">KA-02-CD-8834</span>
+              </li>
+              <li class="py-gutter-sm flex items-center justify-between gap-gutter-sm">
+                <div class="flex flex-col">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Mahesh Gowda</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-outline">Greenwood Academy</span>
+                </div>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface bg-light-surface-container px-gutter-sm py-gutter-xs rounded tabular-nums">KA-03-EF-2091</span>
+              </li>
+            </ul>
+          </article>
+
+          <article class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Student &amp; Parent Statistics</h2>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-outline">By School ID</span>
+            </header>
+            <ul class="divide-y divide-light-outline-variant flex-1">
+              <li class="py-gutter-sm flex items-center justify-between">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Oakridge International</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">412 students · 328 parents</span>
+              </li>
+              <li class="py-gutter-sm flex items-center justify-between">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">St. Xavier&#39;s High</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">356 students · 284 parents</span>
+              </li>
+              <li class="py-gutter-sm flex items-center justify-between">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Greenwood Academy</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">264 students · 205 parents</span>
+              </li>
+              <li class="py-gutter-sm flex items-center justify-between">
+                <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Horizon Public School</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-outline tabular-nums">216 students · 169 parents</span>
+              </li>
+            </ul>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const mobileBtn = document.getElementById('mobile-menu-btn');
+      const sidebar = document.getElementById('admin-sidebar');
+      if (mobileBtn && sidebar) {
+        mobileBtn.addEventListener('click', function () {
+          sidebar.classList.toggle('hidden');
+          sidebar.classList.toggle('fixed');
+          sidebar.classList.toggle('inset-y-0');
+          sidebar.classList.toggle('left-0');
+          sidebar.classList.toggle('z-50');
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
