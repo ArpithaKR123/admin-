@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useFleet } from '../context/FleetContext';
+import { useLanguage } from '../context/LanguageContext';
+import { LanguageSelector } from './LanguageSelector';
 import { PageId } from '../types/fleet';
 import {
   LayoutDashboard,
@@ -20,6 +22,8 @@ import {
   Menu,
   X,
   Compass,
+  Cloud,
+  CloudOff,
 } from 'lucide-react';
 
 interface NavItem {
@@ -34,32 +38,39 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
     state,
     user,
     socketConnected,
+    cloudSyncConnected,
+    cloudSyncBusy,
+    cloudSyncEmail,
+    cloudSyncError,
+    connectCloudSync,
     currentPage,
     setCurrentPage,
     logout,
     toastMessage,
   } = useFleet();
+  const { t } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
 
   if (!state) return null;
 
   const unreadCount = state.notifications.filter((n) => !n.read).length;
 
   const navItems: NavItem[] = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'school-settings', label: 'School Settings', icon: SchoolIcon },
-    { id: 'live-tracking', label: 'Live Tracking', icon: MapIcon },
-    { id: 'buses', label: 'Buses', icon: BusIcon },
-    { id: 'drivers', label: 'Drivers', icon: IdCard },
-    { id: 'gps-devices', label: 'GPS Devices', icon: Satellite },
-    { id: 'routes', label: 'Routes', icon: RouteIcon },
-    { id: 'bus-stops', label: 'Bus Stops', icon: MapPin },
-    { id: 'trips', label: 'Trips', icon: Clock },
-    { id: 'students', label: 'Students', icon: Users },
-    { id: 'parents', label: 'Parents', icon: UserCheck },
-    { id: 'notifications', label: 'Notifications', icon: Bell, badge: unreadCount },
-    { id: 'reports', label: 'Reports', icon: BarChart3 },
-    { id: 'settings', label: 'Settings', icon: SettingsIcon },
+    { id: 'dashboard', label: t('admin.nav.dashboard'), icon: LayoutDashboard },
+    { id: 'school-settings', label: t('admin.nav.schoolSettings'), icon: SchoolIcon },
+    { id: 'live-tracking', label: t('admin.nav.liveTracking'), icon: MapIcon },
+    { id: 'buses', label: t('admin.nav.buses'), icon: BusIcon },
+    { id: 'drivers', label: t('admin.nav.drivers'), icon: IdCard },
+    { id: 'gps-devices', label: t('admin.nav.gpsDevices'), icon: Satellite },
+    { id: 'routes', label: t('admin.nav.routes'), icon: RouteIcon },
+    { id: 'bus-stops', label: t('admin.nav.busStops'), icon: MapPin },
+    { id: 'trips', label: t('admin.nav.trips'), icon: Clock },
+    { id: 'students', label: t('admin.nav.students'), icon: Users },
+    { id: 'parents', label: t('admin.nav.parents'), icon: UserCheck },
+    { id: 'notifications', label: t('admin.nav.notifications'), icon: Bell, badge: unreadCount },
+    { id: 'reports', label: t('admin.nav.reports'), icon: BarChart3 },
+    { id: 'settings', label: t('admin.nav.settings'), icon: SettingsIcon },
   ];
 
   const handleNavigate = (id: PageId) => {
@@ -105,7 +116,7 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
                   NEXVIA
                 </span>
                 <span className="font-label text-[11px] font-semibold text-on-navy-sidebar/75">
-                  Single-School Fleet
+                  {t('admin.subtitle')}
                 </span>
               </div>
             </button>
@@ -157,7 +168,7 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
             className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-left text-on-navy-sidebar/85 hover:bg-navy-sidebar-active transition-colors text-[14px]"
           >
             <Compass className="w-[18px] h-[18px] shrink-0" />
-            <span>Platform Overview</span>
+            <span>{t('admin.platformOverview')}</span>
           </button>
           <button
             type="button"
@@ -165,7 +176,7 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
             className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-left text-on-navy-sidebar/85 hover:bg-navy-sidebar-active transition-colors text-[14px]"
           >
             <LogOut className="w-[18px] h-[18px] shrink-0" />
-            <span>Logout</span>
+            <span>{t('admin.logout')}</span>
           </button>
         </div>
       </aside>
@@ -196,7 +207,29 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <LanguageSelector variant="header" />
+
+            {cloudSyncConnected ? (
+              <span
+                title={`Saved to Cloud Firestore (${cloudSyncEmail || 'Google Admin'})`}
+                className="hidden md:inline-flex items-center gap-1.5 text-[12px] font-semibold text-success"
+              >
+                <Cloud className="w-3.5 h-3.5" />
+                <span>{cloudSyncBusy ? t('admin.syncingCloud') : t('admin.cloudSaved')}</span>
+              </span>
+            ) : (
+              <button
+                type="button"
+                disabled={cloudSyncBusy}
+                onClick={() => void connectCloudSync()}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-light-secondary/40 bg-light-secondary-container/25 text-light-primary hover:bg-light-secondary-container/45 text-[12px] font-semibold transition-colors disabled:opacity-60"
+              >
+                <CloudOff className="w-3.5 h-3.5" />
+                <span>{cloudSyncBusy ? t('admin.connecting') : t('admin.enableCloudSync')}</span>
+              </button>
+            )}
+
             <span
               className={`hidden sm:inline-flex items-center gap-1.5 text-[12px] font-semibold ${
                 socketConnected ? 'text-success' : 'text-warning'
@@ -206,10 +239,10 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
                 className={`w-2 h-2 rounded-full ${socketConnected ? 'bg-success' : 'bg-warning'}`}
                 aria-hidden="true"
               />
-              <span>{socketConnected ? 'Live Socket Connected' : 'Connecting Live Feed'}</span>
+              <span>{socketConnected ? t('admin.socketConnected') : t('admin.socketConnecting')}</span>
             </span>
 
-            <div className="flex items-center gap-2.5 pl-4 border-l border-light-outline-variant">
+            <div className="flex items-center gap-2.5 pl-3 sm:pl-4 border-l border-light-outline-variant">
               <div className="w-8 h-8 rounded-full bg-light-primary text-white flex items-center justify-center text-[12px] font-semibold">
                 {initials}
               </div>
@@ -217,13 +250,55 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
                 <span className="text-[13px] font-semibold text-light-on-surface">
                   {displayName}
                 </span>
-                <span className="text-[11px] text-light-outline">System Admin</span>
+                <span className="text-[11px] text-light-outline">{t('admin.systemAdmin')}</span>
               </div>
             </div>
           </div>
         </header>
 
         <main className="flex-1 p-6 flex flex-col gap-6 max-w-[1600px] w-full mx-auto">
+          {!cloudSyncConnected && !bannerDismissed && (
+            <div
+              className={`rounded-md px-4 py-3 flex flex-wrap items-center justify-between gap-3 border ${
+                cloudSyncError
+                  ? 'bg-red-50 border-red-200 text-red-950'
+                  : 'bg-amber-50 border-amber-200 text-amber-950'
+              }`}
+            >
+              <div className="flex items-center gap-2.5 text-[13px]">
+                <Cloud
+                  className={`w-4 h-4 shrink-0 ${cloudSyncError ? 'text-red-700' : 'text-amber-700'}`}
+                />
+                <span>
+                  {cloudSyncError
+                    ? cloudSyncError
+                    : 'Connect Google Cloud Sync once to permanently save and auto-restore your school, buses, drivers, students, parents, and routes across restarts.'}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={cloudSyncBusy}
+                  onClick={() => void connectCloudSync()}
+                  className="px-3 py-1.5 rounded bg-light-primary text-white text-[12px] font-semibold hover:opacity-95 disabled:opacity-60"
+                >
+                  {cloudSyncBusy
+                    ? t('admin.connecting')
+                    : cloudSyncError
+                    ? t('admin.retryCloudSync')
+                    : t('admin.saveToCloud')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBannerDismissed(true)}
+                  aria-label="Dismiss cloud sync reminder"
+                  className="p-1 opacity-70 hover:opacity-100"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
           {children}
         </main>
       </div>

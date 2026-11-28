@@ -4,6 +4,7 @@ import type { CombinedBusRouteData, Student } from '../types/fleet';
 import { haversineMetersClient } from '../utils/osrm';
 import type { ActiveChildContext, ParentScreenId } from '../components/parent/parentTypes';
 import { ParentBottomNav, ParentDesktopSidebar } from '../components/parent/ParentNavigation';
+import { LanguageSelector } from '../components/LanguageSelector';
 import { ParentHomeDashboard, ParentSplashView } from '../components/parent/ParentHomeDashboard';
 import { ParentLiveTrackingView } from '../components/parent/ParentLiveTrackingView';
 import {
@@ -265,6 +266,12 @@ export const ParentPortalPage: React.FC = () => {
         />
 
         <main className="w-full flex-1 min-w-0">
+          <div className="lg:hidden flex items-center justify-between gap-2 mb-3 bg-white rounded-2xl border border-[#E2E8F0] px-3.5 py-2 shadow-xs">
+            <span className="text-[12px] font-bold text-[#002550] truncate">
+              NEXVIA · {state.school.name}
+            </span>
+            <LanguageSelector variant="parent-pill" />
+          </div>
           {activeScreen === 'splash' && (
             <ParentSplashView
               school={state.school}

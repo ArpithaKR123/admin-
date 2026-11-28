@@ -1,7 +1,14 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
-import { signInWithPopup, signOut } from 'firebase/auth';
-import { firebaseAuth, googleAuthProvider } from '../lib/firebase';
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { firebaseAuth, googleAuthProvider, testFirestoreConnection } from '../lib/firebase';
+import {
+  ensureAdminDoc,
+  isServerStateEmpty,
+  loadFleetSnapshotFromFirestore,
+  resetFirestoreSyncCache,
+  syncFleetStateToFirestore,
+} from '../lib/firestoreSync';
 import { apiUrl, SOCKET_BASE_URL } from '../lib/api';
 import {
   AlertNotification,
@@ -33,6 +40,11 @@ interface FleetContextValue {
   adminPasswordRequired: boolean;
   envPasscodeActive: boolean;
   publicSchoolName: string | null;
+  cloudSyncConnected: boolean;
+  cloudSyncBusy: boolean;
+  cloudSyncEmail: string | null;
+  cloudSyncError: string | null;
+  connectCloudSync: () => Promise<{ ok: boolean; error?: string }>;
   refreshState: () => Promise<void>;
   // Auth
   loginAsAdmin: (email?: string, password?: string) => Promise<{ ok: boolean; error?: string }>;
@@ -187,8 +199,17 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [adminPasswordRequired, setAdminPasswordRequired] = useState<boolean>(false);
   const [envPasscodeActive, setEnvPasscodeActive] = useState<boolean>(false);
   const [publicSchoolName, setPublicSchoolName] = useState<string | null>(null);
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(firebaseAuth.currentUser);
+  const [cloudSyncConnected, setCloudSyncConnected] = useState<boolean>(false);
+  const [cloudSyncBusy, setCloudSyncBusy] = useState<boolean>(false);
+  const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
+  const [cloudReconcileNonce, setCloudReconcileNonce] = useState<number>(0);
 
   const socketRef = useRef<Socket | null>(null);
+  const stateRef = useRef<FleetState | null>(null);
+  stateRef.current = state;
+  const cloudReconciledKeyRef = useRef<string | null>(null);
+  const explicitResetRef = useRef<boolean>(false);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -449,14 +470,190 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [fetchStateWithToken, showToast]
   );
 
+  const connectCloudSync = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      setCloudSyncBusy(true);
+      setCloudSyncError(null);
+      const existing = firebaseAuth.currentUser;
+      if (existing && existing.emailVerified && !cloudSyncError) {
+        setFirebaseUser(existing);
+        cloudReconciledKeyRef.current = null;
+        setCloudReconcileNonce((n) => n + 1);
+        return { ok: true };
+      }
+      googleAuthProvider.setCustomParameters({ prompt: 'select_account' });
+      const cred = await signInWithPopup(firebaseAuth, googleAuthProvider);
+      setFirebaseUser(cred.user);
+      cloudReconciledKeyRef.current = null;
+      setCloudReconcileNonce((n) => n + 1);
+      showToast(`Connected Cloud Sync as ${cred.user.email || 'Google Admin'}`);
+      return { ok: true };
+    } catch (err) {
+      const rawMsg = err instanceof Error ? err.message : '';
+      const lower = rawMsg.toLowerCase();
+      if (lower.includes('popup-closed-by-user') || lower.includes('cancelled-popup-request')) {
+        return { ok: false, error: 'Google sign-in popup was closed before completing.' };
+      }
+      if (
+        lower.includes('popup-blocked') ||
+        lower.includes('unauthorized-domain') ||
+        lower.includes('operation-not-supported')
+      ) {
+        const msg =
+          'Google popup sign-in was blocked by the browser. Open the app in a separate browser tab or allow popups to enable Cloud Sync.';
+        setCloudSyncError(msg);
+        showToast(msg);
+        return { ok: false, error: msg };
+      }
+      const msg = rawMsg || 'Could not connect Google Cloud Sync.';
+      setCloudSyncError(msg);
+      showToast(msg);
+      return { ok: false, error: msg };
+    } finally {
+      setCloudSyncBusy(false);
+    }
+  }, [cloudSyncError, showToast]);
+
   const logout = useCallback(() => {
     signOut(firebaseAuth).catch(() => {});
+    resetFirestoreSyncCache();
+    cloudReconciledKeyRef.current = null;
+    setCloudSyncConnected(false);
+    setCloudSyncError(null);
+    setFirebaseUser(null);
     setAuthToken(null);
     setUser(null);
     setState(null);
     setCurrentPage('login');
     refreshAuthStatus().catch(() => {});
   }, [refreshAuthStatus]);
+
+  // Keep Firebase Auth state synchronized across reloads/restarts
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(firebaseAuth, (fbUser) => {
+      setFirebaseUser(fbUser);
+      if (!fbUser) {
+        setCloudSyncConnected(false);
+        setCloudSyncError(null);
+        cloudReconciledKeyRef.current = null;
+        resetFirestoreSyncCache();
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const hasLoadedState = Boolean(state);
+
+  // Reconcile Express server database with Cloud Firestore on Admin sign-in / reopen
+  useEffect(() => {
+    if (!authToken || !user || user.role !== 'admin' || !hasLoadedState) return;
+    if (!firebaseUser || !firebaseUser.emailVerified) {
+      setCloudSyncConnected(false);
+      return;
+    }
+
+    const reconcileKey = `${firebaseUser.uid}:${authToken.slice(0, 12)}:${cloudReconcileNonce}`;
+    if (cloudReconciledKeyRef.current === reconcileKey) return;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        setCloudSyncBusy(true);
+        setCloudSyncError(null);
+        await testFirestoreConnection();
+        await ensureAdminDoc(firebaseUser);
+        const snapshot = await loadFleetSnapshotFromFirestore();
+        if (cancelled) return;
+
+        const currentState = stateRef.current;
+        if (!currentState) return;
+
+        if (isServerStateEmpty(currentState) && snapshot.hasData) {
+          const hydrateRes = await apiFetch('/api/fleet/hydrate', {
+            method: 'POST',
+            body: JSON.stringify({
+              school: snapshot.school,
+              drivers: snapshot.drivers,
+              buses: snapshot.buses,
+              gpsDevices: snapshot.gpsDevices,
+              routes: snapshot.routes,
+              busStops: snapshot.busStops,
+              parents: snapshot.parents,
+              students: snapshot.students,
+              trips: snapshot.trips,
+              notifications: snapshot.notifications,
+            }),
+          });
+          if (hydrateRes.ok && !cancelled) {
+            await fetchStateWithToken(authToken);
+            showToast('Restored saved school & fleet data from Cloud Firestore.');
+          }
+        } else {
+          await syncFleetStateToFirestore(currentState);
+        }
+
+        if (!cancelled) {
+          cloudReconciledKeyRef.current = reconcileKey;
+          setCloudSyncConnected(true);
+          setCloudSyncError(null);
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Cloud sync failed.';
+        let readable = msg;
+        try {
+          const parsed = JSON.parse(msg) as { error?: string };
+          if (parsed?.error) readable = parsed.error;
+        } catch {
+          // Plain error
+        }
+        console.warn('Firestore reconciliation error:', readable);
+        if (!cancelled) {
+          setCloudSyncConnected(false);
+          setCloudSyncError(
+            readable.includes('permission')
+              ? `Signed-in Google account (${firebaseUser.email}) does not have Firestore Admin permission. Sign in with krarpitha812@gmail.com.`
+              : readable
+          );
+          showToast('Cloud sync failed: ' + readable);
+        }
+      } finally {
+        if (!cancelled) {
+          setCloudSyncBusy(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    authToken,
+    user,
+    hasLoadedState,
+    firebaseUser,
+    cloudReconcileNonce,
+    apiFetch,
+    fetchStateWithToken,
+    showToast,
+  ]);
+
+  // Automatically persist ongoing Admin fleet & telemetry changes to Cloud Firestore
+  useEffect(() => {
+    if (!cloudSyncConnected || !user || user.role !== 'admin' || !state) return;
+    if (!cloudReconciledKeyRef.current) return;
+
+    // Never overwrite Cloud Firestore with a freshly wiped server unless explicitly reset by Admin
+    if (isServerStateEmpty(state) && !explicitResetRef.current) return;
+
+    const timer = window.setTimeout(() => {
+      explicitResetRef.current = false;
+      syncFleetStateToFirestore(state).catch((err) => {
+        console.error('Background Firestore sync failed:', err);
+      });
+    }, 350);
+
+    return () => window.clearTimeout(timer);
+  }, [cloudSyncConnected, user, state]);
 
   // Initial bootstrap (checks if admin password is claimed; otherwise loads Admin console cleanly)
   useEffect(() => {
@@ -1066,6 +1263,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const resetDemoData = async () => {
     const res = await apiFetch('/api/fleet/reset', { method: 'POST' });
     if (!res.ok) return;
+    explicitResetRef.current = true;
     setSelectedBusId(null);
     await refreshState();
     showToast('Operational fleet data cleared (school settings & admin preserved)');
@@ -1089,6 +1287,11 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       adminPasswordRequired,
       envPasscodeActive,
       publicSchoolName,
+      cloudSyncConnected,
+      cloudSyncBusy,
+      cloudSyncEmail: firebaseUser?.email ?? null,
+      cloudSyncError,
+      connectCloudSync,
       refreshState,
       loginAsAdmin,
       setupAdminAccount,
@@ -1137,6 +1340,11 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       adminPasswordRequired,
       envPasscodeActive,
       publicSchoolName,
+      cloudSyncConnected,
+      cloudSyncBusy,
+      firebaseUser?.email,
+      cloudSyncError,
+      connectCloudSync,
       getCombinedBusRoute,
     ]
   );

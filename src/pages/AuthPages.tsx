@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useFleet } from '../context/FleetContext';
+import { useLanguage } from '../context/LanguageContext';
+import { LanguageSelector } from '../components/LanguageSelector';
 import { SatelliteMapCanvas } from '../components/SatelliteMapCanvas';
 import protectionHeroImg from '../assets/images/school_bus_protection_1795846522884.jpg';
 import {
@@ -35,6 +37,7 @@ export const AdminLoginPage: React.FC = () => {
     envPasscodeActive,
     publicSchoolName,
   } = useFleet();
+  const { t } = useLanguage();
 
   const [roleTab, setRoleTab] = useState<'admin' | 'parent'>('admin');
   const [adminMode, setAdminMode] = useState<'signin' | 'setup'>('signin');
@@ -87,16 +90,19 @@ export const AdminLoginPage: React.FC = () => {
   return (
     <main className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-light-background">
       <section className="flex flex-col justify-between px-6 py-10 sm:px-12 lg:px-16">
-        <div className="flex items-center justify-between">
-          {state?.role === 'admin' && (
-            <button
-              type="button"
-              onClick={() => setCurrentPage('dashboard')}
-              className="text-[13px] font-semibold text-light-secondary hover:underline"
-            >
-              Back to Admin Console
-            </button>
-          )}
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            {state?.role === 'admin' && (
+              <button
+                type="button"
+                onClick={() => setCurrentPage('dashboard')}
+                className="text-[13px] font-semibold text-light-secondary hover:underline"
+              >
+                {t('auth.backToAdmin')}
+              </button>
+            )}
+          </div>
+          <LanguageSelector variant="header" />
         </div>
 
         <div className="w-full max-w-md mx-auto flex flex-col gap-5 my-auto py-8">
@@ -105,10 +111,10 @@ export const AdminLoginPage: React.FC = () => {
               {schoolHeading}
             </span>
             <h1 className="font-headline text-[24px] font-bold text-light-on-surface">
-              {roleTab === 'admin' ? 'Sign in to NEXVIA Admin' : 'Sign in to Parent Portal'}
+              {roleTab === 'admin' ? t('auth.adminTitle') : t('auth.parentTitle')}
             </h1>
             <p className="text-[14px] text-light-outline">
-              Single-School Bus Tracking &amp; Automatic Arrival Alert Console.
+              {t('auth.subtitle')}
             </p>
           </header>
 
@@ -127,7 +133,7 @@ export const AdminLoginPage: React.FC = () => {
               }`}
             >
               <ShieldCheck className="w-4 h-4" />
-              <span>Admin Sign In</span>
+              <span>{t('auth.adminTab')}</span>
             </button>
             <button
               type="button"
@@ -142,7 +148,7 @@ export const AdminLoginPage: React.FC = () => {
               }`}
             >
               <UserCheck className="w-4 h-4" />
-              <span>Parent Sign In</span>
+              <span>{t('auth.parentTab')}</span>
             </button>
           </div>
 
@@ -160,7 +166,7 @@ export const AdminLoginPage: React.FC = () => {
                     : 'border-light-outline-variant bg-white text-light-outline hover:text-light-on-surface'
                 }`}
               >
-                Quick Email Sign-In
+                {t('auth.quickEmailSignIn')}
               </button>
               <button
                 type="button"
@@ -175,7 +181,7 @@ export const AdminLoginPage: React.FC = () => {
                 }`}
               >
                 <KeyRound className="w-3.5 h-3.5" />
-                <span>Set Admin Password</span>
+                <span>{t('auth.setAdminPassword')}</span>
               </button>
             </div>
           )}
@@ -185,7 +191,7 @@ export const AdminLoginPage: React.FC = () => {
               <>
                 <label className="flex flex-col gap-1">
                   <span className="text-[12px] font-semibold text-light-on-surface">
-                    Administrator Email
+                    {t('auth.adminEmail')}
                   </span>
                   <div className="relative flex items-center">
                     <Mail className="w-4 h-4 text-light-outline absolute left-3 pointer-events-none" />
@@ -197,7 +203,7 @@ export const AdminLoginPage: React.FC = () => {
                         setEmail(e.target.value);
                         setErrorMsg(null);
                       }}
-                      placeholder="Enter administrator email"
+                      placeholder={t('auth.adminEmailPlaceholder')}
                       className="w-full pl-9 pr-4 py-2 rounded border border-light-outline-variant bg-white text-[14px]"
                     />
                   </div>
@@ -206,7 +212,7 @@ export const AdminLoginPage: React.FC = () => {
                 {(adminPasswordRequired || showSetupForm) && (
                   <label className="flex flex-col gap-1">
                     <span className="text-[12px] font-semibold text-light-on-surface">
-                      {showSetupForm ? 'Create Administrator Password' : 'Administrator Password'}
+                      {showSetupForm ? t('auth.createPassword') : t('auth.adminPassword')}
                     </span>
                     <div className="relative flex items-center">
                       <Lock className="w-4 h-4 text-light-outline absolute left-3 pointer-events-none" />
@@ -243,7 +249,7 @@ export const AdminLoginPage: React.FC = () => {
                 {showSetupForm && (
                   <label className="flex flex-col gap-1">
                     <span className="text-[12px] font-semibold text-light-on-surface">
-                      Confirm Password
+                      {t('auth.confirmPassword')}
                     </span>
                     <div className="relative flex items-center">
                       <Lock className="w-4 h-4 text-light-outline absolute left-3 pointer-events-none" />
@@ -267,7 +273,7 @@ export const AdminLoginPage: React.FC = () => {
               <>
                 <label className="flex flex-col gap-1">
                   <span className="text-[12px] font-semibold text-light-on-surface">
-                    Registered Parent Email
+                    {t('auth.parentEmail')}
                   </span>
                   <div className="relative flex items-center">
                     <Mail className="w-4 h-4 text-light-outline absolute left-3 pointer-events-none" />
@@ -279,7 +285,7 @@ export const AdminLoginPage: React.FC = () => {
                         setParentEmail(e.target.value);
                         setErrorMsg(null);
                       }}
-                      placeholder="Enter registered parent email"
+                      placeholder={t('auth.parentEmailPlaceholder')}
                       className="w-full pl-9 pr-4 py-2 rounded border border-light-outline-variant bg-white text-[14px]"
                     />
                   </div>
@@ -287,7 +293,7 @@ export const AdminLoginPage: React.FC = () => {
 
                 <label className="flex flex-col gap-1">
                   <span className="text-[12px] font-semibold text-light-on-surface">
-                    Registered Phone Number (Last 6+ digits)
+                    {t('auth.parentPhone')}
                   </span>
                   <div className="relative flex items-center">
                     <Phone className="w-4 h-4 text-light-outline absolute left-3 pointer-events-none" />
@@ -299,7 +305,7 @@ export const AdminLoginPage: React.FC = () => {
                         setParentPhone(e.target.value);
                         setErrorMsg(null);
                       }}
-                      placeholder="Enter phone number"
+                      placeholder={t('auth.parentPhonePlaceholder')}
                       className="w-full pl-9 pr-4 py-2 rounded border border-light-outline-variant bg-white text-[14px]"
                     />
                   </div>
@@ -321,12 +327,12 @@ export const AdminLoginPage: React.FC = () => {
             >
               <span>
                 {submitting
-                  ? 'Signing in...'
+                  ? t('auth.signingIn')
                   : roleTab === 'parent'
-                  ? 'Sign in to Parent Portal'
+                  ? t('auth.signInParentBtn')
                   : showSetupForm
-                  ? 'Save Password & Sign In'
-                  : 'Sign in to Admin Console'}
+                  ? t('auth.savePasswordSignIn')
+                  : t('auth.signInAdminBtn')}
               </span>
               <ArrowRight className="w-4 h-4" />
             </button>
@@ -344,7 +350,7 @@ export const AdminLoginPage: React.FC = () => {
                 }}
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded border border-light-secondary/40 bg-light-secondary-container/25 text-light-primary hover:bg-light-secondary-container/45 text-[13px] font-semibold transition-colors disabled:opacity-60"
               >
-                <span>Quick Sign-In to Dashboard</span>
+                <span>{t('auth.quickSignInDashboard')}</span>
               </button>
             )}
 
@@ -362,8 +368,8 @@ export const AdminLoginPage: React.FC = () => {
             >
               <span>
                 {roleTab === 'parent'
-                  ? 'Continue with Google (Parent)'
-                  : 'Continue with Google (Admin)'}
+                  ? t('auth.continueGoogleParent')
+                  : t('auth.continueGoogleAdmin')}
               </span>
             </button>
 
@@ -371,10 +377,10 @@ export const AdminLoginPage: React.FC = () => {
               <ShieldCheck className="w-4 h-4 text-success shrink-0" />
               <span className="text-[12px] text-light-on-surface-variant">
                 {roleTab === 'parent'
-                  ? 'Parent access is strictly scoped to your own children and bus.'
+                  ? t('auth.parentScopeNote')
                   : adminPasswordRequired
-                  ? 'Password-protected single-school command access with PostgreSQL persistence.'
-                  : 'Single-school command access with PostgreSQL persistence.'}
+                  ? t('auth.adminScopeNotePassword')
+                  : t('auth.adminScopeNote')}
               </span>
             </div>
           </form>
@@ -412,11 +418,11 @@ export const AdminLoginPage: React.FC = () => {
           </div>
 
           <h2 className="font-headline text-[26px] font-bold leading-tight text-white">
-            Single-School Bus Tracking &amp; Automatic Arrival Alert System
+            {t('auth.heroTitle')}
           </h2>
 
           <p className="text-[14px] text-on-navy-sidebar/80">
-            Live REAL TRACKER GPS coordinates, real-world OSRM blue road routes to school, and instant arrival alerts when a bus enters the school geofence.
+            {t('auth.heroDesc')}
           </p>
         </div>
 
@@ -430,6 +436,7 @@ export const AdminLoginPage: React.FC = () => {
 
 export const WelcomeOverviewPage: React.FC = () => {
   const { state, setCurrentPage } = useFleet();
+  const { t } = useLanguage();
   if (!state) return null;
 
   const onlineCount = state.gpsDevices.filter((d) => d.status === 'ONLINE').length;
@@ -438,7 +445,7 @@ export const WelcomeOverviewPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-light-background text-light-on-background flex flex-col">
       <header className="bg-navy-sidebar text-on-navy-sidebar border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-8">
+        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-4 sm:gap-8">
           <div className="flex items-center gap-2.5 shrink-0">
             <div className="w-9 h-9 rounded bg-amber-accent text-white flex items-center justify-center">
               <BusIcon className="w-5 h-5" />
@@ -450,27 +457,30 @@ export const WelcomeOverviewPage: React.FC = () => {
 
           <nav className="hidden md:flex items-center gap-6 text-[14px] text-on-navy-sidebar/90">
             <button type="button" onClick={() => setCurrentPage('dashboard')} className="hover:text-white whitespace-nowrap">
-              Dashboard
+              {t('admin.nav.dashboard')}
             </button>
             <button type="button" onClick={() => setCurrentPage('live-tracking')} className="hover:text-white whitespace-nowrap">
-              Live Map
+              {t('welcome.liveMap')}
             </button>
             <button type="button" onClick={() => setCurrentPage('school-settings')} className="hover:text-white whitespace-nowrap">
-              School Settings
+              {t('admin.nav.schoolSettings')}
             </button>
             <button type="button" onClick={() => setCurrentPage('gps-devices')} className="hover:text-white whitespace-nowrap">
-              GPS Devices
+              {t('admin.nav.gpsDevices')}
             </button>
           </nav>
 
-          <button
-            type="button"
-            onClick={() => setCurrentPage('dashboard')}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded bg-light-secondary text-white hover:bg-amber-accent text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0"
-          >
-            <span>Enter Dashboard</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <LanguageSelector variant="header" />
+            <button
+              type="button"
+              onClick={() => setCurrentPage('dashboard')}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded bg-light-secondary text-white hover:bg-amber-accent text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0"
+            >
+              <span>{t('welcome.enterDashboard')}</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -505,7 +515,7 @@ export const WelcomeOverviewPage: React.FC = () => {
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded bg-amber-accent text-white hover:opacity-90 text-[14px] font-semibold transition-opacity"
                 >
                   <LayoutDashboard className="w-4 h-4" />
-                  <span>Launch Admin Dashboard</span>
+                  <span>{t('welcome.launchDashboard')}</span>
                 </button>
                 <div className="inline-flex items-center gap-3 px-3.5 py-2 rounded bg-navy-sidebar/80 border border-white/15 text-[12px]">
                   <span className="inline-flex items-center gap-1.5 font-semibold text-white">
@@ -565,16 +575,16 @@ export const WelcomeOverviewPage: React.FC = () => {
         <section className="max-w-7xl mx-auto px-6 pb-12">
           <div className="bg-white border border-light-outline-variant rounded-lg p-6 lg:p-8 flex flex-col gap-4">
             <h2 className="font-headline text-[20px] font-semibold text-light-on-surface">
-              Command Modules
+              {t('welcome.commandModules')}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {[
-                { id: 'live-tracking' as const, label: 'Live Tracking', icon: MapIcon },
-                { id: 'school-settings' as const, label: 'School Settings', icon: Building2 },
-                { id: 'gps-devices' as const, label: 'GPS Devices', icon: Satellite },
-                { id: 'students' as const, label: 'Students', icon: Users },
-                { id: 'routes' as const, label: 'Routes', icon: RouteIcon },
-                { id: 'notifications' as const, label: `Alerts (${unreadAlerts})`, icon: Bell },
+                { id: 'live-tracking' as const, label: t('admin.nav.liveTracking'), icon: MapIcon },
+                { id: 'school-settings' as const, label: t('admin.nav.schoolSettings'), icon: Building2 },
+                { id: 'gps-devices' as const, label: t('admin.nav.gpsDevices'), icon: Satellite },
+                { id: 'students' as const, label: t('admin.nav.students'), icon: Users },
+                { id: 'routes' as const, label: t('admin.nav.routes'), icon: RouteIcon },
+                { id: 'notifications' as const, label: `${t('admin.nav.notifications')} (${unreadAlerts})`, icon: Bell },
               ].map((m) => {
                 const Icon = m.icon;
                 return (

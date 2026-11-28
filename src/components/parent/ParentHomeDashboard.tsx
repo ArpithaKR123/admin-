@@ -32,6 +32,7 @@ import {
   type ActiveChildContext,
   type ParentScreenId,
 } from './parentTypes';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface ParentSplashViewProps {
   school: SchoolConfig;
@@ -180,6 +181,7 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
   onSelectChild,
   onNavigate,
 }) => {
+  const { t } = useLanguage();
   const [shiftFilter, setShiftFilter] = useState<'Morning' | 'Afternoon'>('Morning');
 
   const guardianName = parent?.name || user.name;
@@ -205,7 +207,7 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
     : { pickedUp: false, pickedUpAt: null };
 
   const contactPhone = activeDriver?.phone || school.phone || '';
-  const contactLabel = activeDriver?.phone ? 'Call Assigned Driver' : 'Call School Desk';
+  const contactLabel = activeDriver?.phone ? t('parent.home.callDriver') : t('parent.home.callSchoolDesk');
 
   const recentFeed = notifications.slice(0, 4);
 
@@ -237,7 +239,7 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                   {guardianName}
                 </h1>
                 <div className="text-[11.5px] text-[#D6E3FF]/85 truncate">
-                  {school.name} · {socketConnected ? 'Live Alerts Connected' : 'Syncing Link'}
+                  {school.name} · {socketConnected ? t('parent.home.liveAlertsConnected') : t('parent.home.syncingLink')}
                 </div>
               </div>
             </div>
@@ -352,7 +354,7 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                     onClick={() => onNavigate('child-profile')}
                     className="min-h-[40px] px-2.5 rounded-lg text-[12.5px] font-semibold text-[#2563EB] hover:bg-[#EFF4FF] inline-flex items-center gap-0.5 shrink-0"
                   >
-                    <span>Profile</span>
+                    <span>{t('parent.nav.profile')}</span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
@@ -360,33 +362,33 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                 {/* 3-Column Metrics Strip */}
                 <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[#F1F5F9] text-center">
                   <div className="rounded-xl bg-[#F8FAFF] p-2.5">
-                    <div className="text-[11px] font-medium text-[#64748B]">Next Pickup</div>
+                    <div className="text-[11px] font-medium text-[#64748B]">{t('parent.home.nextPickup')}</div>
                     <div className="mt-0.5 text-[13.5px] font-bold text-[#0B1C30] tabular-nums">
-                      {activeStop?.pickupTime || 'Scheduled'}
+                      {activeStop?.pickupTime || t('parent.home.scheduled')}
                     </div>
                   </div>
                   <div className="rounded-xl bg-[#F8FAFF] p-2.5">
-                    <div className="text-[11px] font-medium text-[#64748B]">Est. Arrival</div>
+                    <div className="text-[11px] font-medium text-[#64748B]">{t('parent.home.estArrival')}</div>
                     <div className="mt-0.5 text-[13.5px] font-bold text-[#2563EB] tabular-nums">
                       {isGpsOnline &&
                       activeBus?.etaMinutes !== null &&
                       activeBus?.etaMinutes !== undefined
                         ? `${activeBus.etaMinutes} min`
-                        : 'Unavailable'}
+                        : t('parent.home.unavailable')}
                     </div>
                   </div>
                   <div className="rounded-xl bg-[#F8FAFF] p-2.5">
-                    <div className="text-[11px] font-medium text-[#64748B]">Today</div>
+                    <div className="text-[11px] font-medium text-[#64748B]">{t('parent.home.today')}</div>
                     <div
                       className={`mt-0.5 text-[12.5px] font-bold ${
                         pickupState.pickedUp ? 'text-[#15803D]' : 'text-[#059669]'
                       }`}
                     >
                       {pickupState.pickedUp
-                        ? `Picked Up${pickupState.pickedUpAt ? ` · ${pickupState.pickedUpAt}` : ''}`
+                        ? `${t('parent.home.pickedUp')}${pickupState.pickedUpAt ? ` · ${pickupState.pickedUpAt}` : ''}`
                         : activeTrip?.status === 'COMPLETED'
-                        ? 'Trip Completed'
-                        : 'Awaiting Pickup'}
+                        ? t('parent.home.tripCompleted')
+                        : t('parent.home.awaitingPickup')}
                     </div>
                   </div>
                 </div>
@@ -407,7 +409,7 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                       }`}
                     >
                       <Sun className="w-3.5 h-3.5 text-[#F59E0B]" />
-                      <span>Morning</span>
+                      <span>{t('parent.home.morning')}</span>
                     </button>
                     <button
                       type="button"
@@ -419,7 +421,7 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                       }`}
                     >
                       <Moon className="w-3.5 h-3.5 text-[#2563EB]" />
-                      <span>Afternoon</span>
+                      <span>{t('parent.home.afternoon')}</span>
                     </button>
                   </div>
 
@@ -429,7 +431,7 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                     className="min-h-[42px] px-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors"
                   >
                     <Navigation className="w-4 h-4" />
-                    <span>Track Now</span>
+                    <span>{t('parent.home.trackNow')}</span>
                   </button>
                 </div>
 
@@ -498,7 +500,7 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                     className="min-h-[44px] w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] hover:bg-[#EFF4FF] text-[#123B70] text-[13px] font-semibold flex items-center justify-center gap-2 transition-colors"
                   >
                     <Phone className="w-4 h-4" />
-                    <span>View Emergency Contacts</span>
+                    <span>{t('parent.home.viewEmergency')}</span>
                   </button>
                 )}
               </section>
@@ -526,8 +528,8 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                     <MapPin className="w-5 h-5 text-[#93C5FD]" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[14px] font-bold truncate">Track My Bus</div>
-                    <div className="text-[11.5px] text-[#D6E3FF] truncate">Live route map</div>
+                    <div className="text-[14px] font-bold truncate">{t('parent.home.trackMyBus')}</div>
+                    <div className="text-[11.5px] text-[#D6E3FF] truncate">{t('parent.home.liveRouteMap')}</div>
                   </div>
                 </button>
 
@@ -540,8 +542,8 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                     <FileText className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[14px] font-bold truncate">Trip Details</div>
-                    <div className="text-[11.5px] text-[#64748B] truncate">Stops &amp; timeline</div>
+                    <div className="text-[14px] font-bold truncate">{t('parent.screen.tripDetails')}</div>
+                    <div className="text-[11.5px] text-[#64748B] truncate">{t('parent.home.stopsTimeline')}</div>
                   </div>
                 </button>
 
@@ -554,8 +556,8 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                     <CalendarDays className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[14px] font-bold truncate">Attendance</div>
-                    <div className="text-[11.5px] text-[#64748B] truncate">Boarding logs</div>
+                    <div className="text-[14px] font-bold truncate">{t('parent.home.attendance')}</div>
+                    <div className="text-[11.5px] text-[#64748B] truncate">{t('parent.home.boardingLogs')}</div>
                   </div>
                 </button>
 
@@ -568,7 +570,7 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                     <Bell className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[14px] font-bold truncate">Notifications</div>
+                    <div className="text-[14px] font-bold truncate">{t('parent.alerts.title')}</div>
                     <div className="text-[11.5px] text-[#64748B] truncate tabular-nums">
                       {unreadCount} unread alert{unreadCount === 1 ? '' : 's'}
                     </div>
@@ -582,14 +584,14 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
               <div className="flex items-center justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-[#2563EB]" />
-                  <h2 className="text-[16px] font-bold text-[#0B1C30]">Recent Activities</h2>
+                  <h2 className="text-[16px] font-bold text-[#0B1C30]">{t('parent.home.recentActivities')}</h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => onNavigate('notifications')}
                   className="text-[12.5px] font-semibold text-[#2563EB] hover:underline inline-flex items-center gap-0.5"
                 >
-                  <span>View All</span>
+                  <span>{t('parent.home.viewAll')}</span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>

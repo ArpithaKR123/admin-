@@ -1,0 +1,568 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Helper Functions
+    // =========================================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isAuthenticated() &&
+        request.auth.token.email is string &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.matches('^[a-zA-Z0-9_-]{1,64}$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() &&
+        request.auth.token.email == 'krarpitha812@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isBoundedString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isNullableString(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
+    function isNullableInt(val) {
+      return val == null || val is int;
+    }
+
+    function isNullableNumber(val) {
+      return val == null || val is number;
+    }
+
+    function isNullableBool(val) {
+      return val == null || val is bool;
+    }
+
+    function isValidLatLng(lat, lng) {
+      return lat is number && lng is number &&
+        lat >= -90.0 && lat <= 90.0 &&
+        lng >= -180.0 && lng <= 180.0;
+    }
+
+    function hasValidTimestampsOnCreate() {
+      return request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+    }
+
+    function hasValidTimestampsOnUpdate() {
+      return request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time;
+    }
+
+    function isParentInAllowedList(allowedList) {
+      return isVerifiedUser() &&
+        allowedList is list &&
+        request.auth.token.email in allowedList;
+    }
+
+    // =========================================================================
+    // Entity Schema Validators
+    // =========================================================================
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'name', 'role', 'createdAt', 'updatedAt']) &&
+        isNonEmptyString(data.uid, 128) &&
+        isNonEmptyString(data.email, 200) &&
+        isNonEmptyString(data.name, 120) &&
+        data.role == 'admin';
+    }
+
+    function isValidSchoolConfig(data) {
+      return data.keys().hasAll([
+          'id', 'singletonKey', 'code', 'name', 'address', 'phone', 'email',
+          'lat', 'lng', 'alertRadiusMeters', 'pollingIntervalSec', 'osrmUrl',
+          'livePollingEnabled', 'callsEnabled', 'authorizedCallNumbers',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'singletonKey', 'code', 'name', 'address', 'phone', 'email',
+          'lat', 'lng', 'alertRadiusMeters', 'pollingIntervalSec', 'osrmUrl',
+          'livePollingEnabled', 'callsEnabled', 'authorizedCallNumbers',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id is int &&
+        data.singletonKey == 'primary' &&
+        isNonEmptyString(data.code, 40) &&
+        isNonEmptyString(data.name, 180) &&
+        isBoundedString(data.address, 400) &&
+        isBoundedString(data.phone, 40) &&
+        isBoundedString(data.email, 200) &&
+        isValidLatLng(data.lat, data.lng) &&
+        data.alertRadiusMeters is int &&
+        data.alertRadiusMeters >= 50 && data.alertRadiusMeters <= 10000 &&
+        data.pollingIntervalSec is int &&
+        data.pollingIntervalSec >= 5 && data.pollingIntervalSec <= 300 &&
+        isNonEmptyString(data.osrmUrl, 300) &&
+        data.livePollingEnabled is bool &&
+        data.callsEnabled is bool &&
+        isBoundedString(data.authorizedCallNumbers, 500);
+    }
+
+    function isValidDriver(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'phone', 'licenceNo', 'expiryDate',
+          'assignedBusId', 'history', 'authorizedParentEmails',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'phone', 'licenceNo', 'expiryDate',
+          'assignedBusId', 'history', 'authorizedParentEmails',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id is int && data.id > 0 &&
+        isNonEmptyString(data.name, 120) &&
+        isBoundedString(data.phone, 40) &&
+        isNonEmptyString(data.licenceNo, 80) &&
+        isBoundedString(data.expiryDate, 80) &&
+        isNullableInt(data.assignedBusId) &&
+        data.history is list && data.history.size() <= 100 &&
+        data.authorizedParentEmails is list && data.authorizedParentEmails.size() <= 200;
+    }
+
+    function isValidBus(data) {
+      return data.keys().hasAll([
+          'id', 'reg', 'name', 'capacity', 'driverId', 'routeId', 'gpsDeviceId',
+          'authorizedParentEmails', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'reg', 'name', 'capacity', 'driverId', 'routeId', 'gpsDeviceId',
+          'authorizedParentEmails', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is int && data.id > 0 &&
+        isNonEmptyString(data.reg, 40) &&
+        isNonEmptyString(data.name, 140) &&
+        data.capacity is int && data.capacity >= 1 && data.capacity <= 200 &&
+        isNullableInt(data.driverId) &&
+        isNullableInt(data.routeId) &&
+        isNullableInt(data.gpsDeviceId) &&
+        data.authorizedParentEmails is list && data.authorizedParentEmails.size() <= 200;
+    }
+
+    function isValidGpsDevice(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'androidId', 'trackerLink', 'pin', 'busId', 'driverId',
+          'status', 'lastUpdate', 'lastGpsTimestamp', 'lat', 'lng',
+          'battery', 'isCharging', 'accuracy', 'accuracyMeters', 'isRealTrackerLive',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'androidId', 'trackerLink', 'pin', 'busId', 'driverId',
+          'status', 'lastUpdate', 'lastGpsTimestamp', 'lat', 'lng',
+          'battery', 'isCharging', 'accuracy', 'accuracyMeters', 'isRealTrackerLive',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id is int && data.id > 0 &&
+        isNonEmptyString(data.name, 140) &&
+        isNonEmptyString(data.androidId, 140) &&
+        isBoundedString(data.trackerLink, 500) &&
+        isBoundedString(data.pin, 64) &&
+        isNullableInt(data.busId) &&
+        isNullableInt(data.driverId) &&
+        data.status in ['ONLINE', 'OFFLINE', 'GPS UNAVAILABLE'] &&
+        isBoundedString(data.lastUpdate, 140) &&
+        isNullableString(data.lastGpsTimestamp, 64) &&
+        isNullableNumber(data.lat) &&
+        isNullableNumber(data.lng) &&
+        isNullableString(data.battery, 40) &&
+        isNullableBool(data.isCharging) &&
+        isNullableString(data.accuracy, 40) &&
+        isNullableNumber(data.accuracyMeters) &&
+        data.isRealTrackerLive is bool;
+    }
+
+    function isValidRoute(data) {
+      return data.keys().hasAll([
+          'id', 'shortName', 'name', 'busId', 'authorizedParentEmails',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'shortName', 'name', 'busId', 'authorizedParentEmails',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id is int && data.id > 0 &&
+        isNonEmptyString(data.shortName, 80) &&
+        isNonEmptyString(data.name, 200) &&
+        isNullableInt(data.busId) &&
+        data.authorizedParentEmails is list && data.authorizedParentEmails.size() <= 200;
+    }
+
+    function isValidBusStop(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'routeId', 'pickupTime', 'lat', 'lng', 'stopOrder',
+          'authorizedParentEmails', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'routeId', 'pickupTime', 'lat', 'lng', 'stopOrder',
+          'authorizedParentEmails', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is int && data.id > 0 &&
+        isNonEmptyString(data.name, 180) &&
+        data.routeId is int && data.routeId > 0 &&
+        isNonEmptyString(data.pickupTime, 40) &&
+        isValidLatLng(data.lat, data.lng) &&
+        data.stopOrder is int && data.stopOrder >= 1 && data.stopOrder <= 500 &&
+        data.authorizedParentEmails is list && data.authorizedParentEmails.size() <= 200;
+    }
+
+    function isValidParent(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'phone', 'email', 'active',
+          'inAppAlertsEnabled', 'pushAlertsEnabled', 'callConsent',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'phone', 'email', 'active',
+          'inAppAlertsEnabled', 'pushAlertsEnabled', 'callConsent',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id is int && data.id > 0 &&
+        isNonEmptyString(data.name, 120) &&
+        isBoundedString(data.phone, 40) &&
+        isNonEmptyString(data.email, 200) &&
+        data.active is bool &&
+        data.inAppAlertsEnabled is bool &&
+        data.pushAlertsEnabled is bool &&
+        data.callConsent is bool;
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll([
+          'id', 'admissionNo', 'name', 'className', 'homeAddress',
+          'homeLat', 'homeLng', 'pickupAddress', 'pickupLat', 'pickupLng',
+          'parentId', 'parentEmail', 'busId', 'routeId', 'stopId',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'admissionNo', 'name', 'className', 'homeAddress',
+          'homeLat', 'homeLng', 'pickupAddress', 'pickupLat', 'pickupLng',
+          'parentId', 'parentEmail', 'busId', 'routeId', 'stopId',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id is int && data.id > 0 &&
+        isNonEmptyString(data.admissionNo, 64) &&
+        isNonEmptyString(data.name, 120) &&
+        isNonEmptyString(data.className, 64) &&
+        isBoundedString(data.homeAddress, 400) &&
+        isValidLatLng(data.homeLat, data.homeLng) &&
+        isBoundedString(data.pickupAddress, 400) &&
+        isValidLatLng(data.pickupLat, data.pickupLng) &&
+        data.parentId is int && data.parentId > 0 &&
+        isNonEmptyString(data.parentEmail, 200) &&
+        isNullableInt(data.busId) &&
+        isNullableInt(data.routeId) &&
+        isNullableInt(data.stopId);
+    }
+
+    function isValidTrip(data) {
+      return data.keys().hasAll([
+          'id', 'tripCode', 'shift', 'busId', 'driverId', 'routeId',
+          'status', 'startedAt', 'endedAt', 'arrivalAlertSent',
+          'lastProximityStatus', 'lastDistanceMeters', 'startLocation',
+          'pickedUpStudentIds', 'authorizedParentEmails', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'tripCode', 'shift', 'busId', 'driverId', 'routeId',
+          'status', 'startedAt', 'endedAt', 'arrivalAlertSent',
+          'lastProximityStatus', 'lastDistanceMeters', 'startLocation',
+          'pickedUpStudentIds', 'authorizedParentEmails', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is int && data.id > 0 &&
+        isNonEmptyString(data.tripCode, 64) &&
+        data.shift in ['Morning', 'Afternoon'] &&
+        data.busId is int && data.busId > 0 &&
+        isNullableInt(data.driverId) &&
+        isNullableInt(data.routeId) &&
+        data.status in ['ACTIVE', 'SCHEDULED', 'COMPLETED', 'CANCELLED'] &&
+        isNonEmptyString(data.startedAt, 40) &&
+        isNullableString(data.endedAt, 40) &&
+        data.arrivalAlertSent is bool &&
+        isNonEmptyString(data.lastProximityStatus, 64) &&
+        isNullableInt(data.lastDistanceMeters) &&
+        (data.startLocation == null || (
+          data.startLocation is map &&
+          data.startLocation.keys().hasOnly(['lat', 'lng']) &&
+          isValidLatLng(data.startLocation.lat, data.startLocation.lng)
+        )) &&
+        data.pickedUpStudentIds is list && data.pickedUpStudentIds.size() <= 500 &&
+        data.authorizedParentEmails is list && data.authorizedParentEmails.size() <= 200;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+          'id', 'audience', 'parentId', 'parentEmail', 'studentId', 'tripId',
+          'busId', 'type', 'title', 'message', 'busReg', 'busLocationText',
+          'distanceMeters', 'etaMinutes', 'channelInApp', 'channelPush',
+          'channelCall', 'callStatus', 'timestamp', 'read',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'audience', 'parentId', 'parentEmail', 'studentId', 'tripId',
+          'busId', 'type', 'title', 'message', 'busReg', 'busLocationText',
+          'distanceMeters', 'etaMinutes', 'channelInApp', 'channelPush',
+          'channelCall', 'callStatus', 'timestamp', 'read',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id is int && data.id > 0 &&
+        data.audience in ['admin', 'parent'] &&
+        isNullableInt(data.parentId) &&
+        isNullableString(data.parentEmail, 200) &&
+        isNullableInt(data.studentId) &&
+        isNullableInt(data.tripId) &&
+        isNullableInt(data.busId) &&
+        data.type in ['approaching', 'gps_off', 'licence', 'trip', 'stop'] &&
+        isNonEmptyString(data.title, 240) &&
+        isNonEmptyString(data.message, 2000) &&
+        isNullableString(data.busReg, 64) &&
+        isNullableString(data.busLocationText, 240) &&
+        isNullableInt(data.distanceMeters) &&
+        isNullableInt(data.etaMinutes) &&
+        data.channelInApp is bool &&
+        data.channelPush is bool &&
+        data.channelCall is bool &&
+        isNullableString(data.callStatus, 64) &&
+        isNonEmptyString(data.timestamp, 80) &&
+        data.read is bool;
+    }
+
+    // =========================================================================
+    // Collection Match Rules (get validates ID; list omits isValidId per Pillar 3)
+    // =========================================================================
+
+    match /test/connection {
+      allow get: if isAuthenticated();
+      allow list, write: if false;
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isVerifiedUser() && request.auth.uid == uid));
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) &&
+        (isBootstrappedAdmin() || isAdmin()) &&
+        isValidAdminUser(request.resource.data) &&
+        hasValidTimestampsOnCreate();
+      allow update: if isValidId(uid) &&
+        (isBootstrappedAdmin() || isAdmin()) &&
+        isValidAdminUser(request.resource.data) &&
+        hasValidTimestampsOnUpdate();
+      allow delete: if isValidId(uid) && isBootstrappedAdmin();
+    }
+
+    match /schoolConfig/{configId} {
+      allow get: if isValidId(configId) && isVerifiedUser();
+      allow list: if isVerifiedUser();
+      allow create: if isValidId(configId) &&
+        isAdmin() &&
+        isValidSchoolConfig(request.resource.data) &&
+        hasValidTimestampsOnCreate();
+      allow update: if isValidId(configId) &&
+        isAdmin() &&
+        isValidSchoolConfig(request.resource.data) &&
+        hasValidTimestampsOnUpdate();
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+
+    match /drivers/{driverId} {
+      allow get: if isValidId(driverId) && (
+        isAdmin() || isParentInAllowedList(resource.data.authorizedParentEmails)
+      );
+      allow list: if isAdmin() || isParentInAllowedList(resource.data.authorizedParentEmails);
+      allow create: if isValidId(driverId) &&
+        isAdmin() &&
+        isValidDriver(request.resource.data) &&
+        hasValidTimestampsOnCreate();
+      allow update: if isValidId(driverId) &&
+        isAdmin() &&
+        isValidDriver(request.resource.data) &&
+        hasValidTimestampsOnUpdate();
+      allow delete: if isValidId(driverId) && isAdmin();
+    }
+
+    match /buses/{busId} {
+      allow get: if isValidId(busId) && (
+        isAdmin() || isParentInAllowedList(resource.data.authorizedParentEmails)
+      );
+      allow list: if isAdmin() || isParentInAllowedList(resource.data.authorizedParentEmails);
+      allow create: if isValidId(busId) &&
+        isAdmin() &&
+        isValidBus(request.resource.data) &&
+        hasValidTimestampsOnCreate();
+      allow update: if isValidId(busId) &&
+        isAdmin() &&
+        isValidBus(request.resource.data) &&
+        hasValidTimestampsOnUpdate();
+      allow delete: if isValidId(busId) && isAdmin();
+    }
+
+    match /gpsDevices/{deviceId} {
+      allow get: if isValidId(deviceId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(deviceId) &&
+        isAdmin() &&
+        isValidGpsDevice(request.resource.data) &&
+        hasValidTimestampsOnCreate();
+      allow update: if isValidId(deviceId) &&
+        isAdmin() &&
+        isValidGpsDevice(request.resource.data) &&
+        hasValidTimestampsOnUpdate();
+      allow delete: if isValidId(deviceId) && isAdmin();
+    }
+
+    match /routes/{routeId} {
+      allow get: if isValidId(routeId) && (
+        isAdmin() || isParentInAllowedList(resource.data.authorizedParentEmails)
+      );
+      allow list: if isAdmin() || isParentInAllowedList(resource.data.authorizedParentEmails);
+      allow create: if isValidId(routeId) &&
+        isAdmin() &&
+        isValidRoute(request.resource.data) &&
+        hasValidTimestampsOnCreate();
+      allow update: if isValidId(routeId) &&
+        isAdmin() &&
+        isValidRoute(request.resource.data) &&
+        hasValidTimestampsOnUpdate();
+      allow delete: if isValidId(routeId) && isAdmin();
+    }
+
+    match /busStops/{stopId} {
+      allow get: if isValidId(stopId) && (
+        isAdmin() || isParentInAllowedList(resource.data.authorizedParentEmails)
+      );
+      allow list: if isAdmin() || isParentInAllowedList(resource.data.authorizedParentEmails);
+      allow create: if isValidId(stopId) &&
+        isAdmin() &&
+        isValidBusStop(request.resource.data) &&
+        hasValidTimestampsOnCreate();
+      allow update: if isValidId(stopId) &&
+        isAdmin() &&
+        isValidBusStop(request.resource.data) &&
+        hasValidTimestampsOnUpdate();
+      allow delete: if isValidId(stopId) && isAdmin();
+    }
+
+    match /parents/{parentId} {
+      allow get: if isValidId(parentId) && (
+        isAdmin() || (
+          isVerifiedUser() &&
+          resource.data.email == request.auth.token.email
+        )
+      );
+      allow list: if isAdmin() || (
+        isVerifiedUser() &&
+        resource.data.email == request.auth.token.email
+      );
+      allow create: if isValidId(parentId) &&
+        isAdmin() &&
+        isValidParent(request.resource.data) &&
+        hasValidTimestampsOnCreate();
+      allow update: if isValidId(parentId) &&
+        isValidParent(request.resource.data) &&
+        hasValidTimestampsOnUpdate() && (
+          isAdmin() || (
+            isVerifiedUser() &&
+            resource.data.email == request.auth.token.email &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'name', 'phone', 'inAppAlertsEnabled', 'pushAlertsEnabled', 'callConsent', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(parentId) && isAdmin();
+    }
+
+    match /students/{studentId} {
+      allow get: if isValidId(studentId) && (
+        isAdmin() || (
+          isVerifiedUser() &&
+          resource.data.parentEmail == request.auth.token.email
+        )
+      );
+      allow list: if isAdmin() || (
+        isVerifiedUser() &&
+        resource.data.parentEmail == request.auth.token.email
+      );
+      allow create: if isValidId(studentId) &&
+        isAdmin() &&
+        isValidStudent(request.resource.data) &&
+        hasValidTimestampsOnCreate();
+      allow update: if isValidId(studentId) &&
+        isAdmin() &&
+        isValidStudent(request.resource.data) &&
+        hasValidTimestampsOnUpdate();
+      allow delete: if isValidId(studentId) && isAdmin();
+    }
+
+    match /trips/{tripId} {
+      allow get: if isValidId(tripId) && (
+        isAdmin() || isParentInAllowedList(resource.data.authorizedParentEmails)
+      );
+      allow list: if isAdmin() || isParentInAllowedList(resource.data.authorizedParentEmails);
+      allow create: if isValidId(tripId) &&
+        isAdmin() &&
+        isValidTrip(request.resource.data) &&
+        hasValidTimestampsOnCreate();
+      allow update: if isValidId(tripId) &&
+        isAdmin() &&
+        isValidTrip(request.resource.data) &&
+        hasValidTimestampsOnUpdate();
+      allow delete: if isValidId(tripId) && isAdmin();
+    }
+
+    match /notifications/{notifId} {
+      allow get: if isValidId(notifId) && (
+        isAdmin() || (
+          isVerifiedUser() &&
+          resource.data.audience == 'parent' &&
+          resource.data.parentEmail == request.auth.token.email
+        )
+      );
+      allow list: if isAdmin() || (
+        isVerifiedUser() &&
+        resource.data.audience == 'parent' &&
+        resource.data.parentEmail == request.auth.token.email
+      );
+      allow create: if isValidId(notifId) &&
+        isAdmin() &&
+        isValidNotification(request.resource.data) &&
+        hasValidTimestampsOnCreate();
+      allow update: if isValidId(notifId) &&
+        isValidNotification(request.resource.data) &&
+        hasValidTimestampsOnUpdate() && (
+          isAdmin() || (
+            isVerifiedUser() &&
+            resource.data.audience == 'parent' &&
+            resource.data.parentEmail == request.auth.token.email &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(notifId) && isAdmin();
+    }
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

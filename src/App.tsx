@@ -5,6 +5,8 @@
 
 import React from 'react';
 import { FleetProvider, useFleet } from './context/FleetContext';
+import { LanguageProvider } from './context/LanguageContext';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { AdminLayout } from './components/AdminLayout';
 import { AdminLoginPage, WelcomeOverviewPage } from './pages/AuthPages';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
@@ -91,8 +93,12 @@ const FleetRouter: React.FC = () => {
 
 export default function App() {
   return (
-    <FleetProvider>
-      <FleetRouter />
-    </FleetProvider>
+    <ErrorBoundary>
+      <LanguageProvider>
+        <FleetProvider>
+          <FleetRouter />
+        </FleetProvider>
+      </LanguageProvider>
+    </ErrorBoundary>
   );
 }

@@ -38,7 +38,11 @@ import {
   estimateEtaMinutes,
   haversineMeters,
 } from './src/server/geofence.ts';
-import { ensureSeeded, seedSingleSchoolDatabase } from './src/server/seed.ts';
+import {
+  clearOperationalData,
+  ensureSeeded,
+  seedSingleSchoolDatabase,
+} from './src/server/seed.ts';
 import {
   buildScopedFleetState,
   ensureTrackerPollingLoop,
@@ -210,7 +214,7 @@ async function startServer() {
     next();
   });
 
-  app.use(express.json({ limit: '256kb' }));
+  app.use(express.json({ limit: '2mb' }));
   app.use(optionalAuth);
 
   app.use('/api', async (req, res, next) => {
@@ -2704,6 +2708,388 @@ async function startServer() {
     } catch (err) {
       console.error('Demo cleanup error:', err);
       res.status(500).json({ ok: false, error: 'Database query failed during demo cleanup.' });
+    }
+  });
+
+  app.post('/api/fleet/hydrate', requireAdmin, async (req: Request, res: Response) => {
+    try {
+      await ensureSeeded();
+      const b = (req.body || {}) as {
+        school?: Partial<{
+          code: string;
+          name: string;
+          address: string;
+          phone: string;
+          email: string;
+          lat: number;
+          lng: number;
+          alertRadiusMeters: number;
+          pollingIntervalSec: number;
+          osrmUrl: string;
+          livePollingEnabled: boolean;
+          callsEnabled: boolean;
+          authorizedCallNumbers: string;
+        }>;
+        drivers?: Array<{
+          id: number;
+          name: string;
+          phone: string;
+          licenceNo?: string;
+          expiryDate?: string;
+          assignedBusId?: number | null;
+          history?: Array<{ date: string; busReg: string; note: string }>;
+        }>;
+        buses?: Array<{
+          id: number;
+          reg: string;
+          name: string;
+          capacity: number;
+          driverId?: number | null;
+          routeId?: number | null;
+          gpsDeviceId?: number | null;
+        }>;
+        gpsDevices?: Array<{
+          id: number;
+          name: string;
+          androidId?: string;
+          trackerLink?: string;
+          pin?: string;
+          busId?: number | null;
+          driverId?: number | null;
+          status?: string;
+          lastUpdate?: string;
+          lastGpsTimestamp?: string | null;
+          lat?: number | null;
+          lng?: number | null;
+          battery?: string | null;
+          isCharging?: boolean | null;
+          accuracy?: string | null;
+          accuracyMeters?: number | null;
+          isRealTrackerLive?: boolean;
+        }>;
+        routes?: Array<{
+          id: number;
+          shortName: string;
+          name: string;
+          busId?: number | null;
+        }>;
+        busStops?: Array<{
+          id: number;
+          name: string;
+          routeId: number;
+          pickupTime: string;
+          lat: number;
+          lng: number;
+          stopOrder?: number;
+        }>;
+        parents?: Array<{
+          id: number;
+          name: string;
+          phone: string;
+          email: string;
+          active?: boolean;
+          inAppAlertsEnabled?: boolean;
+          pushAlertsEnabled?: boolean;
+          callConsent?: boolean;
+        }>;
+        students?: Array<{
+          id: number;
+          admissionNo: string;
+          name: string;
+          className: string;
+          homeAddress: string;
+          homeLat: number;
+          homeLng: number;
+          pickupAddress: string;
+          pickupLat: number;
+          pickupLng: number;
+          parentId: number;
+          busId?: number | null;
+          routeId?: number | null;
+          stopId?: number | null;
+        }>;
+        trips?: Array<{
+          id: number;
+          tripCode: string;
+          shift: string;
+          busId: number;
+          driverId?: number | null;
+          routeId?: number | null;
+          status?: string;
+          startedAt: string;
+          endedAt?: string | null;
+          arrivalAlertSent?: boolean;
+          lastProximityStatus?: string;
+          lastDistanceMeters?: number | null;
+          startLocation?: { lat: number; lng: number } | null;
+          pickedUpStudentIds?: number[];
+        }>;
+        notifications?: Array<{
+          id: number;
+          audience?: string;
+          parentId?: number | null;
+          studentId?: number | null;
+          tripId?: number | null;
+          busId?: number | null;
+          type: string;
+          title: string;
+          message: string;
+          busReg?: string | null;
+          busLocationText?: string | null;
+          distanceMeters?: number | null;
+          etaMinutes?: number | null;
+          channelInApp?: boolean;
+          channelPush?: boolean;
+          channelCall?: boolean;
+          callStatus?: string | null;
+          timestamp: string;
+          read?: boolean;
+        }>;
+      };
+
+      await clearOperationalData();
+
+      if (b.school && typeof b.school === 'object') {
+        const currentSchool = await getSingletonSchool();
+        const s = b.school;
+        if (currentSchool) {
+          await db
+            .update(schoolConfig)
+            .set({
+              code: typeof s.code === 'string' && s.code ? s.code : currentSchool.code,
+              name: typeof s.name === 'string' && s.name ? s.name : currentSchool.name,
+              address: typeof s.address === 'string' ? s.address : currentSchool.address,
+              phone: typeof s.phone === 'string' ? s.phone : currentSchool.phone,
+              email: typeof s.email === 'string' && s.email ? s.email : currentSchool.email,
+              lat: typeof s.lat === 'number' && Number.isFinite(s.lat) ? s.lat : currentSchool.lat,
+              lng: typeof s.lng === 'number' && Number.isFinite(s.lng) ? s.lng : currentSchool.lng,
+              alertRadiusMeters:
+                typeof s.alertRadiusMeters === 'number' && Number.isFinite(s.alertRadiusMeters)
+                  ? Math.max(50, Math.min(10000, Math.round(s.alertRadiusMeters)))
+                  : currentSchool.alertRadiusMeters,
+              pollingIntervalSec:
+                typeof s.pollingIntervalSec === 'number' && Number.isFinite(s.pollingIntervalSec)
+                  ? Math.max(5, Math.min(300, Math.round(s.pollingIntervalSec)))
+                  : currentSchool.pollingIntervalSec,
+              osrmUrl: typeof s.osrmUrl === 'string' && s.osrmUrl ? s.osrmUrl : currentSchool.osrmUrl,
+              livePollingEnabled:
+                typeof s.livePollingEnabled === 'boolean'
+                  ? s.livePollingEnabled
+                  : currentSchool.livePollingEnabled,
+              callsEnabled:
+                typeof s.callsEnabled === 'boolean' ? s.callsEnabled : currentSchool.callsEnabled,
+              authorizedCallNumbers:
+                typeof s.authorizedCallNumbers === 'string'
+                  ? s.authorizedCallNumbers
+                  : currentSchool.authorizedCallNumbers,
+              updatedAt: new Date(),
+            })
+            .where(eq(schoolConfig.singletonKey, 'primary'));
+        }
+      }
+
+      if (Array.isArray(b.drivers) && b.drivers.length > 0) {
+        await db.insert(drivers).values(
+          b.drivers.map((d) => ({
+            id: d.id,
+            name: d.name,
+            phone: d.phone || '',
+            licenceNo: d.licenceNo || `LIC-${d.id}`,
+            expiryDate: d.expiryDate || '2028-06-30',
+            assignedBusId: d.assignedBusId ?? null,
+            historyJson: JSON.stringify(Array.isArray(d.history) ? d.history : []),
+          }))
+        );
+      }
+
+      if (Array.isArray(b.buses) && b.buses.length > 0) {
+        await db.insert(buses).values(
+          b.buses.map((bus) => ({
+            id: bus.id,
+            reg: bus.reg,
+            name: bus.name,
+            capacity: bus.capacity || 36,
+            driverId: bus.driverId ?? null,
+            routeId: bus.routeId ?? null,
+            gpsDeviceId: bus.gpsDeviceId ?? null,
+          }))
+        );
+      }
+
+      if (Array.isArray(b.gpsDevices) && b.gpsDevices.length > 0) {
+        await db.insert(gpsDevices).values(
+          b.gpsDevices.map((g) => ({
+            id: g.id,
+            name: g.name,
+            androidId: g.androidId || `DEVICE-${g.id}`,
+            trackerLink: g.trackerLink || '',
+            pin: g.pin || '',
+            busId: g.busId ?? null,
+            driverId: g.driverId ?? null,
+            status: g.status || 'OFFLINE',
+            lastUpdate: g.lastUpdate || 'Not synced yet',
+            lastGpsTimestamp: g.lastGpsTimestamp ?? null,
+            lat: g.lat ?? null,
+            lng: g.lng ?? null,
+            battery: g.battery ?? null,
+            isCharging: g.isCharging ?? null,
+            accuracy: g.accuracy ?? null,
+            accuracyMeters: g.accuracyMeters ?? null,
+            isRealTrackerLive: Boolean(g.isRealTrackerLive),
+          }))
+        );
+      }
+
+      if (Array.isArray(b.routes) && b.routes.length > 0) {
+        await db.insert(routes).values(
+          b.routes.map((r) => ({
+            id: r.id,
+            shortName: r.shortName || r.name,
+            name: r.name,
+            busId: r.busId ?? null,
+          }))
+        );
+      }
+
+      if (Array.isArray(b.busStops) && b.busStops.length > 0) {
+        await db.insert(busStops).values(
+          b.busStops.map((st, idx) => ({
+            id: st.id,
+            name: st.name,
+            routeId: st.routeId,
+            pickupTime: st.pickupTime || '07:00 AM',
+            lat: st.lat,
+            lng: st.lng,
+            stopOrder: st.stopOrder ?? idx + 1,
+          }))
+        );
+      }
+
+      if (Array.isArray(b.parents) && b.parents.length > 0) {
+        await db.insert(parents).values(
+          b.parents.map((p) => ({
+            id: p.id,
+            name: p.name,
+            phone: p.phone || '',
+            email: p.email,
+            active: p.active ?? true,
+            inAppAlertsEnabled: p.inAppAlertsEnabled ?? true,
+            pushAlertsEnabled: p.pushAlertsEnabled ?? true,
+            callConsent: p.callConsent ?? false,
+          }))
+        );
+      }
+
+      if (Array.isArray(b.students) && b.students.length > 0) {
+        await db.insert(students).values(
+          b.students.map((s) => ({
+            id: s.id,
+            admissionNo: s.admissionNo,
+            name: s.name,
+            className: s.className || 'Grade 1',
+            homeAddress: s.homeAddress || '',
+            homeLat: s.homeLat,
+            homeLng: s.homeLng,
+            pickupAddress: s.pickupAddress || '',
+            pickupLat: s.pickupLat,
+            pickupLng: s.pickupLng,
+            parentId: s.parentId,
+            busId: s.busId ?? null,
+            routeId: s.routeId ?? null,
+            stopId: s.stopId ?? null,
+          }))
+        );
+      }
+
+      if (Array.isArray(b.trips) && b.trips.length > 0) {
+        await db.insert(trips).values(
+          b.trips.map((t) => {
+            const pickedUp: Record<string, { pickedUpAt: string; confirmedBy?: string }> = {};
+            if (Array.isArray(t.pickedUpStudentIds)) {
+              for (const sid of t.pickedUpStudentIds) {
+                pickedUp[String(sid)] = {
+                  pickedUpAt: t.startedAt || '00:00:00',
+                  confirmedBy: 'Cloud Sync',
+                };
+              }
+            }
+            return {
+              id: t.id,
+              tripCode: t.tripCode,
+              shift: t.shift === 'Afternoon' ? 'Afternoon' : 'Morning',
+              busId: t.busId,
+              driverId: t.driverId ?? null,
+              routeId: t.routeId ?? null,
+              status: t.status || 'SCHEDULED',
+              startedAt: t.startedAt || '00:00:00',
+              endedAt: t.endedAt ?? null,
+              arrivalAlertSent: Boolean(t.arrivalAlertSent),
+              lastProximityStatus: t.lastProximityStatus || 'FAR FROM SCHOOL',
+              lastDistanceMeters: t.lastDistanceMeters ?? null,
+              notes: serializeTripProgressNotes({
+                startLat: t.startLocation?.lat,
+                startLng: t.startLocation?.lng,
+                pickedUp,
+              }),
+            };
+          })
+        );
+      }
+
+      if (Array.isArray(b.notifications) && b.notifications.length > 0) {
+        await db.insert(notifications).values(
+          b.notifications.map((n) => ({
+            id: n.id,
+            audience: n.audience === 'parent' ? 'parent' : 'admin',
+            parentId: n.parentId ?? null,
+            studentId: n.studentId ?? null,
+            tripId: n.tripId ?? null,
+            busId: n.busId ?? null,
+            type: n.type || 'trip',
+            title: n.title,
+            message: n.message,
+            busReg: n.busReg ?? null,
+            busLocationText: n.busLocationText ?? null,
+            distanceMeters: n.distanceMeters ?? null,
+            etaMinutes: n.etaMinutes ?? null,
+            channelInApp: n.channelInApp ?? true,
+            channelPush: n.channelPush ?? false,
+            channelCall: n.channelCall ?? false,
+            callStatus: n.callStatus ?? null,
+            timestamp: n.timestamp || '00:00:00',
+            read: Boolean(n.read),
+          }))
+        );
+      }
+
+      const seqTables = [
+        'school_config',
+        'drivers',
+        'buses',
+        'gps_devices',
+        'routes',
+        'bus_stops',
+        'parents',
+        'students',
+        'trips',
+        'notifications',
+      ];
+      for (const tbl of seqTables) {
+        await db.execute(
+          sql.raw(
+            `SELECT setval(pg_get_serial_sequence('${tbl}', 'id'), COALESCE((SELECT MAX(id) FROM ${tbl}), 1), (SELECT COUNT(*) > 0 FROM ${tbl}))`
+          )
+        );
+      }
+
+      invalidateCombinedRouteCache();
+      await ensureTrackerPollingLoop();
+      await emitFleetSync({ reason: 'cloud_hydrated', syncRooms: true });
+
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('Fleet hydration error:', err);
+      res.status(500).json({ ok: false, error: 'Could not restore fleet snapshot from cloud.' });
     }
   });
 

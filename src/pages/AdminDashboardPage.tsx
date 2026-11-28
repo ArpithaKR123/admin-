@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useFleet } from '../context/FleetContext';
+import { useLanguage } from '../context/LanguageContext';
 import { SatelliteMapCanvas } from '../components/SatelliteMapCanvas';
 import { GpsStatusBadge, ProximityBadge, TripStatusBadge } from '../components/StatusBadge';
 import {
@@ -26,6 +27,7 @@ export const AdminDashboardPage: React.FC = () => {
     getCombinedBusRoute,
     fleetRevision,
   } = useFleet();
+  const { t } = useLanguage();
   const [combinedRoute, setCombinedRoute] = useState<CombinedBusRouteData | null>(null);
 
   const school = state?.school!;
@@ -103,7 +105,7 @@ export const AdminDashboardPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-headline text-[24px] font-bold text-light-on-surface">
-            {school.name} — Fleet Operations
+            {school.name} — {t('admin.dash.fleetOperations')}
           </h1>
           <p className="text-[14px] text-light-outline">
             Live REAL TRACKER telemetry, bus-to-school OSRM routes, and automatic {school.alertRadiusMeters}m arrival alerts
@@ -116,7 +118,7 @@ export const AdminDashboardPage: React.FC = () => {
             className="inline-flex items-center gap-2 px-4 py-2 rounded bg-white text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container text-[13px] font-semibold transition-colors whitespace-nowrap"
           >
             <MapPin className="w-4 h-4" />
-            <span>School Settings</span>
+            <span>{t('admin.nav.schoolSettings')}</span>
           </button>
           <button
             type="button"
@@ -124,7 +126,7 @@ export const AdminDashboardPage: React.FC = () => {
             className="inline-flex items-center gap-2 px-4 py-2 rounded bg-light-primary text-white hover:bg-light-primary-container text-[13px] font-semibold transition-colors whitespace-nowrap"
           >
             <MapIcon className="w-4 h-4" />
-            <span>Open Live Map</span>
+            <span>{t('admin.dash.openLiveMap')}</span>
           </button>
         </div>
       </div>
@@ -133,7 +135,7 @@ export const AdminDashboardPage: React.FC = () => {
       <section aria-label="Fleet KPIs" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-4">
         <article className="bg-white border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
           <header className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold text-light-outline">Total Buses</span>
+            <span className="text-[12px] font-semibold text-light-outline">{t('admin.dash.totalBuses')}</span>
             <BusIcon className="w-4 h-4 text-amber-accent" />
           </header>
           <div className="flex items-baseline justify-between gap-1">
@@ -141,14 +143,14 @@ export const AdminDashboardPage: React.FC = () => {
               {buses.length}
             </span>
             <span className="text-[11px] text-light-outline text-right">
-              {buses.length === 0 ? 'No buses registered yet' : `${onlineDevices} online`}
+              {buses.length === 0 ? t('admin.dash.noBuses') : `${onlineDevices} online`}
             </span>
           </div>
         </article>
 
         <article className="bg-white border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
           <header className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold text-light-outline">Total Students</span>
+            <span className="text-[12px] font-semibold text-light-outline">{t('admin.dash.totalStudents')}</span>
             <Satellite className="w-4 h-4 text-light-primary" />
           </header>
           <div className="flex items-baseline justify-between gap-1">
@@ -156,14 +158,14 @@ export const AdminDashboardPage: React.FC = () => {
               {students.length}
             </span>
             <span className="text-[11px] text-light-outline text-right">
-              {students.length === 0 ? 'No students registered yet' : 'Enrolled'}
+              {students.length === 0 ? t('admin.dash.noStudents') : t('admin.dash.enrolled')}
             </span>
           </div>
         </article>
 
         <article className="bg-white border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
           <header className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold text-light-outline">Active Trips</span>
+            <span className="text-[12px] font-semibold text-light-outline">{t('admin.dash.activeTrips')}</span>
             <RouteIcon className="w-4 h-4 text-success" />
           </header>
           <div className="flex items-baseline justify-between gap-1">
@@ -171,14 +173,14 @@ export const AdminDashboardPage: React.FC = () => {
               {activeTrips.length}
             </span>
             <span className={`text-[11px] text-right ${activeTrips.length === 0 ? 'text-light-outline' : 'text-success'}`}>
-              {activeTrips.length === 0 ? 'No active trips' : 'En route'}
+              {activeTrips.length === 0 ? t('admin.dash.noActiveTrips') : t('admin.dash.enRoute')}
             </span>
           </div>
         </article>
 
         <article className="bg-white border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
           <header className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold text-light-outline">Approaching School</span>
+            <span className="text-[12px] font-semibold text-light-outline">{t('admin.dash.approachingSchool')}</span>
             <Navigation className="w-4 h-4 text-light-secondary" />
           </header>
           <div className="flex items-baseline justify-between">
@@ -191,7 +193,7 @@ export const AdminDashboardPage: React.FC = () => {
 
         <article className="bg-white border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
           <header className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold text-light-outline">Near School</span>
+            <span className="text-[12px] font-semibold text-light-outline">{t('admin.dash.nearSchool')}</span>
             <Bell className="w-4 h-4 text-warning" />
           </header>
           <div className="flex items-baseline justify-between">
@@ -204,20 +206,20 @@ export const AdminDashboardPage: React.FC = () => {
 
         <article className="bg-white border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
           <header className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold text-light-outline">Arrived at School</span>
+            <span className="text-[12px] font-semibold text-light-outline">{t('admin.dash.arrivedAtSchool')}</span>
             <CheckCircle2 className="w-4 h-4 text-success" />
           </header>
           <div className="flex items-baseline justify-between">
             <span className="font-headline text-[24px] font-bold text-success tabular-nums">
               {arrivedCount}
             </span>
-            <span className="text-[11px] text-light-outline">At campus</span>
+            <span className="text-[11px] text-light-outline">{t('admin.dash.atCampus')}</span>
           </div>
         </article>
 
         <article className="bg-white border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
           <header className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold text-light-outline">GPS Devices</span>
+            <span className="text-[12px] font-semibold text-light-outline">{t('admin.dash.gpsDevices')}</span>
             <WifiOff className="w-4 h-4 text-light-error" />
           </header>
           <div className="flex items-baseline justify-between gap-1">
@@ -225,7 +227,7 @@ export const AdminDashboardPage: React.FC = () => {
               {onlineDevices}
             </span>
             <span className="text-[11px] text-light-outline text-right">
-              {gpsDevices.length === 0 ? 'No GPS devices connected' : `${offlineDevices} offline`}
+              {gpsDevices.length === 0 ? t('admin.dash.noGpsDevices') : `${offlineDevices} offline`}
             </span>
           </div>
         </article>
@@ -248,7 +250,7 @@ export const AdminDashboardPage: React.FC = () => {
               onClick={() => setCurrentPage('live-tracking')}
               className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-light-secondary hover:underline"
             >
-              <span>Full Screen Map</span>
+              <span>{t('admin.dash.fullScreenMap')}</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </button>
           </header>
@@ -330,21 +332,21 @@ export const AdminDashboardPage: React.FC = () => {
         <article className="xl:col-span-4 bg-white border border-light-outline-variant rounded-lg flex flex-col">
           <header className="px-6 py-4 border-b border-light-outline-variant flex items-center justify-between">
             <h2 className="font-title text-[17px] font-semibold text-light-on-surface">
-              Arrival &amp; Fleet Alerts
+              {t('admin.dash.arrivalAlerts')}
             </h2>
             <button
               type="button"
               onClick={() => setCurrentPage('notifications')}
               className="text-[12px] font-semibold text-light-secondary hover:underline tabular-nums"
             >
-              {unreadCount} Unread
+              {unreadCount} {t('admin.dash.unread')}
             </button>
           </header>
 
           <ul className="divide-y divide-light-outline-variant flex-1">
             {notifications.length === 0 ? (
               <li className="p-6 text-center text-[13px] text-light-outline">
-                No arrival or fleet notifications yet.
+                {t('admin.dash.noNotifications')}
               </li>
             ) : (
               notifications.slice(0, 5).map((n) => (
@@ -392,7 +394,7 @@ export const AdminDashboardPage: React.FC = () => {
             onClick={() => setCurrentPage('trips')}
             className="text-[12px] font-semibold text-light-secondary hover:underline"
           >
-            Manage Trips
+            {t('admin.dash.manageTrips')}
           </button>
         </header>
         <div className="overflow-x-auto">

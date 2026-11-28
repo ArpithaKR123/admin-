@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Copy,
   Headset,
+  Languages,
   LogOut,
   Mail,
   MapPin,
@@ -19,6 +20,8 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
+import { LanguageSelector } from '../LanguageSelector';
 import type {
   AlertNotification,
   Bus,
@@ -55,6 +58,7 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
   onRequestPush,
   onBack,
 }) => {
+  const { t } = useLanguage();
   const [filter, setFilter] = useState<'all' | 'unread' | 'emergencies'>('all');
 
   const unreadCount = notifications.filter((n) => !n.read).length;
@@ -79,7 +83,7 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-[19px] font-bold text-[#0B1C30]">Notifications</h1>
+            <h1 className="text-[19px] font-bold text-[#0B1C30]">{t('parent.alerts.title')}</h1>
             <p className="text-[12px] text-[#64748B] tabular-nums">
               {unreadCount} unread update{unreadCount === 1 ? '' : 's'}
             </p>
@@ -93,7 +97,7 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
             className="min-h-[42px] px-3.5 rounded-xl bg-[#F4F7FC] hover:bg-[#EFF4FF] border border-[#DCE9FF] text-[#002550] text-[12px] font-bold inline-flex items-center gap-1.5"
           >
             <BellRing className="w-4 h-4 text-[#2563EB]" />
-            <span>Enable Push</span>
+            <span>{t('parent.alerts.enablePush')}</span>
           </button>
           {unreadCount > 0 && (
             <button
@@ -101,7 +105,7 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
               onClick={onMarkAllRead}
               className="min-h-[42px] px-3.5 rounded-xl bg-[#002550] hover:bg-[#123B70] text-white text-[12px] font-bold"
             >
-              Mark All Read ({unreadCount})
+              {t('parent.alerts.markAllRead')} ({unreadCount})
             </button>
           )}
         </div>
@@ -118,7 +122,7 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
               : 'text-[#43474F] hover:text-[#002550]'
           }`}
         >
-          All Alerts
+          {t('parent.alerts.all')}
         </button>
         <button
           type="button"
@@ -129,7 +133,7 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
               : 'text-[#43474F] hover:text-[#002550]'
           }`}
         >
-          Unread ({unreadCount})
+          {t('parent.alerts.unread')} ({unreadCount})
         </button>
         <button
           type="button"
@@ -140,7 +144,7 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
               : 'text-[#43474F] hover:text-[#002550]'
           }`}
         >
-          Emergencies
+          {t('parent.alerts.emergencies')}
         </button>
       </div>
 
@@ -148,7 +152,7 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
       {filtered.length === 0 ? (
         <div className="bg-white rounded-2xl border border-[#E2E8F0] p-8 text-center flex flex-col items-center gap-2 text-[#64748B]">
           <Bell className="w-8 h-8 text-[#94A3B8]" />
-          <div className="text-[15px] font-bold text-[#0B1C30]">No Notifications</div>
+          <div className="text-[15px] font-bold text-[#0B1C30]">{t('parent.alerts.empty')}</div>
           <p className="text-[13px] max-w-md">
             You will automatically receive real-time alerts here when your child&apos;s bus starts
             a trip, boards your child, or enters {school.alertRadiusMeters}m of {school.name}.
@@ -237,7 +241,7 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
                       className="mt-2.5 min-h-[38px] px-3 rounded-lg bg-[#EFF4FF] hover:bg-[#DBEAFE] text-[#002550] text-[12px] font-bold inline-flex items-center gap-1.5"
                     >
                       <Check className="w-3.5 h-3.5" />
-                      <span>Acknowledge</span>
+                      <span>{t('parent.alerts.acknowledge')}</span>
                     </button>
                   )}
                 </div>
@@ -273,6 +277,7 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({
   onOpenEmergency,
   onLogout,
 }) => {
+  const { t } = useLanguage();
   const [showPrefsDrawer, setShowPrefsDrawer] = useState(false);
   const [showPrivacyInfo, setShowPrivacyInfo] = useState(false);
 
@@ -314,7 +319,7 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({
       <section className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm flex flex-col gap-4">
         <div>
           <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-            School Information
+            {t('parent.profile.schoolInfo')}
           </div>
           <div className="mt-1.5 flex items-center gap-2 text-[15px] font-bold text-[#002550]">
             <SchoolIcon className="w-4 h-4 text-[#2563EB] shrink-0" />
@@ -325,7 +330,7 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({
 
         <div className="border-t border-[#F1F5F9] pt-4">
           <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] mb-2.5">
-            Associated Children
+            {t('parent.profile.children')}
           </div>
           {students.length === 0 ? (
             <p className="text-[13px] text-[#64748B]">No children linked yet.</p>
@@ -362,6 +367,20 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({
         </div>
       </section>
 
+      {/* App Language Selection Card */}
+      <section className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm flex flex-col gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-[#EFF4FF] text-[#2563EB] flex items-center justify-center shrink-0">
+            <Languages className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[14px] font-bold text-[#0B1C30]">{t('lang.appLanguage')}</div>
+            <div className="text-[12px] text-[#64748B]">{t('lang.subtitle')}</div>
+          </div>
+        </div>
+        <LanguageSelector variant="card" />
+      </section>
+
       {/* Action Rows */}
       <section className="bg-white rounded-2xl border border-[#E2E8F0] divide-y divide-[#F1F5F9] shadow-sm overflow-hidden">
         <button
@@ -374,9 +393,9 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({
               <Bell className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-[14px] font-bold text-[#0B1C30]">Notification Preferences</div>
+              <div className="text-[14px] font-bold text-[#0B1C30]">{t('parent.profile.notifPrefs')}</div>
               <div className="text-[12px] text-[#64748B] truncate">
-                Boarding, proximity &amp; browser push channels
+                {t('parent.profile.notifPrefsSub')}
               </div>
             </div>
           </div>
@@ -443,10 +462,10 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({
             </div>
             <div className="min-w-0">
               <div className="text-[14px] font-bold text-[#0B1C30]">
-                Contact School &amp; Emergency Desk
+                {t('parent.profile.contactEmergency')}
               </div>
               <div className="text-[12px] text-[#64748B] truncate">
-                Transport coordinator &amp; authorized contacts
+                {t('parent.profile.contactEmergencySub')}
               </div>
             </div>
           </div>
@@ -463,9 +482,9 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-[14px] font-bold text-[#0B1C30]">Privacy &amp; Safety Scope</div>
+              <div className="text-[14px] font-bold text-[#0B1C30]">{t('parent.profile.privacySafety')}</div>
               <div className="text-[12px] text-[#64748B] truncate">
-                Child data &amp; GPS safety compliance
+                {t('parent.profile.privacySafetySub')}
               </div>
             </div>
           </div>
@@ -491,7 +510,7 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({
         className="min-h-[48px] w-full rounded-2xl bg-[#FEF2F2] hover:bg-[#FEE2E2] border border-[#FECACA] text-[#BA1A1A] text-[14px] font-bold flex items-center justify-center gap-2 transition-colors"
       >
         <LogOut className="w-4 h-4" />
-        <span>Logout from NEXVIA</span>
+        <span>{t('parent.profile.logout')}</span>
       </button>
     </div>
   );
@@ -518,6 +537,7 @@ export const ParentEmergencyView: React.FC<ParentEmergencyViewProps> = ({
   onCopySuccess,
   onNavigate,
 }) => {
+  const { t } = useLanguage();
   const authorizedList = (school.authorizedCallNumbers || '')
     .split(/[\n,;]+/)
     .map((v) => v.trim())
@@ -552,7 +572,7 @@ export const ParentEmergencyView: React.FC<ParentEmergencyViewProps> = ({
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-[18px] font-bold text-[#0B1C30]">Emergency &amp; School Desk</h1>
+            <h1 className="text-[18px] font-bold text-[#0B1C30]">{t('parent.emergency.title')}</h1>
             <p className="text-[12px] text-[#64748B]">{school.name}</p>
           </div>
         </div>
@@ -562,7 +582,7 @@ export const ParentEmergencyView: React.FC<ParentEmergencyViewProps> = ({
           className="min-h-[42px] px-3.5 rounded-xl bg-[#2563EB] text-white text-[12.5px] font-bold inline-flex items-center gap-1.5"
         >
           <Navigation className="w-4 h-4" />
-          <span>Live Map</span>
+          <span>{t('parent.emergency.liveMap')}</span>
         </button>
       </div>
 
@@ -571,7 +591,7 @@ export const ParentEmergencyView: React.FC<ParentEmergencyViewProps> = ({
         <section className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm flex flex-col gap-3">
           <div className="flex items-center gap-2 text-[#002550]">
             <SchoolIcon className="w-5 h-5 text-[#2563EB]" />
-            <h2 className="text-[16px] font-bold">School Transport Office</h2>
+            <h2 className="text-[16px] font-bold">{t('parent.emergency.schoolOffice')}</h2>
           </div>
           <div className="text-[13.5px] font-semibold text-[#0B1C30]">{school.name}</div>
           <p className="text-[12.5px] text-[#64748B]">{school.address}</p>
@@ -605,7 +625,7 @@ export const ParentEmergencyView: React.FC<ParentEmergencyViewProps> = ({
         <section className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm flex flex-col gap-3">
           <div className="flex items-center gap-2 text-[#002550]">
             <Users className="w-5 h-5 text-[#10B981]" />
-            <h2 className="text-[16px] font-bold">Assigned Bus &amp; Driver</h2>
+            <h2 className="text-[16px] font-bold">{t('parent.emergency.assignedDriver')}</h2>
           </div>
           <div className="text-[13.5px] font-semibold text-[#0B1C30]">
             {activeDriver?.name || 'Driver Assignment Pending'}

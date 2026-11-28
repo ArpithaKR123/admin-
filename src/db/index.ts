@@ -256,12 +256,32 @@ async function initDatabase(): Promise<void> {
     return;
   }
 
-  // Persistent local PostgreSQL engine when external Cloud SQL socket is unavailable
+  // Local PostgreSQL engine when external Cloud SQL socket is unavailable; self-heals if directory is corrupted
   const dataDir = path.resolve(process.cwd(), '.nexvia-pgdata');
-  fs.mkdirSync(dataDir, { recursive: true });
-  const pglite = global._pgliteClient ?? new PGlite(dataDir);
-  global._pgliteClient = pglite;
-  await pglite.waitReady;
+  let pglite = global._pgliteClient;
+  if (!pglite) {
+    try {
+      fs.mkdirSync(dataDir, { recursive: true });
+      pglite = new PGlite(dataDir);
+      await pglite.waitReady;
+    } catch (err) {
+      console.warn('Resetting corrupted local PGlite cache directory:', err);
+      try {
+        fs.rmSync(dataDir, { recursive: true, force: true });
+        fs.mkdirSync(dataDir, { recursive: true });
+        pglite = new PGlite(dataDir);
+        await pglite.waitReady;
+      } catch (retryErr) {
+        console.warn('Falling back to in-memory PGlite after filesystem init failure:', retryErr);
+        pglite = new PGlite();
+        await pglite.waitReady;
+      }
+    }
+    global._pgliteClient = pglite;
+  } else {
+    await pglite.waitReady;
+  }
+
   await pglite.exec(PGLITE_SCHEMA_SQL);
   await pglite
     .exec('ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT')

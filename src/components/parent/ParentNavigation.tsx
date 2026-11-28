@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import type { Student } from '../../types/fleet';
 import type { ParentScreenId } from './parentTypes';
+import { useLanguage, type TranslationKey } from '../../context/LanguageContext';
+import { LanguageSelector } from '../LanguageSelector';
 
 interface ParentBottomNavProps {
   activeScreen: ParentScreenId;
@@ -25,6 +27,7 @@ export const ParentBottomNav: React.FC<ParentBottomNavProps> = ({
   unreadCount,
   isLiveGpsOnline,
 }) => {
+  const { t } = useLanguage();
   const isHomeActive = activeScreen === 'dashboard' || activeScreen === 'splash';
   const isChildrenActive = activeScreen === 'children' || activeScreen === 'child-profile';
   const isTrackActive = activeScreen === 'live-tracking';
@@ -50,7 +53,7 @@ export const ParentBottomNav: React.FC<ParentBottomNavProps> = ({
           }`}
         >
           <Home className="w-5 h-5" />
-          <span className="text-[11px] leading-none">Home</span>
+          <span className="text-[11px] leading-none">{t('parent.nav.home')}</span>
         </button>
 
         <button
@@ -61,13 +64,13 @@ export const ParentBottomNav: React.FC<ParentBottomNavProps> = ({
           }`}
         >
           <Users className="w-5 h-5" />
-          <span className="text-[11px] leading-none">Children</span>
+          <span className="text-[11px] leading-none">{t('parent.nav.children')}</span>
         </button>
 
         <div className="relative flex flex-col items-center justify-center -mt-4">
           <button
             type="button"
-            aria-label="Live Bus Tracking"
+            aria-label={t('parent.screen.liveTracking')}
             onClick={() => onSelectScreen('live-tracking')}
             className={`relative w-12 h-12 rounded-full flex items-center justify-center text-white shadow-[0_8px_20px_rgba(37,99,235,0.38)] transition-transform active:scale-95 ${
               isTrackActive
@@ -85,7 +88,7 @@ export const ParentBottomNav: React.FC<ParentBottomNavProps> = ({
               isTrackActive ? 'text-[#002550] font-bold' : 'text-[#475569] font-semibold'
             }`}
           >
-            Live Track
+            {t('parent.nav.liveTrack')}
           </span>
         </div>
 
@@ -104,7 +107,7 @@ export const ParentBottomNav: React.FC<ParentBottomNavProps> = ({
               </span>
             )}
           </div>
-          <span className="text-[11px] leading-none">Alerts</span>
+          <span className="text-[11px] leading-none">{t('parent.nav.alerts')}</span>
         </button>
 
         <button
@@ -115,7 +118,7 @@ export const ParentBottomNav: React.FC<ParentBottomNavProps> = ({
           }`}
         >
           <User className="w-5 h-5" />
-          <span className="text-[11px] leading-none">Profile</span>
+          <span className="text-[11px] leading-none">{t('parent.nav.profile')}</span>
         </button>
       </div>
     </nav>
@@ -136,18 +139,18 @@ interface ParentDesktopSidebarProps {
   onLogout: () => void;
 }
 
-const SCREEN_LINKS: Array<{ id: ParentScreenId; num: string; label: string }> = [
-  { id: 'splash', num: '01.', label: 'Safety Overview' },
-  { id: 'dashboard', num: '02.', label: 'Parent Dashboard' },
-  { id: 'live-tracking', num: '03.', label: 'Live Bus Tracking' },
-  { id: 'children', num: '04.', label: 'My Children' },
-  { id: 'child-profile', num: '05.', label: 'Child Profile' },
-  { id: 'trip-details', num: '06.', label: 'Trip Details' },
-  { id: 'attendance', num: '07.', label: 'Attendance Calendar' },
-  { id: 'notifications', num: '08.', label: 'Notifications Center' },
-  { id: 'trip-history', num: '09.', label: 'Trip History' },
-  { id: 'profile', num: '10.', label: 'Parent Profile' },
-  { id: 'emergency', num: '11.', label: 'Emergency Contact' },
+const SCREEN_LINKS: Array<{ id: ParentScreenId; num: string; labelKey: TranslationKey }> = [
+  { id: 'splash', num: '01.', labelKey: 'parent.screen.splash' },
+  { id: 'dashboard', num: '02.', labelKey: 'parent.screen.dashboard' },
+  { id: 'live-tracking', num: '03.', labelKey: 'parent.screen.liveTracking' },
+  { id: 'children', num: '04.', labelKey: 'parent.screen.children' },
+  { id: 'child-profile', num: '05.', labelKey: 'parent.screen.childProfile' },
+  { id: 'trip-details', num: '06.', labelKey: 'parent.screen.tripDetails' },
+  { id: 'attendance', num: '07.', labelKey: 'parent.screen.attendance' },
+  { id: 'notifications', num: '08.', labelKey: 'parent.screen.notifications' },
+  { id: 'trip-history', num: '09.', labelKey: 'parent.screen.tripHistory' },
+  { id: 'profile', num: '10.', labelKey: 'parent.screen.profile' },
+  { id: 'emergency', num: '11.', labelKey: 'parent.screen.emergency' },
 ];
 
 export const ParentDesktopSidebar: React.FC<ParentDesktopSidebarProps> = ({
@@ -163,6 +166,7 @@ export const ParentDesktopSidebar: React.FC<ParentDesktopSidebarProps> = ({
   unreadCount,
   onLogout,
 }) => {
+  const { t } = useLanguage();
   const activeChild = students.find((s) => s.id === activeChildId) || students[0] || null;
 
   return (
@@ -171,19 +175,22 @@ export const ParentDesktopSidebar: React.FC<ParentDesktopSidebarProps> = ({
       className="hidden lg:flex flex-col w-[330px] shrink-0 sticky top-6 self-start bg-white rounded-3xl border border-[#E2E8F0] shadow-[0_8px_24px_rgba(18,59,112,0.06)] p-5 gap-5"
     >
       {/* Brand Header */}
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-bold tracking-wider uppercase text-[#2563EB]">
-            Parent Safety Portal
+            {t('parent.portalLabel')}
           </span>
+          <LanguageSelector variant="parent-pill" />
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-[20px] font-bold text-[#0B1C30] leading-tight">
+            {t('parent.appTitle')}
+          </h2>
           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#64748B]">
             <BusIcon className="w-3.5 h-3.5 text-[#123B70]" />
             <span>NEXVIA</span>
           </span>
         </div>
-        <h2 className="text-[20px] font-bold text-[#0B1C30] leading-tight">
-          NEXVIA · Parent App
-        </h2>
         <p className="text-[12.5px] text-[#43474F] leading-snug">
           Live student transit tracking and guardian notifications for {schoolName}.
         </p>
@@ -192,7 +199,7 @@ export const ParentDesktopSidebar: React.FC<ParentDesktopSidebarProps> = ({
       {/* Screen Switcher Grid */}
       <div>
         <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] mb-2">
-          Parent Screens
+          {t('parent.screensLabel')}
         </div>
         <div className="grid grid-cols-2 gap-2">
           {SCREEN_LINKS.map((item) => {
@@ -212,7 +219,7 @@ export const ParentDesktopSidebar: React.FC<ParentDesktopSidebarProps> = ({
                   <span className={`mr-1 font-mono text-[10.5px] ${isActive ? 'text-[#93C5FD]' : 'text-[#64748B]'}`}>
                     {item.num}
                   </span>
-                  {item.label}
+                  {t(item.labelKey)}
                 </span>
                 {item.id === 'notifications' && unreadCount > 0 && (
                   <span
@@ -261,7 +268,7 @@ export const ParentDesktopSidebar: React.FC<ParentDesktopSidebarProps> = ({
       {/* Active Student Context Switcher */}
       <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#E2E8F0]">
         <div className="min-w-0">
-          <div className="text-[10.5px] font-semibold text-[#64748B]">Active Student Context</div>
+          <div className="text-[10.5px] font-semibold text-[#64748B]">{t('parent.activeStudentContext')}</div>
           <div className="text-[12.5px] font-bold text-[#0B1C30] truncate">
             {activeChild ? activeChild.name : 'No students linked'}
             {activeBusReg ? ` · ${activeBusReg}` : ''}
@@ -296,7 +303,7 @@ export const ParentDesktopSidebar: React.FC<ParentDesktopSidebarProps> = ({
         className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#FEF2F2] hover:border-[#FECACA] hover:text-[#BA1A1A] text-[#43474F] text-[12.5px] font-semibold flex items-center justify-center gap-2 transition-colors"
       >
         <LogOut className="w-4 h-4" />
-        <span>Switch Account / Logout</span>
+        <span>{t('parent.switchAccountLogout')}</span>
       </button>
     </aside>
   );

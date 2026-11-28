@@ -1,0 +1,301 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized school administrator profile in Firestore.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "name": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "name", "role", "createdAt", "updatedAt"]
+    },
+    "SchoolConfig": {
+      "title": "SchoolConfig",
+      "description": "Singleton school configuration including coordinates, geofence radius, and alert settings.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "singletonKey": { "type": "string" },
+        "code": { "type": "string" },
+        "name": { "type": "string" },
+        "address": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "alertRadiusMeters": { "type": "integer" },
+        "pollingIntervalSec": { "type": "integer" },
+        "osrmUrl": { "type": "string" },
+        "livePollingEnabled": { "type": "boolean" },
+        "callsEnabled": { "type": "boolean" },
+        "authorizedCallNumbers": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "singletonKey",
+        "code",
+        "name",
+        "address",
+        "phone",
+        "email",
+        "lat",
+        "lng",
+        "alertRadiusMeters",
+        "pollingIntervalSec",
+        "osrmUrl",
+        "livePollingEnabled",
+        "callsEnabled",
+        "authorizedCallNumbers",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Driver": {
+      "title": "Driver",
+      "description": "School bus driver record with native assignment history list.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "licenceNo": { "type": "string" },
+        "expiryDate": { "type": "string" },
+        "assignedBusId": { "type": ["integer", "null"] },
+        "history": { "type": "array" },
+        "authorizedParentEmails": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "phone", "licenceNo", "expiryDate", "history", "authorizedParentEmails", "createdAt", "updatedAt"]
+    },
+    "Bus": {
+      "title": "Bus",
+      "description": "School fleet vehicle assigned to route, driver, and GPS device.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "reg": { "type": "string" },
+        "name": { "type": "string" },
+        "capacity": { "type": "integer" },
+        "driverId": { "type": ["integer", "null"] },
+        "routeId": { "type": ["integer", "null"] },
+        "gpsDeviceId": { "type": ["integer", "null"] },
+        "authorizedParentEmails": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "reg", "name", "capacity", "authorizedParentEmails", "createdAt", "updatedAt"]
+    },
+    "GpsDevice": {
+      "title": "GpsDevice",
+      "description": "REAL TRACKER hardware or phone GPS device linked to a bus.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "name": { "type": "string" },
+        "androidId": { "type": "string" },
+        "trackerLink": { "type": "string" },
+        "pin": { "type": "string" },
+        "busId": { "type": ["integer", "null"] },
+        "driverId": { "type": ["integer", "null"] },
+        "status": { "type": "string", "enum": ["ONLINE", "OFFLINE", "GPS UNAVAILABLE"] },
+        "lastUpdate": { "type": "string" },
+        "lastGpsTimestamp": { "type": ["string", "null"] },
+        "lat": { "type": ["number", "null"] },
+        "lng": { "type": ["number", "null"] },
+        "battery": { "type": ["string", "null"] },
+        "isCharging": { "type": ["boolean", "null"] },
+        "accuracy": { "type": ["string", "null"] },
+        "accuracyMeters": { "type": ["number", "null"] },
+        "isRealTrackerLive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "androidId", "trackerLink", "pin", "status", "lastUpdate", "isRealTrackerLive", "createdAt", "updatedAt"]
+    },
+    "FleetRoute": {
+      "title": "FleetRoute",
+      "description": "Named bus corridor ending at the school campus.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "shortName": { "type": "string" },
+        "name": { "type": "string" },
+        "busId": { "type": ["integer", "null"] },
+        "authorizedParentEmails": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "shortName", "name", "authorizedParentEmails", "createdAt", "updatedAt"]
+    },
+    "BusStop": {
+      "title": "BusStop",
+      "description": "Ordered pickup point belonging to a route.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "name": { "type": "string" },
+        "routeId": { "type": "integer" },
+        "pickupTime": { "type": "string" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "stopOrder": { "type": "integer" },
+        "authorizedParentEmails": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "routeId", "pickupTime", "lat", "lng", "stopOrder", "authorizedParentEmails", "createdAt", "updatedAt"]
+    },
+    "Parent": {
+      "title": "Parent",
+      "description": "Registered parent account with alert preferences.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "active": { "type": "boolean" },
+        "inAppAlertsEnabled": { "type": "boolean" },
+        "pushAlertsEnabled": { "type": "boolean" },
+        "callConsent": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "phone", "email", "active", "inAppAlertsEnabled", "pushAlertsEnabled", "callConsent", "createdAt", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Enrolled student linked to parent, bus, route, and stop.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "admissionNo": { "type": "string" },
+        "name": { "type": "string" },
+        "className": { "type": "string" },
+        "homeAddress": { "type": "string" },
+        "homeLat": { "type": "number" },
+        "homeLng": { "type": "number" },
+        "pickupAddress": { "type": "string" },
+        "pickupLat": { "type": "number" },
+        "pickupLng": { "type": "number" },
+        "parentId": { "type": "integer" },
+        "parentEmail": { "type": "string" },
+        "busId": { "type": ["integer", "null"] },
+        "routeId": { "type": ["integer", "null"] },
+        "stopId": { "type": ["integer", "null"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "admissionNo", "name", "className", "homeAddress", "homeLat", "homeLng", "pickupAddress", "pickupLat", "pickupLng", "parentId", "parentEmail", "createdAt", "updatedAt"]
+    },
+    "Trip": {
+      "title": "Trip",
+      "description": "Scheduled or active bus trip with structured startLocation and pickedUpStudentIds.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "tripCode": { "type": "string" },
+        "shift": { "type": "string", "enum": ["Morning", "Afternoon"] },
+        "busId": { "type": "integer" },
+        "driverId": { "type": ["integer", "null"] },
+        "routeId": { "type": ["integer", "null"] },
+        "status": { "type": "string", "enum": ["ACTIVE", "SCHEDULED", "COMPLETED", "CANCELLED"] },
+        "startedAt": { "type": "string" },
+        "endedAt": { "type": ["string", "null"] },
+        "arrivalAlertSent": { "type": "boolean" },
+        "lastProximityStatus": { "type": "string" },
+        "lastDistanceMeters": { "type": ["integer", "null"] },
+        "startLocation": { "type": ["object", "null"] },
+        "pickedUpStudentIds": { "type": "array", "items": { "type": "integer" } },
+        "authorizedParentEmails": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tripCode", "shift", "busId", "status", "startedAt", "arrivalAlertSent", "lastProximityStatus", "pickedUpStudentIds", "authorizedParentEmails", "createdAt", "updatedAt"]
+    },
+    "AlertNotification": {
+      "title": "AlertNotification",
+      "description": "Arrival, GPS, or pickup alert scoped to admin or a specific parent.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "audience": { "type": "string", "enum": ["admin", "parent"] },
+        "parentId": { "type": ["integer", "null"] },
+        "parentEmail": { "type": ["string", "null"] },
+        "studentId": { "type": ["integer", "null"] },
+        "tripId": { "type": ["integer", "null"] },
+        "busId": { "type": ["integer", "null"] },
+        "type": { "type": "string", "enum": ["approaching", "gps_off", "licence", "trip", "stop"] },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "busReg": { "type": ["string", "null"] },
+        "busLocationText": { "type": ["string", "null"] },
+        "distanceMeters": { "type": ["integer", "null"] },
+        "etaMinutes": { "type": ["integer", "null"] },
+        "channelInApp": { "type": "boolean" },
+        "channelPush": { "type": "boolean" },
+        "channelCall": { "type": "boolean" },
+        "callStatus": { "type": ["string", "null"] },
+        "timestamp": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "audience", "type", "title", "message", "channelInApp", "channelPush", "channelCall", "timestamp", "read", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role directory"
+    },
+    "/schoolConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SchoolConfig" },
+      "description": "Single-school configuration"
+    },
+    "/drivers/{driverId}": {
+      "schema": { "$ref": "#/entities/Driver" },
+      "description": "Bus drivers"
+    },
+    "/buses/{busId}": {
+      "schema": { "$ref": "#/entities/Bus" },
+      "description": "School buses"
+    },
+    "/gpsDevices/{deviceId}": {
+      "schema": { "$ref": "#/entities/GpsDevice" },
+      "description": "REAL TRACKER devices (Admin only)"
+    },
+    "/routes/{routeId}": {
+      "schema": { "$ref": "#/entities/FleetRoute" },
+      "description": "Bus routes"
+    },
+    "/busStops/{stopId}": {
+      "schema": { "$ref": "#/entities/BusStop" },
+      "description": "Route stops"
+    },
+    "/parents/{parentId}": {
+      "schema": { "$ref": "#/entities/Parent" },
+      "description": "Parent accounts"
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Enrolled students"
+    },
+    "/trips/{tripId}": {
+      "schema": { "$ref": "#/entities/Trip" },
+      "description": "Bus trips"
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/AlertNotification" },
+      "description": "Geofence and pickup notifications"
+    }
+  }
+}
