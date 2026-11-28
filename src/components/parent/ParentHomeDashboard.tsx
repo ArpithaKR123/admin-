@@ -1,0 +1,640 @@
+import React, { useState } from 'react';
+import {
+  Bell,
+  Bus as BusIcon,
+  CalendarDays,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  MapPin,
+  Navigation,
+  Phone,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Moon,
+  ArrowRight,
+  FileText,
+  Radio,
+} from 'lucide-react';
+import type {
+  AlertNotification,
+  CombinedBusRouteData,
+  Parent,
+  SchoolConfig,
+  SessionUser,
+  Student,
+} from '../../types/fleet';
+import {
+  getInitials,
+  getTimeGreeting,
+  isChildPickedUpInTrip,
+  type ActiveChildContext,
+  type ParentScreenId,
+} from './parentTypes';
+
+interface ParentSplashViewProps {
+  school: SchoolConfig;
+  parent: Parent | null | undefined;
+  user: SessionUser;
+  socketConnected: boolean;
+  onContinue: (target: ParentScreenId) => void;
+}
+
+export const ParentSplashView: React.FC<ParentSplashViewProps> = ({
+  school,
+  parent,
+  user,
+  socketConnected,
+  onContinue,
+}) => {
+  return (
+    <div className="relative rounded-3xl overflow-hidden bg-[#002550] text-white shadow-[0_16px_36px_rgba(18,59,112,0.18)] min-h-[540px] flex flex-col justify-between p-6 sm:p-8">
+      <div className="absolute inset-0 pointer-events-none">
+        <img
+          src="/assets/aistudio/screen_dcc69765.png"
+          alt=""
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-cover opacity-35"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#002550]/85 via-[#0F2744]/80 to-[#00174B]/95" />
+      </div>
+
+      {/* Top Status Badges */}
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-md text-[11px] font-bold tracking-wider uppercase">
+          <span className="w-2 h-2 rounded-full bg-[#F59E0B]" />
+          <span>Safeguard Fleet Network</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-semibold text-[#D6E3FF]">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#93C5FD]" />
+          <span>Role-Scoped JWT</span>
+        </span>
+      </div>
+
+      {/* Center Emblem */}
+      <div className="relative z-10 my-8 flex flex-col items-center text-center max-w-md mx-auto">
+        <div className="relative w-24 h-24 rounded-full p-1 bg-gradient-to-b from-white/75 to-white/10 shadow-[0_0_32px_rgba(56,189,248,0.3)] mb-5">
+          <div className="w-full h-full rounded-full bg-[#072D7C] flex items-center justify-center border border-white/20">
+            <BusIcon className="w-11 h-11 text-[#FBBF24]" />
+          </div>
+          <span className="absolute -top-1 -right-1 w-7 h-7 rounded-full bg-[#2563EB] border-2 border-white flex items-center justify-center">
+            <CheckCircle2 className="w-4 h-4 text-white" />
+          </span>
+        </div>
+
+        <h1 className="text-[28px] sm:text-[32px] font-extrabold tracking-wider uppercase">
+          NEXVIA
+        </h1>
+        <p className="mt-1 text-[14px] font-semibold text-[#D6E3FF]">
+          Smart School Bus Tracking &amp; Child Safety
+        </p>
+        <p className="mt-2 text-[12.5px] text-white/75">
+          Connected to <strong className="text-white">{school.name}</strong> for Guardian{' '}
+          <strong className="text-white">{parent?.name || user.name}</strong>.
+        </p>
+      </div>
+
+      {/* Connection Status Card & CTAs */}
+      <div className="relative z-10 max-w-md w-full mx-auto flex flex-col gap-3">
+        <div className="rounded-2xl bg-[#1044A3]/60 backdrop-blur-md border border-white/15 p-4">
+          <div className="flex items-center justify-between text-[12px] font-bold mb-2">
+            <span className="inline-flex items-center gap-2">
+              <span
+                className={`w-2.5 h-2.5 rounded-full ${
+                  socketConnected ? 'bg-[#10B981]' : 'bg-[#F59E0B]'
+                }`}
+              />
+              <span>
+                {socketConnected ? 'Safe Transit Link Established' : 'Synchronizing Live Link...'}
+              </span>
+            </span>
+            <span className="text-[#FBBF24] tabular-nums">{socketConnected ? 'LIVE' : 'SYNC'}</span>
+          </div>
+          <div className="w-full h-1.5 rounded-full bg-[#00174B]/70 overflow-hidden mb-3">
+            <div
+              className={`h-full rounded-full ${
+                socketConnected
+                  ? 'w-full bg-gradient-to-r from-[#F59E0B] to-[#FDE047]'
+                  : 'w-2/3 bg-[#38BDF8]'
+              }`}
+            />
+          </div>
+          <div className="flex items-center justify-between text-[11px] text-[#D6E3FF] border-t border-white/10 pt-2">
+            <span className="inline-flex items-center gap-1.5">
+              <Radio className="w-3.5 h-3.5 text-[#93C5FD]" />
+              <span>Real Tracker GPS Sync</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#93C5FD]" />
+              <span>Guardian Verified</span>
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => onContinue('dashboard')}
+            className="min-h-[48px] px-4 rounded-xl bg-white text-[#002550] font-bold text-[13.5px] flex items-center justify-center gap-2 hover:bg-[#EFF4FF] transition-colors"
+          >
+            <span>Open Dashboard</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onContinue('live-tracking')}
+            className="min-h-[48px] px-4 rounded-xl bg-[#2563EB] text-white font-bold text-[13.5px] flex items-center justify-center gap-2 hover:bg-[#1D4ED8] transition-colors"
+          >
+            <Navigation className="w-4 h-4" />
+            <span>Live Bus Map</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+interface ParentHomeDashboardProps {
+  school: SchoolConfig;
+  parent: Parent | null | undefined;
+  user: SessionUser;
+  students: Student[];
+  activeContext: ActiveChildContext | null;
+  combinedRoute: CombinedBusRouteData | null;
+  notifications: AlertNotification[];
+  socketConnected: boolean;
+  onSelectChild: (student: Student) => void;
+  onNavigate: (screen: ParentScreenId) => void;
+}
+
+export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
+  school,
+  parent,
+  user,
+  students,
+  activeContext,
+  combinedRoute,
+  notifications,
+  socketConnected,
+  onSelectChild,
+  onNavigate,
+}) => {
+  const [shiftFilter, setShiftFilter] = useState<'Morning' | 'Afternoon'>('Morning');
+
+  const guardianName = parent?.name || user.name;
+  const unreadCount = notifications.filter((n) => !n.read).length;
+
+  const activeChild = activeContext?.student || null;
+  const activeBus = activeContext?.bus || null;
+  const activeDriver = activeContext?.driver || null;
+  const activeDevice = activeContext?.device || null;
+  const activeRoute = activeContext?.route || null;
+  const activeStop = activeContext?.stop || null;
+  const activeTrip = activeContext?.activeTrip || activeContext?.latestTrip || null;
+
+  const isGpsOnline = Boolean(
+    activeDevice &&
+      activeDevice.status === 'ONLINE' &&
+      activeDevice.lat !== null &&
+      activeDevice.lng !== null
+  );
+
+  const pickupState = activeChild
+    ? isChildPickedUpInTrip(activeChild.id, activeTrip, combinedRoute)
+    : { pickedUp: false, pickedUpAt: null };
+
+  const contactPhone = activeDriver?.phone || school.phone || '';
+  const contactLabel = activeDriver?.phone ? 'Call Assigned Driver' : 'Call School Desk';
+
+  const recentFeed = notifications.slice(0, 4);
+
+  return (
+    <div className="flex flex-col gap-5">
+      {/* Top Greeting Hero Banner with Child Switcher */}
+      <section className="relative rounded-3xl overflow-hidden bg-[#002550] text-white shadow-[0_8px_24px_rgba(18,59,112,0.14)] p-5 sm:p-6">
+        <div className="absolute inset-0 pointer-events-none">
+          <img
+            src="/assets/aistudio/screen_509ab621.png"
+            alt=""
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover opacity-25"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#002550]/95 via-[#123B70]/90 to-[#002550]/85" />
+        </div>
+
+        <div className="relative z-10 flex flex-col gap-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-12 h-12 rounded-full bg-white/15 border border-white/25 flex items-center justify-center text-[16px] font-bold text-white shrink-0">
+                {getInitials(guardianName)}
+              </div>
+              <div className="min-w-0">
+                <div className="text-[12px] font-medium text-[#BFDBFE]">
+                  {getTimeGreeting()},
+                </div>
+                <h1 className="text-[20px] sm:text-[22px] font-bold text-white truncate leading-tight">
+                  {guardianName}
+                </h1>
+                <div className="text-[11.5px] text-[#D6E3FF]/85 truncate">
+                  {school.name} · {socketConnected ? 'Live Alerts Connected' : 'Syncing Link'}
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              aria-label={`Notifications (${unreadCount} unread)`}
+              onClick={() => onNavigate('notifications')}
+              className="relative w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center text-white shrink-0 transition-colors"
+            >
+              <Bell className="w-5 h-5" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#BA1A1A] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                  {unreadCount}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {/* Child Switcher Pills */}
+          {students.length > 0 && (
+            <div
+              role="tablist"
+              aria-label="Select child"
+              className="flex items-center gap-2 overflow-x-auto pb-0.5"
+            >
+              {students.map((stu) => {
+                const isSelected = activeChild?.id === stu.id;
+                return (
+                  <button
+                    key={stu.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => onSelectChild(stu)}
+                    className={`min-h-[44px] shrink-0 flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-full text-left transition-colors ${
+                      isSelected
+                        ? 'bg-white text-[#002550] shadow-md'
+                        : 'bg-[#1E3A5F]/85 text-white border border-white/15 hover:bg-[#1E3A5F]'
+                    }`}
+                  >
+                    <span
+                      className={`w-7 h-7 rounded-full text-[11px] font-bold flex items-center justify-center ${
+                        isSelected ? 'bg-[#EFF4FF] text-[#123B70]' : 'bg-white/15 text-white'
+                      }`}
+                    >
+                      {getInitials(stu.name)}
+                    </span>
+                    <span className="text-[12.5px] font-semibold whitespace-nowrap">
+                      {stu.name.split(' ')[0]} · {stu.className}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {students.length === 0 ? (
+        <section className="bg-white rounded-2xl border border-[#E2E8F0] p-8 text-center flex flex-col items-center gap-3 shadow-sm">
+          <div className="w-12 h-12 rounded-2xl bg-[#EFF4FF] text-[#2563EB] flex items-center justify-center">
+            <BusIcon className="w-6 h-6" />
+          </div>
+          <h2 className="text-[17px] font-bold text-[#0B1C30]">No Students Linked Yet</h2>
+          <p className="text-[13px] text-[#43474F] max-w-md">
+            Your parent account is active, but no student records are currently assigned by{' '}
+            {school.name}. Contact the school transport office to link your child.
+          </p>
+          {school.phone && (
+            <a
+              href={`tel:${school.phone}`}
+              className="min-h-[44px] px-4 rounded-xl bg-[#002550] text-white text-[13px] font-semibold inline-flex items-center gap-2"
+            >
+              <Phone className="w-4 h-4" />
+              <span>Call School Office ({school.phone})</span>
+            </a>
+          )}
+        </section>
+      ) : (
+        activeChild && (
+          <>
+            {/* Active Child Card + Active Journey Card */}
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+              {/* Active Child Card */}
+              <section className="xl:col-span-6 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(18,59,112,0.04)] p-5 flex flex-col justify-between gap-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-14 h-14 rounded-2xl bg-[#EFF4FF] border border-[#DBEAFE] text-[#123B70] font-bold text-[18px] flex items-center justify-center shrink-0">
+                      {getInitials(activeChild.name)}
+                    </div>
+                    <div className="min-w-0">
+                      <h2 className="text-[18px] font-bold text-[#0B1C30] truncate">
+                        {activeChild.name}
+                      </h2>
+                      <p className="text-[12.5px] text-[#43474F] truncate">
+                        {activeChild.admissionNo} · {activeChild.className}
+                      </p>
+                      <p className="text-[12px] text-[#64748B] truncate">{school.name}</p>
+                      <div className="mt-1 inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#123B70]">
+                        <BusIcon className="w-3.5 h-3.5 text-[#2563EB]" />
+                        <span>
+                          {activeBus ? activeBus.reg : 'Bus Unassigned'}
+                          {activeRoute ? ` · ${activeRoute.shortName}` : ''}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('child-profile')}
+                    className="min-h-[40px] px-2.5 rounded-lg text-[12.5px] font-semibold text-[#2563EB] hover:bg-[#EFF4FF] inline-flex items-center gap-0.5 shrink-0"
+                  >
+                    <span>Profile</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* 3-Column Metrics Strip */}
+                <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[#F1F5F9] text-center">
+                  <div className="rounded-xl bg-[#F8FAFF] p-2.5">
+                    <div className="text-[11px] font-medium text-[#64748B]">Next Pickup</div>
+                    <div className="mt-0.5 text-[13.5px] font-bold text-[#0B1C30] tabular-nums">
+                      {activeStop?.pickupTime || 'Scheduled'}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[#F8FAFF] p-2.5">
+                    <div className="text-[11px] font-medium text-[#64748B]">Est. Arrival</div>
+                    <div className="mt-0.5 text-[13.5px] font-bold text-[#2563EB] tabular-nums">
+                      {isGpsOnline &&
+                      activeBus?.etaMinutes !== null &&
+                      activeBus?.etaMinutes !== undefined
+                        ? `${activeBus.etaMinutes} min`
+                        : 'Unavailable'}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[#F8FAFF] p-2.5">
+                    <div className="text-[11px] font-medium text-[#64748B]">Today</div>
+                    <div
+                      className={`mt-0.5 text-[12.5px] font-bold ${
+                        pickupState.pickedUp ? 'text-[#15803D]' : 'text-[#059669]'
+                      }`}
+                    >
+                      {pickupState.pickedUp
+                        ? `Picked Up${pickupState.pickedUpAt ? ` · ${pickupState.pickedUpAt}` : ''}`
+                        : activeTrip?.status === 'COMPLETED'
+                        ? 'Trip Completed'
+                        : 'Awaiting Pickup'}
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* Active Journey Card */}
+              <section className="xl:col-span-6 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(18,59,112,0.04)] p-5 flex flex-col justify-between gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {/* Shift Toggle */}
+                  <div className="inline-flex rounded-full bg-[#F1F5F9] p-1">
+                    <button
+                      type="button"
+                      onClick={() => setShiftFilter('Morning')}
+                      className={`px-3 py-1 rounded-full text-[11.5px] font-semibold inline-flex items-center gap-1 transition-colors ${
+                        shiftFilter === 'Morning'
+                          ? 'bg-white text-[#002550] shadow-xs'
+                          : 'text-[#64748B]'
+                      }`}
+                    >
+                      <Sun className="w-3.5 h-3.5 text-[#F59E0B]" />
+                      <span>Morning</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShiftFilter('Afternoon')}
+                      className={`px-3 py-1 rounded-full text-[11.5px] font-semibold inline-flex items-center gap-1 transition-colors ${
+                        shiftFilter === 'Afternoon'
+                          ? 'bg-white text-[#002550] shadow-xs'
+                          : 'text-[#64748B]'
+                      }`}
+                    >
+                      <Moon className="w-3.5 h-3.5 text-[#2563EB]" />
+                      <span>Afternoon</span>
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('live-tracking')}
+                    className="min-h-[42px] px-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors"
+                  >
+                    <Navigation className="w-4 h-4" />
+                    <span>Track Now</span>
+                  </button>
+                </div>
+
+                <div>
+                  <div className="text-[12.5px] font-semibold text-[#2563EB]">
+                    {activeTrip
+                      ? `${activeTrip.shift} Pickup Journey (${activeTrip.tripCode})`
+                      : `${shiftFilter} Pickup Journey`}
+                  </div>
+                  <div className="mt-0.5 text-[16px] font-bold">
+                    {activeTrip?.status === 'ACTIVE' ? (
+                      <span className={isGpsOnline ? 'text-[#15803D]' : 'text-[#D97706]'}>
+                        In Progress · {isGpsOnline ? 'GPS Live' : 'GPS Offline'}
+                      </span>
+                    ) : activeTrip ? (
+                      <span className="text-[#0B1C30]">
+                        {activeTrip.status} · {isGpsOnline ? 'GPS Live' : 'GPS Offline'}
+                      </span>
+                    ) : (
+                      <span className={isGpsOnline ? 'text-[#15803D]' : 'text-[#64748B]'}>
+                        {isGpsOnline ? 'GPS Live · Standby' : 'Awaiting Active Trip'}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-[12.5px] text-[#43474F]">
+                    <span>
+                      Driver:{' '}
+                      <strong className="text-[#0B1C30]">
+                        {activeDriver?.name || 'Not Assigned'}
+                      </strong>
+                    </span>
+                    <span>
+                      Bus Reg:{' '}
+                      <strong className="font-mono text-[#0B1C30]">
+                        {activeBus?.reg || '—'}
+                      </strong>
+                    </span>
+                  </div>
+
+                  <div className="mt-1.5 inline-flex items-center gap-1.5 text-[12px] text-[#64748B]">
+                    <Clock className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      GPS Status:{' '}
+                      {isGpsOnline && activeDevice
+                        ? `Live (${activeDevice.lastUpdate})`
+                        : activeDevice?.lastUpdate
+                        ? `Last recorded: ${activeDevice.lastUpdate}`
+                        : 'Waiting for Real Tracker GPS'}
+                    </span>
+                  </div>
+                </div>
+
+                {contactPhone ? (
+                  <a
+                    href={`tel:${contactPhone}`}
+                    className="min-h-[44px] w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] hover:bg-[#EFF4FF] text-[#15803D] text-[13px] font-semibold flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <Phone className="w-4 h-4" />
+                    <span>{contactLabel}</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('emergency')}
+                    className="min-h-[44px] w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] hover:bg-[#EFF4FF] text-[#123B70] text-[13px] font-semibold flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <Phone className="w-4 h-4" />
+                    <span>View Emergency Contacts</span>
+                  </button>
+                )}
+              </section>
+            </div>
+
+            {/* 2x2 Commute Actions Grid */}
+            <section className="relative rounded-3xl overflow-hidden p-4 sm:p-5 bg-[#0F2744]">
+              <div className="absolute inset-0 pointer-events-none">
+                <img
+                  src="/assets/aistudio/screen_dcc69765.png"
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover opacity-35"
+                />
+                <div className="absolute inset-0 bg-[#0B1C30]/70" />
+              </div>
+
+              <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('live-tracking')}
+                  className="min-h-[76px] rounded-2xl bg-[#123B70]/90 hover:bg-[#1E40AF] border border-white/15 p-3.5 text-left flex items-center gap-3 text-white transition-colors"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                    <MapPin className="w-5 h-5 text-[#93C5FD]" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[14px] font-bold truncate">Track My Bus</div>
+                    <div className="text-[11.5px] text-[#D6E3FF] truncate">Live route map</div>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onNavigate('trip-details')}
+                  className="min-h-[76px] rounded-2xl bg-white/95 hover:bg-white p-3.5 text-left flex items-center gap-3 text-[#0B1C30] shadow-sm transition-colors"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-[#EFF4FF] text-[#2563EB] flex items-center justify-center shrink-0">
+                    <FileText className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[14px] font-bold truncate">Trip Details</div>
+                    <div className="text-[11.5px] text-[#64748B] truncate">Stops &amp; timeline</div>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onNavigate('attendance')}
+                  className="min-h-[76px] rounded-2xl bg-white/95 hover:bg-white p-3.5 text-left flex items-center gap-3 text-[#0B1C30] shadow-sm transition-colors"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-[#ECFDF5] text-[#10B981] flex items-center justify-center shrink-0">
+                    <CalendarDays className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[14px] font-bold truncate">Attendance</div>
+                    <div className="text-[11.5px] text-[#64748B] truncate">Boarding logs</div>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onNavigate('notifications')}
+                  className="min-h-[76px] rounded-2xl bg-white/95 hover:bg-white p-3.5 text-left flex items-center gap-3 text-[#0B1C30] shadow-sm transition-colors"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-[#FFF7ED] text-[#F97316] flex items-center justify-center shrink-0">
+                    <Bell className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[14px] font-bold truncate">Notifications</div>
+                    <div className="text-[11.5px] text-[#64748B] truncate tabular-nums">
+                      {unreadCount} unread alert{unreadCount === 1 ? '' : 's'}
+                    </div>
+                  </div>
+                </button>
+              </div>
+            </section>
+
+            {/* Recent Activities Feed */}
+            <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(18,59,112,0.04)] p-5">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[#2563EB]" />
+                  <h2 className="text-[16px] font-bold text-[#0B1C30]">Recent Activities</h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('notifications')}
+                  className="text-[12.5px] font-semibold text-[#2563EB] hover:underline inline-flex items-center gap-0.5"
+                >
+                  <span>View All</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              {recentFeed.length === 0 ? (
+                <div className="rounded-xl bg-[#F8FAFF] border border-[#E2E8F0] p-4 text-[13px] text-[#64748B]">
+                  No recent bus or boarding alerts yet. Live Socket.IO updates for{' '}
+                  {activeChild.name}&apos;s route will appear here automatically.
+                </div>
+              ) : (
+                <div className="divide-y divide-[#F1F5F9]">
+                  {recentFeed.map((item) => (
+                    <div key={item.id} className="py-3 first:pt-1 last:pb-1 flex items-start gap-3">
+                      <div
+                        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+                          item.type === 'gps_off'
+                            ? 'bg-[#FEF2F2] text-[#BA1A1A]'
+                            : item.type === 'approaching'
+                            ? 'bg-[#FFF7ED] text-[#D97706]'
+                            : 'bg-[#ECFDF5] text-[#10B981]'
+                        }`}
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="text-[13.5px] font-bold text-[#0B1C30] truncate">
+                            {item.title}
+                          </div>
+                          <span className="text-[11px] font-mono text-[#64748B] shrink-0 tabular-nums">
+                            {item.timestamp}
+                          </span>
+                        </div>
+                        <p className="text-[12.5px] text-[#43474F] mt-0.5 line-clamp-2">
+                          {item.message}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        )
+      )}
+    </div>
+  );
+};

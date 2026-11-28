@@ -1,0 +1,186 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport">
+<title>NEXVIA Splash Screen</title>
+<!-- Load Tailwind CSS v3 with forms and container plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Fonts: Inter -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style data-purpose="custom-theme">
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      background-color: #0b111e;
+    }
+    
+    /* Device Frame Simulation */
+    .mobile-viewport {
+      width: 100%;
+      max-width: 400px;
+      min-height: 844px;
+      height: 100vh;
+      max-height: 880px;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7);
+    }
+  </style>
+<style data-purpose="glow-effects">
+    .glow-ring {
+      box-shadow: 0 0 35px 2px rgba(56, 189, 248, 0.35), inset 0 0 20px 2px rgba(255, 255, 255, 0.2);
+    }
+    .amber-glow {
+      box-shadow: 0 0 12px 1px rgba(245, 158, 11, 0.65);
+    }
+    .card-glass {
+      background: linear-gradient(180deg, rgba(16, 68, 163, 0.6) 0%, rgba(10, 48, 125, 0.75) 100%);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .pill-glass {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-0 sm:p-4 select-none">
+<!-- BEGIN: MobileDeviceContainer -->
+<main class="mobile-viewport relative flex flex-col justify-between overflow-hidden bg-gradient-to-b from-[#0b3c9b] via-[#0b4fc7] to-[#043394] text-white rounded-[40px] border-4 border-slate-800/40"><div class="absolute inset-0 z-0 pointer-events-none"><img src="https://lh3.googleusercontent.com/aida/ALJJyrDf01Iw3Kx92v6JE1mqYYVYKSSU3f1qs0TcQvZcXWZhPS-gkzCMD5tiiKp54U6EZ7KmtCQFvLHvlKix3HwhvclRcIwmrxmYhP9SgRyGB0FnRVQVUKad4d_e9tE3u1WIG5fRH4-XlC8XQKyOyxnvpKwDmLBw_PBTdaUX6is4lLDILPGJuP6vL9aLU1hVckaRcfMVzUya5lDDGhTyUjHpdWwegSaTm0iYFKAdKaxeeT3oZw" alt="School Bus Background" class="w-full h-full object-cover object-center"><div class="absolute inset-0 bg-gradient-to-b from-[#002550]/80 via-[#00174b]/75 to-[#0b1c30]/90 backdrop-blur-[2px]"></div></div>
+<!-- Ambient background light effects -->
+<div aria-hidden="true" class="absolute -top-32 -left-32 w-80 h-80 rounded-full bg-blue-400/20 blur-3xl pointer-events-none"></div>
+<div aria-hidden="true" class="absolute top-1/3 -right-20 w-64 h-64 rounded-full bg-sky-400/15 blur-3xl pointer-events-none"></div>
+<div aria-hidden="true" class="absolute bottom-10 left-1/2 -translate-x-1/2 w-96 h-40 rounded-full bg-blue-600/30 blur-2xl pointer-events-none"></div>
+<!-- BEGIN: TopBar -->
+<header class="relative z-10 flex items-center justify-between pt-10 px-6" data-purpose="status-header">
+<!-- Safeguard Fleet Network Pill -->
+<div class="flex items-center gap-2 px-3 py-1.5 rounded-full pill-glass shadow-sm">
+<span class="w-2 h-2 rounded-full bg-amber-400 amber-glow animate-pulse"></span>
+<span class="text-[10px] tracking-wider font-extrabold uppercase text-slate-100">SAFEGUARD FLEET NETWORK</span>
+</div>
+<!-- AES-256 Encryption Security Badge -->
+<div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-slate-200">
+<!-- Shield Icon -->
+<svg class="w-3.5 h-3.5 text-blue-300" fill="currentColor" viewBox="0 0 24 24">
+<path clip-rule="evenodd" d="M12.516 2.17a.75.75 0 00-1.032 0 11.209 11.209 0 01-7.877 3.08.75.75 0 00-.722.515A12.74 12.74 0 002.5 9.75c0 5.942 4.064 10.933 9.563 12.348a.749.749 0 00.374 0c5.499-1.415 9.563-6.406 9.563-12.348 0-1.39-.223-2.73-.635-3.985a.75.75 0 00-.722-.516l-.143.001c-2.996 0-5.717-1.17-7.734-3.08zm-1.016 7.08a.75.75 0 011.5 0v3.5a.75.75 0 01-1.5 0v-3.5zm.75 6.75a1 1 0 100-2 1 1 0 000 2z" fill-rule="evenodd"></path>
+</svg>
+<span class="text-[10px] font-bold tracking-tight text-blue-100/90">AES-256</span>
+</div>
+</header>
+<!-- END: TopBar -->
+<!-- BEGIN: BrandIdentitySection -->
+<section class="relative z-10 flex flex-col items-center text-center mt-3" data-purpose="brand-logo-area">
+<!-- Icon Container with Glow Ring -->
+<div class="relative mb-5">
+<!-- Circular Glow & Border Wrapper -->
+<div class="relative w-28 h-28 rounded-full p-[3px] bg-gradient-to-b from-white/80 via-blue-200/40 to-transparent glow-ring flex items-center justify-center">
+<!-- Inner Deep Blue Squircle for Icon -->
+<div class="w-full h-full rounded-full bg-[#072d7c] flex items-center justify-center border border-white/20 shadow-inner">
+<!-- Front Facing School Bus Icon -->
+<svg class="w-16 h-16 text-amber-400 drop-shadow-md" fill="none" viewBox="0 0 64 64">
+<!-- Bus Body Exterior -->
+<rect fill="#FBBF24" height="42" rx="14" width="40" x="12" y="10"></rect>
+<!-- Dark roof accent -->
+<path d="M16 14C16 11.7909 17.7909 10 20 10H44C46.2091 10 48 11.7909 48 14V17H16V14Z" fill="#D97706"></path>
+<!-- Top Destination Route Box -->
+<rect fill="#1E293B" height="4" rx="2" width="16" x="24" y="12"></rect>
+<polygon fill="#38BDF8" points="32,13 34,15 30,15"></polygon>
+<!-- Windshield Glass -->
+<rect fill="#0C2556" height="15" rx="4" width="32" x="16" y="19"></rect>
+<line stroke="#FBBF24" stroke-width="2" x1="32" x2="32" y1="19" y2="34"></line>
+<!-- Round Headlights -->
+<circle cx="21" cy="40" fill="#FFFFFF" r="3.5"></circle>
+<circle cx="21" cy="40" fill="#FEF08A" r="2"></circle>
+<circle cx="43" cy="40" fill="#FFFFFF" r="3.5"></circle>
+<circle cx="43" cy="40" fill="#FEF08A" r="2"></circle>
+<!-- Radiator Grille -->
+<rect fill="#0C2556" height="4.5" rx="2" width="10" x="27" y="38"></rect>
+<line stroke="#FBBF24" stroke-width="1" x1="29" x2="35" y1="40" y2="40"></line>
+<!-- Bumper -->
+<rect fill="#1E293B" height="4" rx="2" width="36" x="14" y="47"></rect>
+<!-- Under Carriage Tires -->
+<rect fill="#0F172A" height="4" rx="1.5" width="7" x="14" y="51"></rect>
+<rect fill="#0F172A" height="4" rx="1.5" width="7" x="43" y="51"></rect>
+</svg>
+</div>
+</div>
+<!-- Verification Shield Badge attached to top-right of the logo -->
+<div class="absolute -top-1 -right-1 w-8 h-8 rounded-full bg-white shadow-lg flex items-center justify-center p-0.5 border-2 border-[#0941a8]">
+<div class="w-full h-full rounded-full bg-blue-600 flex items-center justify-center text-white">
+<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+<path clip-rule="evenodd" d="M12.516 2.17a.75.75 0 00-1.032 0 11.209 11.209 0 01-7.877 3.08.75.75 0 00-.722.515A12.74 12.74 0 002.5 9.75c0 5.942 4.064 10.933 9.563 12.348a.749.749 0 00.374 0c5.499-1.415 9.563-6.406 9.563-12.348 0-1.39-.223-2.73-.635-3.985a.75.75 0 00-.722-.516l-.143.001c-2.996 0-5.717-1.17-7.734-3.08zm3.094 8.016a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z" fill-rule="evenodd"></path>
+</svg>
+</div>
+</div>
+</div>
+<!-- App Title -->
+<h1 class="text-3xl tracking-wider font-extrabold text-white mb-2 uppercase drop-shadow-sm">
+        NEXVIA
+      </h1>
+<!-- Subtitle with Amber bullet indicator -->
+<div class="flex items-center justify-center gap-2 max-w-[260px] px-2 text-center">
+<span class="w-2 h-2 rounded-full bg-amber-400 shrink-0 amber-glow"></span>
+<p class="text-[13px] font-semibold text-blue-100/90 leading-tight">
+          Smart School Bus Tracking &amp; Child Safety
+        </p>
+</div>
+</section>
+<!-- END: BrandIdentitySection -->
+<!-- BEGIN: TelematicsIllustration -->
+
+<!-- END: TelematicsIllustration -->
+<!-- BEGIN: ProgressAndStatusCard -->
+<section class="relative z-10 px-5 w-full mt-auto mb-2" data-purpose="connection-progress">
+<div class="w-full card-glass rounded-2xl p-4 shadow-xl border border-white/15">
+<!-- Status Text Header -->
+<div class="flex items-center justify-between text-xs font-bold text-white mb-2.5">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-amber-400 amber-glow"></span>
+<span class="tracking-wide">Safe Transit Link Established</span>
+</div>
+<span class="text-amber-400 font-extrabold tracking-wider">100%</span>
+</div>
+<!-- 100% Filled Progress Bar -->
+<div class="w-full h-1.5 bg-blue-950/80 rounded-full overflow-hidden p-[1px] mb-3.5">
+<div class="h-full bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 rounded-full amber-glow w-full"></div>
+</div>
+<!-- Sub-features: GPS Sync & Guardian Verified -->
+<div class="flex items-center justify-between text-[11px] text-blue-100 font-medium pt-1 border-t border-white/10">
+<!-- Fleet GPS Sync Indicator -->
+<div class="flex items-center gap-1.5">
+<svg class="w-3.5 h-3.5 text-blue-300" fill="currentColor" viewBox="0 0 24 24">
+<path d="M4.5 3.75a3 3 0 00-3 3v.75h21v-.75a3 3 0 00-3-3h-15z"></path>
+<path clip-rule="evenodd" d="M22.5 9.75h-21v7.5a3 3 0 003 3h.75v1.5a1.5 1.5 0 001.5 1.5h1.5a1.5 1.5 0 001.5-1.5v-1.5h6v1.5a1.5 1.5 0 001.5 1.5h1.5a1.5 1.5 0 001.5-1.5v-1.5h.75a3 3 0 003-3v-7.5zm-15 4.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm9 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z" fill-rule="evenodd"></path>
+</svg>
+<span>Fleet GPS Sync</span>
+</div>
+<!-- Guardian Verified Indicator -->
+<div class="flex items-center gap-1.5">
+<svg class="w-3.5 h-3.5 text-blue-300" fill="currentColor" viewBox="0 0 24 24">
+<path clip-rule="evenodd" d="M12.516 2.17a.75.75 0 00-1.032 0 11.209 11.209 0 01-7.877 3.08.75.75 0 00-.722.515A12.74 12.74 0 002.5 9.75c0 5.942 4.064 10.933 9.563 12.348a.749.749 0 00.374 0c5.499-1.415 9.563-6.406 9.563-12.348 0-1.39-.223-2.73-.635-3.985a.75.75 0 00-.722-.516l-.143.001c-2.996 0-5.717-1.17-7.734-3.08zm3.094 8.016a.75.75 0 10-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 00-1.06 1.06l2.25 2.25a.75.75 0 001.14-.094l3.75-5.25z" fill-rule="evenodd"></path>
+</svg>
+<span>Guardian Verified</span>
+</div>
+</div>
+</div>
+</section>
+<!-- END: ProgressAndStatusCard -->
+<!-- BEGIN: FooterSafetyStandard -->
+<footer class="relative z-10 flex flex-col items-center justify-center text-center px-6 pb-4 pt-1" data-purpose="version-and-protocol">
+<p class="text-[11px] font-semibold text-blue-100 tracking-wide mb-0.5">
+        v2.4.0 (Enterprise Safety Edition)
+      </p>
+<p class="text-[9.5px] font-normal text-blue-200/70 tracking-tight leading-snug max-w-[280px]">
+        Encrypted Child Transit Protocol • National Safety Standard
+      </p>
+</footer>
+<!-- END: FooterSafetyStandard -->
+<!-- System Home Indicator Bar (iOS style white capsule) -->
+<div class="w-full bg-[#f8fafc] h-9 flex items-center justify-center rounded-b-[36px]" data-purpose="home-indicator-area">
+<div class="w-32 h-1 bg-slate-300 rounded-full mb-1"></div>
+</div>
+</main>
+<!-- END: MobileDeviceContainer -->
+
+
+</body></html>

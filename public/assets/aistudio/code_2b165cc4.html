@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_stack" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet"/><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "surface-container-low": "#eff4ff", "surface-tint": "#3c5f96", "surface-variant": "#d3e4fe", "outline-variant": "#c3c6d1", "primary": "#002550", "inverse-primary": "#a9c7ff", "surface-bright": "#f8f9ff", "on-primary": "#ffffff", "secondary-container": "#316bf3", "on-error-container": "#93000a", "error-container": "#ffdad6", "inverse-surface": "#213145", "on-secondary-fixed-variant": "#003ea8", "surface-container": "#e5eeff", "error": "#ba1a1a", "on-primary-fixed": "#001b3e", "secondary-fixed-dim": "#b4c5ff", "primary-fixed-dim": "#a9c7ff", "surface": "#f8f9ff", "on-primary-fixed-variant": "#21477c", "surface-container-highest": "#d3e4fe", "on-background": "#0b1c30", "primary-fixed": "#d6e3ff", "surface-container-lowest": "#ffffff", "tertiary": "#382100", "on-secondary": "#ffffff", "on-tertiary-fixed": "#2a1700", "on-secondary-fixed": "#00174b", "on-tertiary-container": "#e79400", "secondary-fixed": "#dbe1ff", "surface-container-high": "#dce9ff", "tertiary-fixed-dim": "#ffb95f", "on-tertiary-fixed-variant": "#653e00", "secondary": "#0051d5", "inverse-on-surface": "#eaf1ff", "primary-container": "#123b70", "on-primary-container": "#85a7e2", "on-surface-variant": "#43474f", "tertiary-fixed": "#ffddb8", "background": "#f8f9ff", "on-secondary-container": "#fefcff", "outline": "#737780", "on-error": "#ffffff", "on-tertiary": "#ffffff", "tertiary-container": "#563400", "surface-dim": "#cbdbf5", "on-surface": "#0b1c30" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-xl": "2rem", "space-xs": "0.25rem", "space-sm": "0.5rem", "margin-mobile": "1rem", "space-md": "1rem", "space-lg": "1.5rem", "margin": "1rem", "gutter": "1rem", "gutter-mobile": "0.75rem" }, "fontFamily": { "body-lg": ["Inter"], "label-md": ["Inter"], "body-md": ["Inter"], "label-lg": ["Inter"], "body-sm": ["Inter"], "label-sm": ["Inter"], "headline-md": ["Inter"], "headline-lg": ["Inter"], "headline-lg-mobile": ["Inter"], "headline-sm": ["Inter"] }, "fontSize": { "body-lg": ["16px", { "lineHeight": "24px", "letterSpacing": "0em", "fontWeight": "400" }], "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }], "body-md": ["14px", { "lineHeight": "20px", "letterSpacing": "0em", "fontWeight": "400" }], "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600" }], "body-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "400" }], "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "700" }], "headline-md": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }], "headline-lg": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "700" }], "headline-sm": ["17px", { "lineHeight": "24px", "letterSpacing": "0em", "fontWeight": "600" }] } } } };</script><style>@layer base{html,body{width:100%;margin:0;padding:0;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head><body class="bg-surface font-body-md text-on-surface antialiased min-h-screen flex flex-col"><header class="fixed top-0 w-full z-50 bg-surface-container-lowest/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(18,59,112,0.04)] pt-safe"><div class="h-6 px-margin-mobile flex items-center justify-between text-on-surface font-label-sm text-label-sm select-none"><span>9:41</span><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[14px]">signal_cellular_4_bar</span><span class="material-symbols-outlined text-[14px]">wifi</span><span class="material-symbols-outlined text-[14px]">battery_full</span></div></div><div class="h-14 px-space-sm flex items-center justify-between"><div class="flex items-center gap-space-xs"><button aria-label="Back" class="w-11 h-11 flex items-center justify-center rounded-full text-on-surface hover:bg-surface-container transition-colors" onclick="history.back()"><span class="material-symbols-outlined">arrow_back</span></button><img alt="NEXVIA Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrAQjivZkiFo83_wjow-5dOMn9dD2j0TEQckUAoE8jcJdLyElXZN1auisZRCUsooI9XkftnP9O4cJP6rUIN4eGWZgRFcp72l5zrxBqSzQvgWiiU6MgkLaekuf3zg9Dzf4go55ILMww0byOQQfNjhElEi1b7XNgw3U0mMegg3sSVvAG-jrozpeNsMfG4LHNpZjJ3DY4l5q9DxoGl_ehiYO2-PCuplnmeG4dTFRR9OAnm1Ow"/><h1 class="font-headline-sm text-headline-sm text-on-surface ml-space-xs truncate">Live Tracking</h1></div><div class="flex items-center pr-space-xs"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuACQ_gdvjVbW5135_3_NcE7GjtVwu4I4Ai7m7ESjoCVXYPA1nPzk7vGpUgUFnksqzLIBYYq3I2faArIKCYJEtIm27G2GnkC-xZJephcZOTywyQGOM2Amuzxp_y0rkJlwbqHxKDVLw64C1UVzLfXMD5AEqtTpPhgCRQat0fHEiVc7e3zHh8TUdvAeRu1vJOHr38nidUpgYVupMQxJI5X-N68m5h6zy8Yrs836GXy_KKe"/></div></div></header><main class="flex-1 flex flex-col relative w-full pt-20 pb-safe bg-surface"><div class="flex flex-col w-full relative select-none">
+<!-- Map Simulation Viewport -->
+<div class="relative w-full h-[520px] overflow-hidden bg-surface-container-low shadow-inner">
+<!-- Map Background / SVG Vector Canvas -->
+<div class="absolute inset-0 w-full h-full pointer-events-none">
+<svg class="w-full h-full" preserveaspectratio="xMidYMid slice" viewbox="0 0 400 520" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<lineargradient id="riverGrad" x1="0%" x2="100%" y1="0%" y2="100%">
+<stop offset="0%" stop-color="#cbdbf5" stop-opacity="0.75"></stop>
+<stop offset="100%" stop-color="#b4c5ff" stop-opacity="0.9"></stop>
+</lineargradient>
+<filter height="140%" id="routeGlow" width="140%" x="-20%" y="-20%">
+<fegaussianblur result="blur" stddeviation="3"></fegaussianblur>
+<fecomposite in="SourceGraphic" in2="blur" operator="over"></fecomposite>
+</filter>
+</defs>
+<!-- Base Landmass & Grid Zones -->
+<rect fill="#eff4ff" height="520" width="400"></rect>
+<!-- Neighborhood Parks & Campus -->
+<path d="M 15 30 Q 80 20 110 70 T 70 140 T 10 90 Z" fill="#dce9ff" opacity="0.6"></path>
+<rect fill="#d3e4fe" height="120" opacity="0.5" rx="16" width="150" x="230" y="30"></rect>
+<path d="M 240 40 L 360 40 L 360 135 L 240 135 Z" fill="#e5eeff" opacity="0.8"></path>
+<!-- School Zone Tag -->
+<text fill="#21477c" font-size="10" font-weight="700" letter-spacing="0.5" x="250" y="60">OAKRIDGE CAMPUS</text>
+<circle cx="340" cy="56" fill="#316bf3" r="3"></circle>
+<!-- Serpentine River -->
+<path d="M -20 280 C 80 260 140 330 220 310 C 300 290 340 360 420 350 L 420 390 C 340 400 290 330 210 350 C 130 370 70 300 -20 320 Z" fill="url(#riverGrad)"></path>
+<!-- Road Network - Minor Arterials -->
+<path d="M 0 110 L 400 95" stroke="#ffffff" stroke-linecap="round" stroke-width="12"></path>
+<path d="M 0 110 L 400 95" stroke="#d6e3ff" stroke-linecap="round" stroke-width="4"></path>
+<path d="M 40 0 L 60 520" stroke="#ffffff" stroke-width="10"></path>
+<path d="M 40 0 L 60 520" stroke="#d6e3ff" stroke-width="3"></path>
+<path d="M 330 0 L 310 520" stroke="#ffffff" stroke-width="14"></path>
+<path d="M 330 0 L 310 520" stroke="#d6e3ff" stroke-width="5"></path>
+<path d="M 0 440 C 120 420 260 470 400 430" stroke="#ffffff" stroke-width="12"></path>
+<path d="M 0 440 C 120 420 260 470 400 430" stroke="#d6e3ff" stroke-width="4"></path>
+<path d="M 180 0 L 195 520" stroke="#ffffff" stroke-dasharray="6,4" stroke-width="8"></path>
+<!-- Active Journey Route: Primary Glowing Polyline -->
+<!-- Completed path (Visited) -->
+<path d="M 50 480 L 70 400 L 110 370 L 110 320 L 95 240" fill="none" opacity="0.35" stroke="#2563EB" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"></path>
+<!-- Live Path Ahead to Destination -->
+<path d="M 95 240 L 95 210 L 180 200 L 220 180 L 220 120 L 280 110 L 300 85" fill="none" filter="url(#routeGlow)" id="activeRoutePath" stroke="#316bf3" stroke-linecap="round" stroke-linejoin="round" stroke-width="6"></path>
+<path d="M 95 240 L 95 210 L 180 200 L 220 180 L 220 120 L 280 110 L 300 85" fill="none" opacity="0.9" stroke="#ffffff" stroke-dasharray="4,6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+<!-- Stop Markers -->
+<!-- Stop 0: South Crest Terminus (Completed) -->
+<g transform="translate(50, 480)">
+<circle fill="#eff4ff" r="12"></circle>
+<circle fill="#2563EB" opacity="0.15" r="9"></circle>
+<circle fill="#ffffff" r="7"></circle>
+<path d="M -3 0 L -1 2 L 3 -2" fill="none" stroke="#2563EB" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+</g>
+<!-- Stop 1: Pine Valley Commons (Completed) -->
+<g transform="translate(110, 320)">
+<circle fill="#eff4ff" r="12"></circle>
+<circle fill="#2563EB" opacity="0.15" r="9"></circle>
+<circle fill="#ffffff" r="7"></circle>
+<path d="M -3 0 L -1 2 L 3 -2" fill="none" stroke="#2563EB" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path>
+</g>
+<!-- Stop 2 (Next/Home Stop for Leo Jenkins): Pending -->
+<g transform="translate(180, 200)">
+<circle class="animate-ping" fill="#316bf3" opacity="0.2" r="16"></circle>
+<circle fill="#ffffff" filter="url(#routeGlow)" r="10"></circle>
+<circle fill="#316bf3" r="6"></circle>
+<circle fill="#ffffff" r="2.5"></circle>
+</g>
+<!-- Stop 3: Final Destination School -->
+<g transform="translate(300, 85)">
+<circle fill="#002550" r="14"></circle>
+<circle fill="#ffffff" r="10"></circle>
+<circle fill="#002550" r="6"></circle>
+</g>
+</svg>
+</div>
+<!-- Interactive Pins & Floating Markers on Top of SVG -->
+<!-- Current School Bus Animated Marker -->
+<div class="absolute z-20 transition-all duration-1000 ease-out -translate-x-1/2 -translate-y-1/2" id="busMarker" style="left: 100px; top: 236px;">
+<div class="relative flex items-center justify-center">
+<!-- Pulse Echo Ring -->
+<div class="absolute w-14 h-14 rounded-full bg-secondary-container/20 animate-ping" id="busRadar"></div>
+<div class="absolute w-10 h-10 rounded-full bg-surface-container-lowest/80 shadow-md"></div>
+<!-- Yellow Bus Token -->
+<div class="relative w-8 h-8 rounded-full bg-tertiary-fixed flex items-center justify-center shadow-lg transform -rotate-12 transition-transform">
+<span class="material-symbols-outlined text-[18px] text-tertiary" style="font-variation-settings: 'FILL' 1;">directions_bus</span>
+<!-- Bus Direction Arrow -->
+<div class="absolute -top-1 right-0 w-3 h-3 bg-secondary-container rounded-full flex items-center justify-center text-on-secondary shadow-sm">
+<span class="material-symbols-outlined text-[9px] transform -rotate-45">navigation</span>
+</div>
+</div>
+</div>
+<!-- Mini Floating Speed Flag -->
+<div class="absolute left-1/2 -translate-x-1/2 top-9 px-space-xs py-0.5 rounded-full bg-primary text-on-primary font-label-sm text-label-sm shadow-md whitespace-nowrap">
+<span id="markerSpeed">34 km/h</span>
+</div>
+</div>
+<!-- Stop 2: Home Pickup Stop Card (Callout Pin) -->
+<div class="absolute z-20 -translate-x-1/2 -translate-y-full left-[180px] top-[190px] mb-2 pointer-events-auto">
+<div class="bg-surface-container-lowest rounded-xl shadow-lg px-space-sm py-space-xs flex items-center gap-space-xs min-w-[170px] max-w-[210px]">
+<div class="w-6 h-6 rounded-full bg-primary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[14px] text-primary" style="font-variation-settings: 'FILL' 1;">person_pin_circle</span>
+</div>
+<div class="min-w-0 flex-1">
+<div class="flex items-center justify-between">
+<p class="font-label-sm text-label-sm text-primary font-bold truncate">Home Pickup</p>
+<span class="font-label-sm text-label-sm text-secondary font-bold">0.8 km</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Leo Jenkins</p>
+</div>
+</div>
+<div class="w-2.5 h-2.5 bg-surface-container-lowest rotate-45 mx-auto -mt-1 shadow-sm"></div>
+</div>
+<!-- Stop 3: Oakridge International School Callout -->
+<div class="absolute z-10 -translate-x-1/2 -translate-y-full left-[300px] top-[75px] mb-2">
+<div class="bg-primary text-on-primary rounded-xl shadow-lg px-space-sm py-space-xs flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[14px] text-primary-fixed" style="font-variation-settings: 'FILL' 1;">school</span>
+<div>
+<p class="font-label-sm text-label-sm font-bold leading-tight">Oakridge Intl.</p>
+<p class="font-label-sm text-label-sm text-primary-fixed-dim leading-none text-[10px]">Final Destination</p>
+</div>
+</div>
+<div class="w-2 h-2 bg-primary rotate-45 mx-auto -mt-1"></div>
+</div>
+<!-- Top Overlay: Telemetry Header HUD -->
+<div class="absolute top-0 inset-x-0 z-30 p-margin-mobile flex flex-col gap-space-sm pointer-events-none">
+<!-- Route Identity Card -->
+<div class="bg-surface-container-lowest/95 backdrop-blur-md rounded-xl shadow-md p-space-sm flex items-center justify-between pointer-events-auto">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-9 h-9 rounded-lg bg-primary-fixed flex items-center justify-center shrink-0 text-primary">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">directions_bus</span>
+</div>
+<div class="min-w-0">
+<div class="flex items-center gap-space-xs">
+<h2 class="font-headline-sm text-headline-sm text-primary truncate leading-tight">Live Bus Tracking</h2>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Bus #14 • Route Blue-East</p>
+</div>
+</div>
+<button class="w-9 h-9 rounded-full bg-surface-container hover:bg-surface-container-high flex items-center justify-center text-primary transition-colors shrink-0" id="recenterBtn" title="Recenter Bus">
+<span class="material-symbols-outlined text-[18px]">my_location</span>
+</button>
+</div>
+<!-- Live GPS Banner Status Chip -->
+<div class="bg-surface-container-lowest/95 backdrop-blur-md rounded-full shadow-md py-1.5 px-space-md flex items-center justify-between pointer-events-auto transition-all" id="statusBadge">
+<div class="flex items-center gap-space-xs min-w-0">
+<div class="relative flex items-center justify-center shrink-0 w-3 h-3">
+<div class="absolute w-3 h-3 rounded-full bg-secondary-container animate-ping" id="pulseCircle"></div>
+<div class="w-2 h-2 rounded-full bg-secondary-container" id="statusDot"></div>
+</div>
+<span class="font-label-md text-label-md text-secondary font-bold truncate" id="statusLabel">LIVE GPS</span>
+<span class="text-outline-variant font-label-sm">•</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant truncate" id="statusDetails">Socket.IO Connected • 35 km/h</span>
+</div>
+<div class="flex items-center gap-1 shrink-0 pl-1">
+<span class="material-symbols-outlined text-[14px] text-outline">history</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium" id="pingTimestamp">2s ago</span>
+</div>
+</div>
+<!-- Simulation State Switcher Pills (Parent testing modes) -->
+<div class="bg-surface-container-lowest/90 backdrop-blur-md rounded-xl p-1 shadow-sm flex items-center gap-1 pointer-events-auto">
+<button class="flex-1 py-1 px-2 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm text-center transition-all" id="stateLiveBtn">
+          Live GPS
+        </button>
+<button class="flex-1 py-1 px-2 rounded-lg text-on-surface-variant hover:bg-surface-container font-label-sm text-label-sm text-center transition-all" id="stateDelayedBtn">
+          Delayed
+        </button>
+<button class="flex-1 py-1 px-2 rounded-lg text-on-surface-variant hover:bg-surface-container font-label-sm text-label-sm text-center transition-all" id="stateOfflineBtn">
+          Offline
+        </button>
+</div>
+</div>
+<!-- Map Floating Quick Controls (Compass, Layer, Zoom) -->
+<div class="absolute right-margin-mobile bottom-4 z-20 flex flex-col gap-space-xs">
+<button class="w-10 h-10 rounded-full bg-surface-container-lowest shadow-md flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-[20px] text-secondary">explore</span>
+</button>
+<button class="w-10 h-10 rounded-full bg-surface-container-lowest shadow-md flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-[20px]">layers</span>
+</button>
+<button class="w-10 h-10 rounded-full bg-surface-container-lowest shadow-md flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-[20px]">traffic</span>
+</button>
+</div>
+</div>
+<!-- Bottom Sliding Telemetry & Information Sheet -->
+<div class="w-full bg-surface-container-lowest rounded-t-[28px] shadow-xl relative z-40 -mt-6 p-margin-mobile flex flex-col gap-space-md">
+<!-- Drag Handle -->
+<div class="w-12 h-1.5 bg-outline-variant/60 rounded-full mx-auto"></div>
+<!-- Vehicle & Authorized Driver Identity Card -->
+<div class="bg-surface-container-low rounded-xl p-space-md flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="relative shrink-0">
+<img class="w-12 h-12 rounded-full object-cover" data-alt="Close up professional portrait of a smiling African American school bus driver Mr. David Miller in a clean uniform cap with friendly demeanor against soft morning sunlight." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAR6rxJRgDr5JIIfPkcFN9ImoZR9jAtol3fk-RYuOiNr9vslrZ_qPtBzDoPu1jQsln1NEWK9LM4ngFgBsnMdBjHi0EgMFEhLWavYI7S044J5i0FRPWLk9uIP3O3BYOmlvlO_H2N-ocVU76CBal8meqtMMjvVu3E6dxiafAE4GQpDGqRX9bCzI8tOfavgy9og96OT3QEo8Ehk9jvCS7VWsYPey2W4vaYbuSr5F6FqCvu"/>
+<div class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-secondary-container text-on-secondary flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[12px]" style="font-variation-settings: 'FILL' 1;">verified</span>
+</div>
+</div>
+<div class="min-w-0">
+<div class="flex items-center gap-space-xs">
+<h3 class="font-label-lg text-label-lg text-on-surface truncate">Mr. David Miller</h3>
+<div class="flex items-center gap-0.5 bg-surface-container-highest px-1.5 py-0.5 rounded-full">
+<span class="material-symbols-outlined text-[11px] text-tertiary-container" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="font-label-sm text-label-sm text-on-surface font-bold">4.9</span>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">
+            Reg: <span class="font-label-sm text-label-sm text-primary font-bold">KA-01-EB-4412</span>
+</p>
+</div>
+</div>
+<!-- Quick Action Badges -->
+<div class="flex items-center gap-space-xs shrink-0">
+<a class="w-10 h-10 rounded-full bg-secondary-container text-on-secondary flex items-center justify-center shadow-sm hover:opacity-95 transition-opacity" href="tel:5550192834" title="Call Driver">
+<span class="material-symbols-outlined text-[18px]">phone</span>
+</a>
+<a class="w-10 h-10 rounded-full bg-surface-container-high text-primary flex items-center justify-center hover:bg-surface-container-highest transition-colors" href="tel:5550198888" title="School Transport Desk">
+<span class="material-symbols-outlined text-[18px]">support_agent</span>
+</a>
+</div>
+</div>
+<!-- Live Telemetry Grid (4 Key Metrics) -->
+<div class="grid grid-cols-2 gap-space-sm">
+<!-- ETA Card -->
+<div class="bg-surface-container rounded-xl p-space-sm flex flex-col justify-between">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="font-label-sm text-label-sm">ETA at Pickup</span>
+<span class="material-symbols-outlined text-[16px] text-secondary">schedule</span>
+</div>
+<div class="mt-1">
+<p class="font-headline-lg-mobile text-headline-lg-mobile text-primary font-bold" id="metricEta">7 mins</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant" id="metricEtaSub">Estimated 07:44 AM</p>
+</div>
+</div>
+<!-- Distance Remaining Card -->
+<div class="bg-surface-container rounded-xl p-space-sm flex flex-col justify-between">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="font-label-sm text-label-sm">Remaining Distance</span>
+<span class="material-symbols-outlined text-[16px] text-secondary">route</span>
+</div>
+<div class="mt-1">
+<p class="font-headline-lg-mobile text-headline-lg-mobile text-primary font-bold" id="metricDist">1.4 km</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">To Leo's Stop</p>
+</div>
+</div>
+<!-- Vehicle Speed Card -->
+<div class="bg-surface-container rounded-xl p-space-sm flex flex-col justify-between">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="font-label-sm text-label-sm">Current Speed</span>
+<span class="material-symbols-outlined text-[16px] text-secondary">speed</span>
+</div>
+<div class="mt-1">
+<div class="flex items-baseline gap-1">
+<p class="font-headline-lg-mobile text-headline-lg-mobile text-primary font-bold" id="metricSpeed">34</p>
+<span class="font-label-sm text-label-sm text-on-surface-variant">km/h</span>
+</div>
+<span class="inline-flex items-center gap-1 font-label-sm text-label-sm text-secondary font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary-container"></span> Limit 40 km/h (Safe)
+          </span>
+</div>
+</div>
+<!-- Next Stop Card -->
+<div class="bg-surface-container rounded-xl p-space-sm flex flex-col justify-between">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="font-label-sm text-label-sm">Next Intersection</span>
+<span class="material-symbols-outlined text-[16px] text-secondary">turn_right</span>
+</div>
+<div class="mt-1">
+<p class="font-label-lg text-label-lg text-primary font-bold truncate">Meadowlands & 5th</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Turn right in 280 m</p>
+</div>
+</div>
+</div>
+<!-- Direct Contact Route Action Buttons -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-sm">
+<a class="flex-1 h-12 bg-primary text-on-primary rounded-xl font-label-lg text-label-lg flex items-center justify-center gap-space-xs hover:bg-primary-container transition-colors shadow-sm" href="tel:5550192834">
+<span class="material-symbols-outlined text-[20px]">call</span>
+<span>Call Driver (School Auth)</span>
+</a>
+<a class="h-12 px-space-md bg-surface-container text-primary rounded-xl font-label-lg text-label-lg flex items-center justify-center gap-space-xs hover:bg-surface-container-high transition-colors" href="tel:5550198888">
+<span class="material-symbols-outlined text-[20px]">headset_mic</span>
+<span class="hidden sm:inline">Helpdesk</span>
+</a>
+</div>
+<!-- Toggleable Turn-by-Turn Route Stops Details Trigger -->
+<button class="w-full h-11 bg-surface-container-lowest text-secondary rounded-xl font-label-md text-label-md flex items-center justify-between px-space-sm hover:bg-surface-container-low transition-colors" id="toggleStopsBtn">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[18px]">alt_route</span>
+<span>View 4 Stops & Live Timeline</span>
+</div>
+<span class="material-symbols-outlined text-[18px] transition-transform" id="stopsArrowIcon">expand_more</span>
+</button>
+<!-- Expandable Route Timeline Drawer -->
+<div class="hidden flex-col gap-space-sm bg-surface-container-low rounded-xl p-space-md mt-1 transition-all" id="stopsTimeline">
+<!-- Milestone 1 -->
+<div class="flex items-start gap-space-sm relative">
+<div class="w-6 flex flex-col items-center">
+<div class="w-6 h-6 rounded-full bg-surface-container-highest text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-[14px]">check</span>
+</div>
+<div class="w-0.5 h-10 bg-outline-variant/50"></div>
+</div>
+<div class="flex-1 pb-2">
+<div class="flex items-center justify-between">
+<p class="font-label-md text-label-md text-on-surface line-through opacity-70">South Crest Terminal</p>
+<span class="font-label-sm text-label-sm text-on-surface-variant">07:22 AM</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Departed on schedule • 18 students</p>
+</div>
+</div>
+<!-- Milestone 2 -->
+<div class="flex items-start gap-space-sm relative">
+<div class="w-6 flex flex-col items-center">
+<div class="w-6 h-6 rounded-full bg-surface-container-highest text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-[14px]">check</span>
+</div>
+<div class="w-0.5 h-10 bg-outline-variant/50"></div>
+</div>
+<div class="flex-1 pb-2">
+<div class="flex items-center justify-between">
+<p class="font-label-md text-label-md text-on-surface line-through opacity-70">Pine Valley Commons</p>
+<span class="font-label-sm text-label-sm text-on-surface-variant">07:31 AM</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Boarded 6 students</p>
+</div>
+</div>
+<!-- Milestone 3: Leo's Stop (Current Approaching) -->
+<div class="flex items-start gap-space-sm relative">
+<div class="w-6 flex flex-col items-center">
+<div class="w-6 h-6 rounded-full bg-secondary-container text-on-secondary flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[14px]">directions_walk</span>
+</div>
+<div class="w-0.5 h-10 bg-outline-variant/50"></div>
+</div>
+<div class="flex-1 pb-2">
+<div class="flex items-center justify-between">
+<p class="font-label-md text-label-md text-primary font-bold">Home Pickup (Leo Jenkins)</p>
+<span class="font-label-sm text-label-sm text-secondary font-bold">07:44 AM (Est)</span>
+</div>
+<p class="font-body-sm text-body-sm text-secondary">Approaching stop • Please be ready at curb</p>
+</div>
+</div>
+<!-- Milestone 4: Final School -->
+<div class="flex items-start gap-space-sm">
+<div class="w-6 flex flex-col items-center">
+<div class="w-6 h-6 rounded-full bg-surface-container-highest text-on-surface-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-[14px]">school</span>
+</div>
+</div>
+<div class="flex-1">
+<div class="flex items-center justify-between">
+<p class="font-label-md text-label-md text-on-surface">Oakridge International Campus</p>
+<span class="font-label-sm text-label-sm text-on-surface-variant">08:05 AM (Est)</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Final Stop • Main North Gate</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Anti-stale GPS Guardian Safety Policy Note -->
+<div class="bg-surface-container-low rounded-xl p-space-sm flex items-start gap-space-sm">
+<span class="material-symbols-outlined text-[18px] text-surface-tint shrink-0 mt-0.5">verified_user</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+        GPS updates live every 3s via Socket.IO. If vehicle halts for >3 mins outside registered stops, an automated alert is triggered directly to the transport administrator.
+      </p>
+</div>
+</div>
+</div>
+<script>
+  (function initLiveTrackingEngine() {
+    // References
+    const busMarker = document.getElementById('busMarker');
+    const busRadar = document.getElementById('busRadar');
+    const markerSpeed = document.getElementById('markerSpeed');
+    const statusBadge = document.getElementById('statusBadge');
+    const pulseCircle = document.getElementById('pulseCircle');
+    const statusDot = document.getElementById('statusDot');
+    const statusLabel = document.getElementById('statusLabel');
+    const statusDetails = document.getElementById('statusDetails');
+    const pingTimestamp = document.getElementById('pingTimestamp');
+
+    const stateLiveBtn = document.getElementById('stateLiveBtn');
+    const stateDelayedBtn = document.getElementById('stateDelayedBtn');
+    const stateOfflineBtn = document.getElementById('stateOfflineBtn');
+
+    const metricEta = document.getElementById('metricEta');
+    const metricEtaSub = document.getElementById('metricEtaSub');
+    const metricDist = document.getElementById('metricDist');
+    const metricSpeed = document.getElementById('metricSpeed');
+
+    const toggleStopsBtn = document.getElementById('toggleStopsBtn');
+    const stopsTimeline = document.getElementById('stopsTimeline');
+    const stopsArrowIcon = document.getElementById('stopsArrowIcon');
+    const recenterBtn = document.getElementById('recenterBtn');
+
+    // Interactive Timeline Accordion
+    if (toggleStopsBtn && stopsTimeline && stopsArrowIcon) {
+      toggleStopsBtn.addEventListener('click', () => {
+        const isHidden = stopsTimeline.classList.contains('hidden');
+        if (isHidden) {
+          stopsTimeline.classList.remove('hidden');
+          stopsTimeline.classList.add('flex');
+          stopsArrowIcon.style.transform = 'rotate(180deg)';
+        } else {
+          stopsTimeline.classList.add('hidden');
+          stopsTimeline.classList.remove('flex');
+          stopsArrowIcon.style.transform = 'rotate(0deg)';
+        }
+      });
+    }
+
+    // Waypoint animation coordinates along the active SVG route
+    const waypoints = [
+      { x: 100, y: 236, speed: 34, dist: '1.4 km', eta: '7 mins', time: '07:44 AM' },
+      { x: 120, y: 216, speed: 32, dist: '1.2 km', eta: '6 mins', time: '07:44 AM' },
+      { x: 145, y: 206, speed: 36, dist: '1.0 km', eta: '5 mins', time: '07:43 AM' },
+      { x: 170, y: 202, speed: 28, dist: '0.8 km', eta: '4 mins', time: '07:43 AM' },
+      { x: 180, y: 200, speed: 10, dist: '0.3 km', eta: '2 mins', time: '07:42 AM' }
+    ];
+    let wpIndex = 0;
+    let isLiveActive = true;
+    let pingSeconds = 2;
+
+    // Ping ticker
+    setInterval(() => {
+      if (isLiveActive) {
+        pingSeconds = (pingSeconds >= 4) ? 1 : pingSeconds + 1;
+        if (pingTimestamp) pingTimestamp.textContent = pingSeconds + 's ago';
+      }
+    }, 1500);
+
+    // Bus movement animation ticker
+    setInterval(() => {
+      if (!isLiveActive || !busMarker) return;
+      wpIndex = (wpIndex + 1) % waypoints.length;
+      const pt = waypoints[wpIndex];
+      busMarker.style.left = pt.x + 'px';
+      busMarker.style.top = pt.y + 'px';
+      if (markerSpeed) markerSpeed.textContent = pt.speed + ' km/h';
+      if (metricSpeed) metricSpeed.textContent = pt.speed;
+      if (metricDist) metricDist.textContent = pt.dist;
+      if (metricEta) metricEta.textContent = pt.eta;
+      if (metricEtaSub) metricEtaSub.textContent = 'Estimated ' + pt.time;
+      if (statusDetails && isLiveActive) {
+        statusDetails.textContent = 'Socket.IO Connected • ' + pt.speed + ' km/h';
+      }
+    }, 3800);
+
+    // Recenter Bus Action
+    if (recenterBtn && busMarker) {
+      recenterBtn.addEventListener('click', () => {
+        busMarker.classList.add('scale-125');
+        setTimeout(() => busMarker.classList.remove('scale-125'), 300);
+      });
+    }
+
+    // Telemetry State Switcher Handlers
+    function setButtonActive(activeBtn) {
+      [stateLiveBtn, stateDelayedBtn, stateOfflineBtn].forEach(btn => {
+        if (!btn) return;
+        btn.className = 'flex-1 py-1 px-2 rounded-lg text-on-surface-variant hover:bg-surface-container font-label-sm text-label-sm text-center transition-all';
+      });
+      activeBtn.className = 'flex-1 py-1 px-2 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm text-center transition-all';
+    }
+
+    if (stateLiveBtn) {
+      stateLiveBtn.addEventListener('click', () => {
+        isLiveActive = true;
+        setButtonActive(stateLiveBtn);
+        if (busRadar) busRadar.className = 'absolute w-14 h-14 rounded-full bg-secondary-container/20 animate-ping';
+        if (pulseCircle) pulseCircle.className = 'absolute w-3 h-3 rounded-full bg-secondary-container animate-ping';
+        if (statusDot) statusDot.className = 'w-2 h-2 rounded-full bg-secondary-container';
+        if (statusLabel) {
+          statusLabel.textContent = 'LIVE GPS';
+          statusLabel.className = 'font-label-md text-label-md text-secondary font-bold truncate';
+        }
+        if (statusDetails) statusDetails.textContent = 'Socket.IO Connected • 35 km/h';
+        if (pingTimestamp) pingTimestamp.textContent = '2s ago';
+      });
+    }
+
+    if (stateDelayedBtn) {
+      stateDelayedBtn.addEventListener('click', () => {
+        isLiveActive = false;
+        setButtonActive(stateDelayedBtn);
+        if (busRadar) busRadar.className = 'absolute w-14 h-14 rounded-full bg-tertiary-container/20';
+        if (pulseCircle) pulseCircle.className = 'hidden';
+        if (statusDot) statusDot.className = 'w-2 h-2 rounded-full bg-tertiary-container';
+        if (statusLabel) {
+          statusLabel.textContent = 'GPS DELAYED';
+          statusLabel.className = 'font-label-md text-label-md text-tertiary-container font-bold truncate';
+        }
+        if (statusDetails) statusDetails.textContent = 'Signal Weak • Tunnel Re-routing';
+        if (pingTimestamp) pingTimestamp.textContent = '4m ago';
+        if (metricSpeed) metricSpeed.textContent = '12';
+        if (markerSpeed) markerSpeed.textContent = '12 km/h';
+      });
+    }
+
+    if (stateOfflineBtn) {
+      stateOfflineBtn.addEventListener('click', () => {
+        isLiveActive = false;
+        setButtonActive(stateOfflineBtn);
+        if (busRadar) busRadar.className = 'hidden';
+        if (pulseCircle) pulseCircle.className = 'hidden';
+        if (statusDot) statusDot.className = 'w-2 h-2 rounded-full bg-error';
+        if (statusLabel) {
+          statusLabel.textContent = 'GPS OFFLINE';
+          statusLabel.className = 'font-label-md text-label-md text-error font-bold truncate';
+        }
+        if (statusDetails) statusDetails.textContent = 'Last Seen at 5th Tower Node';
+        if (pingTimestamp) pingTimestamp.textContent = '14m ago';
+        if (metricSpeed) metricSpeed.textContent = '0';
+        if (markerSpeed) markerSpeed.textContent = '0 km/h';
+      });
+    }
+  })();
+</script></main></body></html>

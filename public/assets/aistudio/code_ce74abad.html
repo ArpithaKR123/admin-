@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/>
+<meta content="mobile_blank" name="shell-type"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#002550",
+            "primary-container": "#123b70",
+            "secondary": "#0051d5",
+            "secondary-container": "#316bf3",
+            "surface": "#f8f9ff",
+            "surface-variant": "#d3e4fe",
+            "surface-container-highest": "#d3e4fe",
+            "surface-container-lowest": "#ffffff",
+            "inverse-primary": "#a9c7ff",
+            "on-primary-container": "#85a7e2",
+            "on-surface-variant": "#43474f",
+            "on-tertiary-container": "#e79400"
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+<style>
+    @layer base {
+      html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        background-color: #0a192f;
+      }
+      .pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+      .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+    }
+    ::-webkit-scrollbar { display: none; }
+    
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.45; transform: scale(1); }
+      50% { opacity: 0.8; transform: scale(1.08); }
+    }
+    .animate-pulse-glow {
+      animation: pulseGlow 3.5s ease-in-out infinite;
+    }
+
+    @keyframes loadingProgress {
+      0% { width: 12%; }
+      50% { width: 68%; }
+      100% { width: 100%; }
+    }
+    .animate-loader {
+      animation: loadingProgress 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+  </style>
+</head>
+<body class="w-full h-full text-white font-sans antialiased overflow-hidden select-none bg-[#0a192f]">
+<main class="w-full h-full min-h-screen relative flex flex-col justify-between overflow-hidden bg-gradient-to-b from-[#0a192f] via-[#123b70] to-[#0b1e36]">
+<!-- Background Tech Grid & Ambient Radar Lighting -->
+<div class="absolute inset-0 pointer-events-none">
+<!-- Radial Deep Glows -->
+<div class="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl"></div>
+<div class="absolute top-1/3 left-1/2 -translate-x-1/2 w-80 h-80 bg-blue-600/25 rounded-full blur-3xl animate-pulse-glow"></div>
+<div class="absolute -bottom-20 left-1/2 -translate-x-1/2 w-96 h-72 bg-emerald-500/10 rounded-full blur-3xl"></div>
+<!-- High-tech Geometric Transit Grid Overlay -->
+<svg class="absolute inset-0 w-full h-full opacity-15" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<pattern height="32" id="gridPattern" patternunits="userSpaceOnUse" width="32">
+<path d="M 32 0 L 0 0 0 32" fill="none" stroke="#93C5FD" stroke-dasharray="2 3" stroke-width="0.75"></path>
+</pattern>
+<radialgradient cx="50%" cy="50%" id="fadeMask" r="50%">
+<stop offset="0%" stop-color="#fff" stop-opacity="1"></stop>
+<stop offset="80%" stop-color="#fff" stop-opacity="0.5"></stop>
+<stop offset="100%" stop-color="#fff" stop-opacity="0"></stop>
+</radialgradient>
+</defs>
+<rect fill="url(#gridPattern)" height="100%" mask="url(#fadeMask)" width="100%"></rect>
+<!-- Transit Route Waypoint Lines -->
+<path d="M-20 220 Q 90 260 180 180 T 420 250" fill="none" opacity="0.6" stroke="#60A5FA" stroke-dasharray="4 6" stroke-width="1.2"></path>
+<path d="M-40 480 Q 140 430 220 540 T 420 460" fill="none" opacity="0.4" stroke="#34D399" stroke-dasharray="3 5" stroke-width="1"></path>
+</svg>
+</div>
+<!-- Header / Android Status Bar -->
+<header class="relative z-20 w-full pt-safe pt-2.5 px-6 flex items-center justify-between text-xs tracking-wide text-blue-100/90 font-medium">
+<div class="flex items-center space-x-1.5">
+<span class="font-semibold text-sm tracking-tight text-white">9:41</span>
+</div>
+<div class="flex items-center space-x-2 text-white/90">
+<span class="material-symbols-outlined text-[16px]">signal_cellular_alt</span>
+<span class="material-symbols-outlined text-[16px]">wifi</span>
+<span class="material-symbols-outlined text-[18px]">battery_full</span>
+</div>
+</header>
+<!-- Central Branding Content Area -->
+<div class="relative z-10 flex-1 flex flex-col items-center justify-center px-6 text-center my-auto">
+<!-- Logo Container with Ambient Glow & Shield Badge Framing -->
+<div class="relative mb-6 flex items-center justify-center">
+<!-- Ambient Royal Blue Glow -->
+<div class="absolute w-44 h-44 rounded-full bg-blue-500/30 blur-2xl animate-pulse-glow"></div>
+<div class="absolute w-36 h-36 rounded-2xl bg-cyan-400/10 blur-xl"></div>
+<!-- Emblem Container -->
+<div class="relative w-32 h-32 rounded-3xl p-1 bg-gradient-to-b from-blue-400/30 via-blue-600/20 to-transparent border border-blue-400/40 shadow-2xl backdrop-blur-md flex items-center justify-center">
+<img alt="NEXVIA Shield Emblem" class="w-28 h-28 object-contain drop-shadow-[0_10px_20px_rgba(0,37,80,0.8)]" src="https://lh3.googleusercontent.com/aida/ALJJyrA-KLM9wDulnV7Gwp017Oa4M_uZDRmUyRaZDf4-BmYSU7qN8LCwUZs3hahabsVdNLx5QHot1fUPnr2UR9MNFvbe0fNbkrRHuzc4s-1XJPJIW2NFjrIdWQ8EpAn5WFVlxrsYh6N_ordW3ykCb-GFDSlLZb9Uemc23Zat5-FaVRPPp1nKHrIuwfQIsq0RUWuKXl8Lmjazm5w18cwpgNbpvmuePZ1PdfjjXSeH08peQVb_Fw"/>
+</div>
+</div>
+<!-- App Title -->
+<h1 class="text-3xl sm:text-4xl font-extrabold tracking-[0.22em] text-white uppercase drop-shadow-[0_2px_12px_rgba(37,99,235,0.4)] ml-1">
+        NEXVIA
+      </h1>
+<!-- Subtitle / Tagline -->
+<p class="mt-2.5 text-sm sm:text-base font-medium text-blue-200 tracking-wide max-w-[280px]">
+        Smart Transit &amp; Child Safety System
+      </p>
+<!-- Verified School Partner Pill Badge -->
+<div class="mt-5 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#123b70]/70 border border-blue-400/30 backdrop-blur-md shadow-lg shadow-black/20">
+<span class="material-symbols-outlined text-emerald-400 text-[15px]" style="font-variation-settings: 'FILL' 1;">verified</span>
+<span class="text-[11px] font-semibold tracking-wide text-blue-100 uppercase">School-Administered SafeTransit™ Encryption</span>
+</div>
+</div>
+<!-- Bottom Telematics & System Status Area -->
+<footer class="relative z-10 w-full px-6 pb-safe pb-6 flex flex-col items-center space-y-4">
+<!-- Live Status Pill Indicator -->
+<div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0d2346]/80 border border-blue-500/25 backdrop-blur-md shadow-md">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-80"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+</span>
+<span class="text-xs font-medium text-blue-100/90 tracking-normal">GPS Satellite Fleet Active • 256-bit AES</span>
+</div>
+<!-- Loading Bar Progress Track -->
+<div class="w-52 h-1.5 bg-blue-950/90 rounded-full overflow-hidden border border-blue-500/20 shadow-inner">
+<div class="h-full bg-gradient-to-r from-blue-500 via-cyan-400 to-emerald-400 rounded-full animate-loader"></div>
+</div>
+<!-- Version & Security Notice -->
+<div class="text-center pt-1">
+<p class="text-[11px] text-blue-300/80 font-medium tracking-wide">
+          v3.4.2 (Parent Edition) • SafeGuard Telematics
+        </p>
+</div>
+</footer>
+</main>
+</body></html>
