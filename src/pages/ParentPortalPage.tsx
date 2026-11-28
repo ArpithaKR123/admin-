@@ -29,6 +29,7 @@ export const ParentPortalPage: React.FC = () => {
     logout,
     toastMessage,
     showToast,
+    fleetRevision,
   } = useFleet();
 
   const [layerMode, setLayerMode] = useState<'satellite' | 'street'>('satellite');
@@ -81,6 +82,7 @@ export const ParentPortalPage: React.FC = () => {
     state?.school.lat,
     state?.school.lng,
     user?.role,
+    fleetRevision,
     getCombinedBusRoute,
   ]);
 
@@ -263,6 +265,7 @@ export const ParentPortalPage: React.FC = () => {
                 }
                 selectedBusId={activeBus?.id ?? null}
                 combinedRoute={combinedRoute}
+                suppressDirectBusFallback={Boolean(activeBus && activeDevice)}
                 minHeightClass="min-h-[420px] h-full"
               />
               {(!activeBus || !activeDevice) && (

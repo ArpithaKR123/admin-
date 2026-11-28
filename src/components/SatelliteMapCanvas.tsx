@@ -30,6 +30,7 @@ interface SatelliteMapCanvasProps {
   onSelectBus?: (busId: number) => void;
   onPickLocation?: (lat: number, lng: number) => void;
   showAllBusRoutes?: boolean;
+  suppressDirectBusFallback?: boolean;
   minHeightClass?: string;
   osrmUrl?: string;
   focusBusTrigger?: number;
@@ -55,6 +56,7 @@ export const SatelliteMapCanvas: React.FC<SatelliteMapCanvasProps> = ({
   onSelectBus,
   onPickLocation,
   showAllBusRoutes = false,
+  suppressDirectBusFallback = false,
   minHeightClass = 'min-h-[360px]',
   osrmUrl,
   focusBusTrigger = 0,
@@ -76,6 +78,7 @@ export const SatelliteMapCanvas: React.FC<SatelliteMapCanvasProps> = ({
   const lastRouteOriginRef = useRef<Map<number, LatLngTuple>>(new Map());
 
   const busToSchoolRoutes = useMemo(() => {
+    if (suppressDirectBusFallback) return [];
     const validBuses = buses.filter(
       ({ device }) =>
         device.lat !== null &&
@@ -106,12 +109,22 @@ export const SatelliteMapCanvas: React.FC<SatelliteMapCanvasProps> = ({
         const points: LatLngTuple[] = [origin, [school.lat, school.lng]];
         return { bus, device, points };
       });
-  }, [buses, selectedBusId, showAllBusRoutes, school.lat, school.lng, combinedRoute]);
+  }, [
+    buses,
+    selectedBusId,
+    showAllBusRoutes,
+    suppressDirectBusFallback,
+    school.lat,
+    school.lng,
+    combinedRoute,
+  ]);
 
   const boundsKey = useMemo(() => {
     const busKey = buses.map((b) => `${b.bus.id}:${b.device.lat ?? ''}`).join(',');
     const combinedKey = combinedRoute
-      ? `${combinedRoute.busId}:${combinedRoute.orderedStops.length}:${combinedRoute.coordinates.length}`
+      ? `${combinedRoute.busId}:${combinedRoute.orderedStops
+          .map((s) => s.stopKey)
+          .join(',')}:${combinedRoute.coordinates.length}`
       : '';
     return `${school.lat.toFixed(4)},${school.lng.toFixed(4)}|${selectedBusId ?? ''}|${busKey}|${combinedKey}`;
   }, [buses, school.lat, school.lng, selectedBusId, combinedRoute]);
@@ -416,7 +429,7 @@ export const SatelliteMapCanvas: React.FC<SatelliteMapCanvasProps> = ({
           )
           .addTo(overlayGroup);
       });
-    } else if (!combinedRoute) {
+    } else if (!combinedRoute && !suppressDirectBusFallback) {
       stops.forEach((st) => {
         const pt: L.LatLngTuple = [st.lat, st.lng];
         allPoints.push(pt);

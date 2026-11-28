@@ -36,6 +36,7 @@ export const LiveTrackingPage: React.FC = () => {
     confirmStudentPickup,
     addTrip,
     updateTripStatus,
+    fleetRevision,
   } = useFleet();
   if (!state) return null;
 
@@ -139,6 +140,7 @@ export const LiveTrackingPage: React.FC = () => {
     state.school.lat,
     state.school.lng,
     state.school.osrmUrl,
+    fleetRevision,
     getCombinedBusRoute,
   ]);
 
@@ -282,6 +284,7 @@ export const LiveTrackingPage: React.FC = () => {
               }))}
               selectedBusId={activeSelection?.bus.id ?? null}
               combinedRoute={combinedRoute}
+              suppressDirectBusFallback={Boolean(activeSelection)}
               onSelectBus={(id) => triggerFocusBus(id)}
               focusBusTrigger={focusBusTrigger}
               minHeightClass="min-h-[540px] h-full"

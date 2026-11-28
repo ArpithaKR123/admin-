@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { io, type Socket } from 'socket.io-client';
 import { signInWithPopup, signOut } from 'firebase/auth';
 import { firebaseAuth, googleAuthProvider } from '../lib/firebase';
+import { apiUrl, SOCKET_BASE_URL } from '../lib/api';
 import {
   AlertNotification,
   CombinedBusRouteData,
@@ -28,9 +29,18 @@ interface FleetContextValue {
   triggerFocusBus: (busId?: number | null) => void;
   toastMessage: string | null;
   showToast: (msg: string) => void;
+  fleetRevision: number;
+  adminPasswordRequired: boolean;
+  envPasscodeActive: boolean;
+  publicSchoolName: string | null;
   refreshState: () => Promise<void>;
   // Auth
-  loginAsAdmin: (email?: string) => Promise<{ ok: boolean; error?: string }>;
+  loginAsAdmin: (email?: string, password?: string) => Promise<{ ok: boolean; error?: string }>;
+  setupAdminAccount: (
+    email: string,
+    password: string,
+    name?: string
+  ) => Promise<{ ok: boolean; error?: string }>;
   loginAsParent: (email: string, phone?: string) => Promise<{ ok: boolean; error?: string }>;
   loginWithGoogle: (preferredRole?: 'admin' | 'parent') => Promise<{ ok: boolean; error?: string }>;
   logout: () => void;
@@ -173,6 +183,10 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [selectedBusId, setSelectedBusId] = useState<number | null>(null);
   const [focusBusTrigger, setFocusBusTrigger] = useState<number>(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [fleetRevision, setFleetRevision] = useState<number>(0);
+  const [adminPasswordRequired, setAdminPasswordRequired] = useState<boolean>(false);
+  const [envPasscodeActive, setEnvPasscodeActive] = useState<boolean>(false);
+  const [publicSchoolName, setPublicSchoolName] = useState<string | null>(null);
 
   const socketRef = useRef<Socket | null>(null);
 
@@ -196,13 +210,45 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (token) {
         headers.set('Authorization', `Bearer ${token}`);
       }
-      return fetch(url, { ...options, headers });
+      const res = await fetch(apiUrl(url), { ...options, headers });
+      if (
+        res.status === 401 &&
+        !overrideToken &&
+        user?.role === 'admin' &&
+        !adminPasswordRequired
+      ) {
+        try {
+          const reAuth = await fetch(apiUrl('/api/auth/login'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: 'admin', email: user.email }),
+          });
+          const reData = (await reAuth.json()) as {
+            ok?: boolean;
+            token?: string;
+            user?: SessionUser;
+          };
+          if (reAuth.ok && reData.ok && reData.token) {
+            setAuthToken(reData.token);
+            if (reData.user) setUser(reData.user);
+            const retryHeaders = new Headers(options.headers || {});
+            if (!retryHeaders.has('Content-Type') && options.body) {
+              retryHeaders.set('Content-Type', 'application/json');
+            }
+            retryHeaders.set('Authorization', `Bearer ${reData.token}`);
+            return fetch(apiUrl(url), { ...options, headers: retryHeaders });
+          }
+        } catch {
+          // Fall through to original 401 response
+        }
+      }
+      return res;
     },
-    [authToken]
+    [authToken, user?.role, user?.email, adminPasswordRequired]
   );
 
   const fetchStateWithToken = useCallback(async (token: string) => {
-    const res = await fetch('/api/fleet/state', {
+    const res = await fetch(apiUrl('/api/fleet/state'), {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!res.ok) return null;
@@ -224,6 +270,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       notifications: data.notifications || [],
     });
     setSelectedBusId((prev) => prev ?? data.buses?.[0]?.id ?? null);
+    setFleetRevision((v) => v + 1);
     return data;
   }, []);
 
@@ -232,13 +279,35 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     await fetchStateWithToken(authToken);
   }, [authToken, fetchStateWithToken]);
 
+  const refreshAuthStatus = useCallback(async () => {
+    try {
+      const res = await fetch(apiUrl('/api/auth/status'));
+      if (!res.ok) return null;
+      const data = (await res.json()) as {
+        ok?: boolean;
+        hasAdminPassword?: boolean;
+        envPasscodeActive?: boolean;
+        schoolName?: string;
+      };
+      if (data.ok) {
+        setAdminPasswordRequired(Boolean(data.hasAdminPassword));
+        setEnvPasscodeActive(Boolean(data.envPasscodeActive));
+        if (data.schoolName) setPublicSchoolName(data.schoolName);
+        return data;
+      }
+    } catch {
+      // Ignore auth status fetch error
+    }
+    return null;
+  }, []);
+
   const loginAsAdmin = useCallback(
-    async (email?: string): Promise<{ ok: boolean; error?: string }> => {
+    async (email?: string, password?: string): Promise<{ ok: boolean; error?: string }> => {
       try {
-        const res = await fetch('/api/auth/login', {
+        const res = await fetch(apiUrl('/api/auth/login'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ role: 'admin', email }),
+          body: JSON.stringify({ role: 'admin', email, password }),
         });
         const data = (await res.json()) as {
           ok: boolean;
@@ -256,16 +325,52 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setCurrentPage('dashboard');
         return { ok: true };
       } catch {
-        return { ok: false, error: 'Network error during sign in.' };
+        return { ok: false, error: 'Unable to reach the NEXVIA server. Please try again.' };
       }
     },
     [fetchStateWithToken]
   );
 
+  const setupAdminAccount = useCallback(
+    async (
+      email: string,
+      password: string,
+      name?: string
+    ): Promise<{ ok: boolean; error?: string }> => {
+      try {
+        const res = await fetch(apiUrl('/api/auth/admin/setup'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password, name }),
+        });
+        const data = (await res.json()) as {
+          ok: boolean;
+          token?: string;
+          user?: SessionUser;
+          error?: string;
+        };
+        if (!res.ok || !data.ok || !data.token || !data.user) {
+          return { ok: false, error: data.error || 'Could not save administrator credentials.' };
+        }
+        setAdminPasswordRequired(true);
+        setAuthToken(data.token);
+        setUser(data.user);
+        setSelectedBusId(null);
+        await fetchStateWithToken(data.token);
+        setCurrentPage('dashboard');
+        showToast('Administrator password configured and signed in.');
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Unable to reach the NEXVIA server. Please try again.' };
+      }
+    },
+    [fetchStateWithToken, showToast]
+  );
+
   const loginAsParent = useCallback(
     async (email: string, phone?: string): Promise<{ ok: boolean; error?: string }> => {
       try {
-        const res = await fetch('/api/auth/login', {
+        const res = await fetch(apiUrl('/api/auth/login'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ role: 'parent', email, phone }),
@@ -287,7 +392,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         showToast(`Signed in as Parent: ${data.user.name}`);
         return { ok: true };
       } catch {
-        return { ok: false, error: 'Network error during parent login.' };
+        return { ok: false, error: 'Unable to reach the NEXVIA server during parent login.' };
       }
     },
     [fetchStateWithToken, showToast]
@@ -298,7 +403,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       try {
         const cred = await signInWithPopup(firebaseAuth, googleAuthProvider);
         const idToken = await cred.user.getIdToken();
-        const res = await fetch('/api/auth/google', {
+        const res = await fetch(apiUrl('/api/auth/google'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ idToken, preferredRole }),
@@ -320,8 +425,25 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         showToast(`Signed in via Google as ${data.user.name}`);
         return { ok: true };
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'Google sign-in cancelled or failed.';
-        return { ok: false, error: message };
+        const rawMsg = err instanceof Error ? err.message : '';
+        const lower = rawMsg.toLowerCase();
+        if (
+          lower.includes('failed to fetch') ||
+          lower.includes('network-request-failed') ||
+          lower.includes('popup-blocked') ||
+          lower.includes('unauthorized-domain') ||
+          lower.includes('operation-not-supported')
+        ) {
+          return {
+            ok: false,
+            error:
+              'Google popup sign-in is blocked or unavailable in this embedded preview. Please use the Email Sign-In option above, or open the app in a separate browser tab.',
+          };
+        }
+        if (lower.includes('popup-closed-by-user') || lower.includes('cancelled-popup-request')) {
+          return { ok: false, error: 'Google sign-in popup was closed before completing.' };
+        }
+        return { ok: false, error: rawMsg || 'Google sign-in cancelled or failed.' };
       }
     },
     [fetchStateWithToken, showToast]
@@ -333,14 +455,20 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setUser(null);
     setState(null);
     setCurrentPage('login');
-  }, []);
+    refreshAuthStatus().catch(() => {});
+  }, [refreshAuthStatus]);
 
-  // Initial bootstrap (loads Admin console into single-school PostgreSQL state)
+  // Initial bootstrap (checks if admin password is claimed; otherwise loads Admin console cleanly)
   useEffect(() => {
     let active = true;
     (async () => {
       setLoading(true);
-      await loginAsAdmin();
+      const status = await refreshAuthStatus();
+      if (!status?.hasAdminPassword) {
+        await loginAsAdmin();
+      } else if (active) {
+        setCurrentPage('login');
+      }
       if (active) setLoading(false);
     })();
     return () => {
@@ -359,7 +487,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return;
     }
 
-    const socket = io({
+    const socket = io(SOCKET_BASE_URL, {
       auth: { token: authToken },
       transports: ['websocket', 'polling'],
     });
@@ -494,6 +622,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             ),
           };
         });
+        setFleetRevision((v) => v + 1);
       }
     );
 
@@ -522,12 +651,18 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setSelectedBusId((prev) => (prev === payload.busId ? null : prev));
     });
 
+    socket.on('fleet:updated', () => {
+      if (authToken) {
+        fetchStateWithToken(authToken).catch(() => {});
+      }
+    });
+
     return () => {
       socket.disconnect();
       socketRef.current = null;
       setSocketConnected(false);
     };
-  }, [authToken, showToast]);
+  }, [authToken, fetchStateWithToken, showToast]);
 
   const triggerFocusBus = (busId?: number | null) => {
     if (busId) setSelectedBusId(busId);
@@ -950,8 +1085,13 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       triggerFocusBus,
       toastMessage,
       showToast,
+      fleetRevision,
+      adminPasswordRequired,
+      envPasscodeActive,
+      publicSchoolName,
       refreshState,
       loginAsAdmin,
+      setupAdminAccount,
       loginAsParent,
       loginWithGoogle,
       logout,
@@ -984,7 +1124,21 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       markAllNotificationsRead,
       resetDemoData,
     }),
-    [state, loading, user, socketConnected, currentPage, selectedBusId, focusBusTrigger, toastMessage]
+    [
+      state,
+      loading,
+      user,
+      socketConnected,
+      currentPage,
+      selectedBusId,
+      focusBusTrigger,
+      toastMessage,
+      fleetRevision,
+      adminPasswordRequired,
+      envPasscodeActive,
+      publicSchoolName,
+      getCombinedBusRoute,
+    ]
   );
 
   return <FleetContext.Provider value={value}>{children}</FleetContext.Provider>;

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { type Request, type Response } from 'express';
 import { Server as SocketIOServer } from 'socket.io';
-import { and, eq, inArray, like, or } from 'drizzle-orm';
+import { and, desc, eq, inArray, like, or, sql } from 'drizzle-orm';
 import { closeDb, db, ensureDbReady } from './src/db/index.ts';
 import {
   buses,
@@ -22,13 +22,22 @@ import {
   users,
 } from './src/db/schema.ts';
 import {
+  constantTimeMatch,
+  hashPassword,
   optionalAuth,
   requireAdmin,
   requireAuth,
+  requireParent,
   signSessionToken,
+  verifyPassword,
   verifySessionToken,
   type SessionUser,
 } from './src/server/auth.ts';
+import {
+  classifyProximity,
+  estimateEtaMinutes,
+  haversineMeters,
+} from './src/server/geofence.ts';
 import { ensureSeeded, seedSingleSchoolDatabase } from './src/server/seed.ts';
 import {
   buildScopedFleetState,
@@ -55,10 +64,103 @@ const __dirname = path.dirname(__filename);
 async function startServer() {
   const app = express();
   const httpServer = http.createServer(app);
+
+  const extraCorsOrigins = (process.env.ALLOWED_CORS_ORIGINS || '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+  const isAllowedCorsOrigin = (originHeader: string | undefined): boolean => {
+    if (!originHeader) return true;
+    try {
+      const parsed = new URL(originHeader);
+      const host = parsed.hostname.toLowerCase();
+      const isLocal =
+        (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+        (host === 'localhost' || host === '127.0.0.1');
+      const isCloudOrStudio =
+        parsed.protocol === 'https:' &&
+        (host.endsWith('.run.app') || host.endsWith('.aistudio.google.com'));
+      const isConfigured = extraCorsOrigins.includes(originHeader);
+      return isLocal || isCloudOrStudio || isConfigured;
+    } catch {
+      return false;
+    }
+  };
+
   const io = new SocketIOServer(httpServer, {
-    cors: { origin: '*' },
+    cors: {
+      origin: (origin, callback) => {
+        if (isAllowedCorsOrigin(origin)) {
+          callback(null, true);
+        } else {
+          callback(new Error('Origin not allowed by CORS'));
+        }
+      },
+      methods: ['GET', 'POST'],
+    },
   });
   setSocketIO(io);
+
+  // Sync active parent Socket.IO rooms whenever bus/student assignments change
+  const syncParentSocketRooms = async (targetParentIds?: number[]) => {
+    try {
+      const filterSet =
+        targetParentIds && targetParentIds.length > 0 ? new Set(targetParentIds) : null;
+      for (const [, sock] of io.sockets.sockets) {
+        const sockUser = sock.data.user as SessionUser | undefined;
+        if (!sockUser || sockUser.role !== 'parent' || !sockUser.parentId) continue;
+        if (filterSet && !filterSet.has(sockUser.parentId)) continue;
+
+        const kids = await db
+          .select({ busId: students.busId })
+          .from(students)
+          .where(eq(students.parentId, sockUser.parentId));
+        const desiredBusRooms = new Set(
+          kids.map((k) => k.busId).filter((id): id is number => id !== null).map((id) => `bus:${id}`)
+        );
+        for (const room of sock.rooms) {
+          if (room.startsWith('bus:') && !desiredBusRooms.has(room)) {
+            sock.leave(room);
+          }
+        }
+        for (const room of desiredBusRooms) {
+          sock.join(room);
+        }
+      }
+    } catch {
+      // Ignore socket room sync failures
+    }
+  };
+
+  const emitFleetSync = async (params: {
+    reason: string;
+    busIds?: Array<number | null | undefined>;
+    parentIds?: Array<number | null | undefined>;
+    syncRooms?: boolean;
+  }) => {
+    const cleanBusIds = Array.from(
+      new Set((params.busIds || []).filter((id): id is number => typeof id === 'number' && id > 0))
+    );
+    const cleanParentIds = Array.from(
+      new Set((params.parentIds || []).filter((id): id is number => typeof id === 'number' && id > 0))
+    );
+    if (params.syncRooms) {
+      await syncParentSocketRooms(cleanParentIds.length > 0 ? cleanParentIds : undefined);
+    }
+    const payload = {
+      reason: params.reason,
+      busIds: cleanBusIds,
+      timestamp: new Date().toISOString(),
+    };
+    io.to('admin').emit('fleet:updated', payload);
+    for (const bid of cleanBusIds) {
+      io.to(`bus:${bid}`).emit('fleet:updated', payload);
+    }
+    for (const pid of cleanParentIds) {
+      io.to(`parent:${pid}`).emit('fleet:updated', payload);
+    }
+  };
 
   // Socket.IO room scoping so parent notifications NEVER leak across accounts
   io.use((socket, next) => {
@@ -91,6 +193,21 @@ async function startServer() {
         // Ignore room lookup failure
       }
     }
+  });
+
+  app.use('/api', (req, res, next) => {
+    const originHeader = req.headers.origin;
+    if (typeof originHeader === 'string' && originHeader && isAllowedCorsOrigin(originHeader)) {
+      res.setHeader('Access-Control-Allow-Origin', originHeader);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    }
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
   });
 
   app.use(express.json({ limit: '256kb' }));
@@ -134,6 +251,113 @@ async function startServer() {
     res.json(result);
   });
 
+  // Public auth status check (non-sensitive: whether admin password protection is claimed + school name)
+  app.get('/api/auth/status', async (_req: Request, res: Response) => {
+    try {
+      await ensureSeeded();
+      const envPasscode = (process.env.ADMIN_PASSCODE || '').trim();
+      const [adminRow] = await db
+        .select({ passwordHash: users.passwordHash })
+        .from(users)
+        .where(eq(users.uid, 'admin-primary'))
+        .limit(1);
+      const school = await getSingletonSchool();
+      res.json({
+        ok: true,
+        hasAdminPassword: Boolean(envPasscode || adminRow?.passwordHash),
+        envPasscodeActive: Boolean(envPasscode),
+        schoolName: school?.name || 'NEXVIA Single-School Fleet',
+      });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Database query failed.' });
+    }
+  });
+
+  // One-time Admin Password Setup / Claim (locked automatically once claimed or when ADMIN_PASSCODE is set)
+  app.post('/api/auth/admin/setup', async (req: Request, res: Response) => {
+    try {
+      await ensureSeeded();
+      await ensureTrackerPollingLoop();
+
+      const envPasscode = (process.env.ADMIN_PASSCODE || '').trim();
+      if (envPasscode) {
+        res.status(409).json({
+          ok: false,
+          error: 'Administrator passcode is managed by server environment configuration.',
+        });
+        return;
+      }
+
+      const [existingAdmin] = await db
+        .select()
+        .from(users)
+        .where(eq(users.uid, 'admin-primary'))
+        .limit(1);
+      if (existingAdmin?.passwordHash) {
+        res.status(409).json({
+          ok: false,
+          error: 'Administrator password is already configured. Please sign in with your password.',
+        });
+        return;
+      }
+
+      const body = (req.body || {}) as { email?: unknown; password?: unknown; name?: unknown };
+      const rawEmail = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+      const password = typeof body.password === 'string' ? body.password : '';
+      const displayName =
+        typeof body.name === 'string' && body.name.trim()
+          ? body.name.trim().slice(0, 80)
+          : 'School Administrator';
+
+      if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+        res.status(400).json({ ok: false, error: 'Please enter a valid administrator email.' });
+        return;
+      }
+      if (password.length < 6 || password.length > 128) {
+        res.status(400).json({
+          ok: false,
+          error: 'Administrator password must be between 6 and 128 characters.',
+        });
+        return;
+      }
+
+      const passwordHash = hashPassword(password);
+      await db
+        .insert(users)
+        .values({
+          uid: 'admin-primary',
+          email: rawEmail,
+          name: displayName,
+          role: 'admin',
+          passwordHash,
+        })
+        .onConflictDoUpdate({
+          target: users.uid,
+          set: { email: rawEmail, name: displayName, role: 'admin', passwordHash },
+        });
+
+      const school = await getSingletonSchool();
+      if (school) {
+        await db
+          .update(schoolConfig)
+          .set({ email: rawEmail, updatedAt: new Date() })
+          .where(eq(schoolConfig.id, school.id));
+      }
+
+      const user: SessionUser = {
+        uid: 'admin-primary',
+        email: rawEmail,
+        name: displayName,
+        role: 'admin',
+      };
+      const token = signSessionToken(user);
+      res.status(201).json({ ok: true, token, user });
+    } catch (err) {
+      console.error('Admin setup error:', err);
+      res.status(500).json({ ok: false, error: 'Could not configure administrator account.' });
+    }
+  });
+
   // Role-based Login (Admin or Parent-only)
   app.post('/api/auth/login', async (req: Request, res: Response) => {
     try {
@@ -144,6 +368,7 @@ async function startServer() {
         role?: 'admin' | 'parent';
         email?: string;
         phone?: string;
+        password?: string;
       };
 
       const role = body.role === 'parent' ? 'parent' : 'admin';
@@ -158,7 +383,7 @@ async function startServer() {
         const matchedParents = await db
           .select()
           .from(parents)
-          .where(eq(parents.email, email))
+          .where(sql`lower(${parents.email}) = ${email}`)
           .limit(1);
         const parent = matchedParents[0];
         if (!parent) {
@@ -175,15 +400,21 @@ async function startServer() {
           });
           return;
         }
-        if (phoneDigits) {
-          const storedDigits = parent.phone.replace(/\D/g, '');
-          if (!storedDigits.endsWith(phoneDigits.slice(-6))) {
+        const storedDigits = parent.phone.replace(/\D/g, '');
+        if (storedDigits.length >= 6) {
+          if (!phoneDigits || !storedDigits.endsWith(phoneDigits.slice(-6))) {
             res.status(401).json({
               ok: false,
               error: 'Phone number does not match registered parent record.',
             });
             return;
           }
+        } else if (phoneDigits && storedDigits && !storedDigits.endsWith(phoneDigits.slice(-6))) {
+          res.status(401).json({
+            ok: false,
+            error: 'Phone number does not match registered parent record.',
+          });
+          return;
         }
 
         const uid = `parent-${parent.id}`;
@@ -211,12 +442,48 @@ async function startServer() {
 
       // Admin login
       const school = await getSingletonSchool();
+      const envPasscode = (process.env.ADMIN_PASSCODE || '').trim();
+      const [adminRow] = await db
+        .select()
+        .from(users)
+        .where(eq(users.uid, 'admin-primary'))
+        .limit(1);
+      const password = typeof body.password === 'string' ? body.password : '';
+
+      if (envPasscode) {
+        if (!password || !constantTimeMatch(password, envPasscode)) {
+          res.status(401).json({
+            ok: false,
+            error: 'Invalid administrator email or password.',
+          });
+          return;
+        }
+      } else if (adminRow?.passwordHash) {
+        if (!password || !verifyPassword(password, adminRow.passwordHash)) {
+          res.status(401).json({
+            ok: false,
+            error: 'Invalid administrator email or password.',
+          });
+          return;
+        }
+        if (email && adminRow.email && email !== adminRow.email.toLowerCase()) {
+          res.status(401).json({
+            ok: false,
+            error: 'Invalid administrator email or password.',
+          });
+          return;
+        }
+      }
+
       const adminEmail =
-        email || school?.email || (process.env.ADMIN_EMAIL || 'admin@school.edu').toLowerCase();
+        email ||
+        adminRow?.email ||
+        school?.email ||
+        (process.env.ADMIN_EMAIL || 'admin@school.edu').toLowerCase();
       const user: SessionUser = {
         uid: 'admin-primary',
         email: adminEmail,
-        name: 'School Administrator',
+        name: adminRow?.name || 'School Administrator',
         role: 'admin',
       };
       const token = signSessionToken(user);
@@ -254,7 +521,7 @@ async function startServer() {
       const matchedParents = await db
         .select()
         .from(parents)
-        .where(eq(parents.email, email))
+        .where(sql`lower(${parents.email}) = ${email}`)
         .limit(1);
       const matchedParent = matchedParents[0];
 
@@ -281,6 +548,19 @@ async function startServer() {
       } else if (matchedParent && matchedParent.active) {
         resolvedRole = 'parent';
         parentId = matchedParent.id;
+      } else {
+        const [adminRow] = await db
+          .select({ email: users.email, passwordHash: users.passwordHash })
+          .from(users)
+          .where(eq(users.uid, 'admin-primary'))
+          .limit(1);
+        if (adminRow?.passwordHash && adminRow.email && email !== adminRow.email.toLowerCase()) {
+          res.status(403).json({
+            ok: false,
+            error: 'This Google account is not authorized as the school administrator.',
+          });
+          return;
+        }
       }
 
       await db
@@ -337,6 +617,417 @@ async function startServer() {
       res.json({ ok: true, ...data });
     } catch (err) {
       console.error('State load error:', err);
+      res.status(500).json({ ok: false, error: 'Database query failed.' });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // Parent App Integration APIs (Strictly parent-scoped JWT endpoints)
+  // ---------------------------------------------------------------------------
+
+  app.post('/api/parent/auth/login', async (req: Request, res: Response) => {
+    try {
+      await ensureSeeded();
+      await ensureTrackerPollingLoop();
+
+      const body = (req.body || {}) as { email?: string; phone?: string };
+      const email = (body.email || '').trim().toLowerCase();
+      const phoneDigits = (body.phone || '').replace(/\D/g, '');
+      if (!email) {
+        res.status(400).json({ ok: false, error: 'Parent email address is required.' });
+        return;
+      }
+
+      const [parent] = await db
+        .select()
+        .from(parents)
+        .where(sql`lower(${parents.email}) = ${email}`)
+        .limit(1);
+      if (!parent) {
+        res.status(401).json({ ok: false, error: 'No registered parent account found for that email.' });
+        return;
+      }
+      if (!parent.active) {
+        res.status(403).json({
+          ok: false,
+          error: 'This parent account is deactivated. Contact school administration.',
+        });
+        return;
+      }
+
+      const storedDigits = parent.phone.replace(/\D/g, '');
+      if (storedDigits.length >= 6) {
+        if (!phoneDigits || !storedDigits.endsWith(phoneDigits.slice(-6))) {
+          res.status(401).json({
+            ok: false,
+            error: 'Phone number does not match registered parent record.',
+          });
+          return;
+        }
+      } else if (phoneDigits && storedDigits && !storedDigits.endsWith(phoneDigits.slice(-6))) {
+        res.status(401).json({
+          ok: false,
+          error: 'Phone number does not match registered parent record.',
+        });
+        return;
+      }
+
+      const uid = `parent-${parent.id}`;
+      await db
+        .insert(users)
+        .values({ uid, email: parent.email, name: parent.name, role: 'parent' })
+        .onConflictDoNothing();
+
+      const user: SessionUser = {
+        uid,
+        email: parent.email,
+        name: parent.name,
+        role: 'parent',
+        parentId: parent.id,
+      };
+      const token = signSessionToken(user);
+      res.json({
+        ok: true,
+        token,
+        tokenType: 'Bearer',
+        expiresIn: '7d',
+        user,
+        parent,
+      });
+    } catch (err) {
+      console.error('Parent login error:', err);
+      res.status(500).json({ ok: false, error: 'Database query failed.' });
+    }
+  });
+
+  app.get('/api/parent/me', requireParent, async (req: Request, res: Response) => {
+    try {
+      const parentId = req.user!.parentId!;
+      const [parentRow] = await db.select().from(parents).where(eq(parents.id, parentId)).limit(1);
+      if (!parentRow || !parentRow.active) {
+        res.status(403).json({ ok: false, error: 'Parent account is inactive or missing.' });
+        return;
+      }
+      const school = await getSingletonSchool();
+      res.json({
+        ok: true,
+        user: req.user,
+        parent: parentRow,
+        school: school
+          ? {
+              id: school.id,
+              code: school.code,
+              name: school.name,
+              address: school.address,
+              phone: school.phone,
+              email: school.email,
+              lat: school.lat,
+              lng: school.lng,
+              alertRadiusMeters: school.alertRadiusMeters,
+              osrmUrl: school.osrmUrl,
+            }
+          : null,
+      });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Database query failed.' });
+    }
+  });
+
+  app.patch('/api/parent/profile', requireParent, async (req: Request, res: Response) => {
+    try {
+      const parentId = req.user!.parentId!;
+      const [current] = await db.select().from(parents).where(eq(parents.id, parentId)).limit(1);
+      if (!current || !current.active) {
+        res.status(403).json({ ok: false, error: 'Parent account is inactive or missing.' });
+        return;
+      }
+      const b = (req.body || {}) as Record<string, unknown>;
+      const nextName =
+        typeof b.name === 'string' && b.name.trim() ? b.name.trim() : current.name;
+      const nextPhone = typeof b.phone === 'string' ? b.phone.trim() : current.phone;
+
+      const [updated] = await db
+        .update(parents)
+        .set({
+          name: nextName,
+          phone: nextPhone,
+          inAppAlertsEnabled:
+            typeof b.inAppAlertsEnabled === 'boolean'
+              ? b.inAppAlertsEnabled
+              : current.inAppAlertsEnabled,
+          pushAlertsEnabled:
+            typeof b.pushAlertsEnabled === 'boolean'
+              ? b.pushAlertsEnabled
+              : current.pushAlertsEnabled,
+          callConsent:
+            typeof b.callConsent === 'boolean' ? b.callConsent : current.callConsent,
+        })
+        .where(eq(parents.id, parentId))
+        .returning();
+
+      await db
+        .update(users)
+        .set({ name: nextName })
+        .where(eq(users.uid, `parent-${parentId}`));
+
+      await emitFleetSync({ reason: 'parent_profile_updated', parentIds: [parentId] });
+      res.json({ ok: true, parent: updated });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Database query failed.' });
+    }
+  });
+
+  app.get('/api/parent/dashboard', requireParent, async (req: Request, res: Response) => {
+    try {
+      await ensureSeeded();
+      await ensureTrackerPollingLoop();
+      const data = await buildScopedFleetState(req.user!);
+      const unreadCount = data.notifications.filter((n) => !n.read).length;
+      res.json({
+        ok: true,
+        school: data.school,
+        parent: data.parent,
+        students: data.students,
+        buses: data.buses,
+        drivers: data.drivers,
+        gpsDevices: data.gpsDevices,
+        routes: data.routes,
+        busStops: data.busStops,
+        trips: data.trips,
+        unreadNotificationsCount: unreadCount,
+      });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Database query failed.' });
+    }
+  });
+
+  app.get('/api/parent/students', requireParent, async (req: Request, res: Response) => {
+    try {
+      const parentId = req.user!.parentId!;
+      const myStudents = await db
+        .select()
+        .from(students)
+        .where(eq(students.parentId, parentId));
+
+      const busIds = Array.from(
+        new Set(myStudents.map((s) => s.busId).filter((id): id is number => id !== null))
+      );
+      const assignedBuses =
+        busIds.length > 0 ? await db.select().from(buses).where(inArray(buses.id, busIds)) : [];
+      const allRoutes = await db.select().from(routes);
+      const allStops = await db.select().from(busStops);
+      const allDrivers = await db.select().from(drivers);
+      const activeTrips =
+        busIds.length > 0
+          ? await db
+              .select()
+              .from(trips)
+              .where(and(inArray(trips.busId, busIds), eq(trips.status, 'ACTIVE')))
+          : [];
+
+      const enriched = myStudents.map((stu) => {
+        const bus = stu.busId ? assignedBuses.find((b) => b.id === stu.busId) || null : null;
+        const driver = bus?.driverId
+          ? allDrivers.find((d) => d.id === bus.driverId) || null
+          : bus
+          ? allDrivers.find((d) => d.assignedBusId === bus.id) || null
+          : null;
+        const route = stu.routeId
+          ? allRoutes.find((r) => r.id === stu.routeId) || null
+          : bus?.routeId
+          ? allRoutes.find((r) => r.id === bus.routeId) || null
+          : null;
+        const stop = stu.stopId ? allStops.find((st) => st.id === stu.stopId) || null : null;
+        const activeTrip = bus ? activeTrips.find((t) => t.busId === bus.id) || null : null;
+        const pickedUp = activeTrip
+          ? Boolean(parseTripProgressNotes(activeTrip.notes).pickedUp?.[String(stu.id)])
+          : false;
+
+        return {
+          ...stu,
+          bus,
+          driver: driver ? { id: driver.id, name: driver.name, phone: driver.phone } : null,
+          route,
+          stop,
+          activeTrip: activeTrip
+            ? {
+                id: activeTrip.id,
+                tripCode: activeTrip.tripCode,
+                shift: activeTrip.shift,
+                status: activeTrip.status,
+                startedAt: activeTrip.startedAt,
+                pickedUp,
+              }
+            : null,
+        };
+      });
+
+      res.json({ ok: true, students: enriched });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Database query failed.' });
+    }
+  });
+
+  app.get('/api/parent/buses/:busId/live', requireParent, async (req: Request, res: Response) => {
+    try {
+      const busId = Number(req.params.busId);
+      if (!Number.isInteger(busId) || busId <= 0) {
+        res.status(400).json({ ok: false, error: 'Valid bus ID is required.' });
+        return;
+      }
+      const parentId = req.user!.parentId!;
+      const matchingKids = await db
+        .select()
+        .from(students)
+        .where(and(eq(students.parentId, parentId), eq(students.busId, busId)));
+      if (matchingKids.length === 0) {
+        res.status(403).json({
+          ok: false,
+          error: 'Access denied: none of your children are assigned to this bus.',
+        });
+        return;
+      }
+
+      const school = await getSingletonSchool();
+      const [bus] = await db.select().from(buses).where(eq(buses.id, busId)).limit(1);
+      if (!bus) {
+        res.status(404).json({ ok: false, error: 'Assigned bus not found.' });
+        return;
+      }
+
+      const [driver] = bus.driverId
+        ? await db.select().from(drivers).where(eq(drivers.id, bus.driverId)).limit(1)
+        : await db.select().from(drivers).where(eq(drivers.assignedBusId, bus.id)).limit(1);
+
+      const [route] = bus.routeId
+        ? await db.select().from(routes).where(eq(routes.id, bus.routeId)).limit(1)
+        : await db.select().from(routes).where(eq(routes.busId, bus.id)).limit(1);
+
+      const routeStops = route
+        ? await db.select().from(busStops).where(eq(busStops.routeId, route.id))
+        : [];
+
+      const [device] = await db
+        .select()
+        .from(gpsDevices)
+        .where(and(eq(gpsDevices.busId, bus.id), eq(gpsDevices.isRealTrackerLive, true)))
+        .limit(1);
+
+      const [activeTrip] = await db
+        .select()
+        .from(trips)
+        .where(and(eq(trips.busId, bus.id), eq(trips.status, 'ACTIVE')))
+        .orderBy(desc(trips.id))
+        .limit(1);
+
+      let distanceMeters: number | null = null;
+      let proximityStatus = 'FAR FROM SCHOOL';
+      let etaMinutes: number | null = null;
+      if (school && device && device.lat !== null && device.lng !== null) {
+        distanceMeters = haversineMeters(device.lat, device.lng, school.lat, school.lng);
+        proximityStatus = classifyProximity(distanceMeters, school.alertRadiusMeters);
+        etaMinutes = estimateEtaMinutes(distanceMeters);
+      }
+
+      res.json({
+        ok: true,
+        bus: {
+          ...bus,
+          distanceMeters,
+          proximityStatus,
+          etaMinutes,
+        },
+        driver: driver ? { id: driver.id, name: driver.name, phone: driver.phone } : null,
+        route: route || null,
+        busStops: routeStops,
+        gps: device
+          ? {
+              id: device.id,
+              status: device.status,
+              lat: device.lat,
+              lng: device.lng,
+              accuracy: device.accuracy,
+              accuracyMeters: device.accuracyMeters,
+              battery: device.battery,
+              isCharging: device.isCharging,
+              lastUpdate: device.lastUpdate,
+              lastGpsTimestamp: device.lastGpsTimestamp,
+            }
+          : null,
+        activeTrip: activeTrip || null,
+        children: matchingKids,
+      });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Database query failed.' });
+    }
+  });
+
+  app.get('/api/parent/trips', requireParent, async (req: Request, res: Response) => {
+    try {
+      const parentId = req.user!.parentId!;
+      const myKids = await db
+        .select()
+        .from(students)
+        .where(eq(students.parentId, parentId));
+      const myBusIds = Array.from(
+        new Set(myKids.map((s) => s.busId).filter((id): id is number => id !== null))
+      );
+      if (myBusIds.length === 0) {
+        res.json({ ok: true, trips: [] });
+        return;
+      }
+
+      const myTrips = await db
+        .select()
+        .from(trips)
+        .where(inArray(trips.busId, myBusIds))
+        .orderBy(desc(trips.id));
+
+      const scopedTrips = myTrips.map((t) => {
+        const progress = parseTripProgressNotes(t.notes);
+        const pickedUpChildren = myKids
+          .filter((k) => k.busId === t.busId && progress.pickedUp?.[String(k.id)])
+          .map((k) => ({
+            studentId: k.id,
+            name: k.name,
+            pickedUpAt: progress.pickedUp?.[String(k.id)]?.pickedUpAt || null,
+          }));
+        return {
+          id: t.id,
+          tripCode: t.tripCode,
+          shift: t.shift,
+          busId: t.busId,
+          driverId: t.driverId,
+          routeId: t.routeId,
+          status: t.status,
+          startedAt: t.startedAt,
+          endedAt: t.endedAt,
+          lastProximityStatus: t.lastProximityStatus,
+          lastDistanceMeters: t.lastDistanceMeters,
+          startLocation:
+            progress.startLat !== undefined && progress.startLng !== undefined
+              ? { lat: progress.startLat, lng: progress.startLng }
+              : null,
+          pickedUpChildren,
+        };
+      });
+
+      res.json({ ok: true, trips: scopedTrips });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Database query failed.' });
+    }
+  });
+
+  app.get('/api/parent/notifications', requireParent, async (req: Request, res: Response) => {
+    try {
+      const parentId = req.user!.parentId!;
+      const rows = await db
+        .select()
+        .from(notifications)
+        .where(and(eq(notifications.audience, 'parent'), eq(notifications.parentId, parentId)))
+        .orderBy(desc(notifications.id));
+      res.json({ ok: true, notifications: rows });
+    } catch {
       res.status(500).json({ ok: false, error: 'Database query failed.' });
     }
   });
@@ -478,6 +1169,7 @@ async function startServer() {
           .where(eq(gpsDevices.id, gpsDeviceId));
       }
 
+      await emitFleetSync({ reason: 'bus_created', busIds: [created.id] });
       res.json({ ok: true, bus: created });
     } catch (err) {
       console.error('Create bus error:', err);
@@ -578,6 +1270,10 @@ async function startServer() {
           .where(eq(gpsDevices.busId, assignedBusId));
       }
 
+      await emitFleetSync({
+        reason: 'driver_created',
+        busIds: assignedBusId ? [assignedBusId] : [],
+      });
       res.json({ ok: true, driver: { ...created, history } });
     } catch {
       res.status(500).json({ ok: false, error: 'Database query failed.' });
@@ -636,6 +1332,10 @@ async function startServer() {
         await db.update(buses).set({ driverId }).where(eq(buses.id, newBusId));
         await db.update(gpsDevices).set({ driverId }).where(eq(gpsDevices.busId, newBusId));
       }
+      await emitFleetSync({
+        reason: 'driver_reassigned',
+        busIds: [drv.assignedBusId, newBusId],
+      });
       res.json({ ok: true });
     } catch {
       res.status(500).json({ ok: false, error: 'Database query failed.' });
@@ -802,6 +1502,10 @@ async function startServer() {
         lastGpsTimestamp: nowIso,
       });
 
+      await emitFleetSync({
+        reason: 'gps_device_paired',
+        busIds: [targetBusId],
+      });
       res.json({
         ok: true,
         busId: targetBusId,
@@ -856,6 +1560,10 @@ async function startServer() {
         }
       }
 
+      await emitFleetSync({
+        reason: 'gps_device_assigned',
+        busIds: [existing.busId, busId],
+      });
       res.json({ ok: true, device: updated });
     } catch (err) {
       console.error('Assign GPS device error:', err);
@@ -1042,6 +1750,10 @@ async function startServer() {
       if (busId) {
         await db.update(buses).set({ routeId: created.id }).where(eq(buses.id, busId));
       }
+      await emitFleetSync({
+        reason: 'route_created',
+        busIds: busId ? [busId] : [],
+      });
       res.json({ ok: true, route: created });
     } catch {
       res.status(500).json({ ok: false, error: 'Database query failed.' });
@@ -1089,6 +1801,10 @@ async function startServer() {
       }
       invalidateCombinedRouteCache();
 
+      await emitFleetSync({
+        reason: 'route_updated',
+        busIds: [current.busId, busId],
+      });
       res.json({ ok: true, route: updated });
     } catch {
       res.status(500).json({ ok: false, error: 'Database query failed.' });
@@ -1128,6 +1844,10 @@ async function startServer() {
 
       await db.delete(routes).where(eq(routes.id, id));
       invalidateCombinedRouteCache();
+      await emitFleetSync({
+        reason: 'route_deleted',
+        busIds: current.busId ? [current.busId] : [],
+      });
       res.json({ ok: true, deletedRouteId: id });
     } catch {
       res.status(500).json({ ok: false, error: 'Database query failed while deleting route.' });
@@ -1157,6 +1877,11 @@ async function startServer() {
         })
         .returning();
       invalidateCombinedRouteCache();
+      const [parentRoute] = await db.select().from(routes).where(eq(routes.id, routeId)).limit(1);
+      await emitFleetSync({
+        reason: 'stop_created',
+        busIds: parentRoute?.busId ? [parentRoute.busId] : [],
+      });
       res.json({ ok: true, stop: created });
     } catch {
       res.status(500).json({ ok: false, error: 'Database query failed.' });
@@ -1259,6 +1984,12 @@ async function startServer() {
         })
         .returning();
       if (busId) invalidateCombinedRouteCache(busId);
+      await emitFleetSync({
+        reason: 'student_created',
+        busIds: busId ? [busId] : [],
+        parentIds: [parentId],
+        syncRooms: true,
+      });
       res.json({ ok: true, student: created });
     } catch {
       res.status(500).json({ ok: false, error: 'Database query failed.' });
@@ -1390,6 +2121,12 @@ async function startServer() {
 
       if (current.busId) invalidateCombinedRouteCache(current.busId);
       if (busId) invalidateCombinedRouteCache(busId);
+      await emitFleetSync({
+        reason: 'student_updated',
+        busIds: [current.busId, busId],
+        parentIds: [current.parentId, parentId],
+        syncRooms: true,
+      });
       res.json({ ok: true, student: updated });
     } catch {
       res.status(500).json({ ok: false, error: 'Database query failed while updating student.' });
@@ -1413,6 +2150,12 @@ async function startServer() {
       await db.delete(notifications).where(eq(notifications.studentId, id));
       await db.delete(students).where(eq(students.id, id));
       if (current.busId) invalidateCombinedRouteCache(current.busId);
+      await emitFleetSync({
+        reason: 'student_deleted',
+        busIds: current.busId ? [current.busId] : [],
+        parentIds: [current.parentId],
+        syncRooms: true,
+      });
       res.json({ ok: true, deletedStudentId: id });
     } catch {
       res.status(500).json({ ok: false, error: 'Database query failed while deleting student.' });
@@ -1494,6 +2237,10 @@ async function startServer() {
         .set({ name: nextName, email: nextEmail })
         .where(eq(users.uid, `parent-${id}`));
 
+      await emitFleetSync({
+        reason: 'parent_updated',
+        parentIds: [id],
+      });
       res.json({ ok: true, parent: updated });
     } catch {
       res.status(500).json({ ok: false, error: 'Database query failed.' });
@@ -1577,6 +2324,10 @@ async function startServer() {
         })
         .returning();
       invalidateCombinedRouteCache(busRow.id);
+      await emitFleetSync({
+        reason: 'trip_created',
+        busIds: [busRow.id],
+      });
       res.json({ ok: true, trip: created });
     } catch {
       res.status(500).json({ ok: false, error: 'Database query failed.' });
@@ -1621,6 +2372,10 @@ async function startServer() {
         .where(eq(trips.id, id))
         .returning();
       invalidateCombinedRouteCache(current.busId);
+      await emitFleetSync({
+        reason: 'trip_status_updated',
+        busIds: [current.busId],
+      });
       res.json({ ok: true, trip: updated });
     } catch {
       res.status(500).json({ ok: false, error: 'Database query failed.' });

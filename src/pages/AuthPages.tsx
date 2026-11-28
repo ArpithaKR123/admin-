@@ -4,6 +4,10 @@ import { SatelliteMapCanvas } from '../components/SatelliteMapCanvas';
 import protectionHeroImg from '../assets/images/school_bus_protection_1795846522884.jpg';
 import {
   Mail,
+  Lock,
+  Phone,
+  Eye,
+  EyeOff,
   ArrowRight,
   ShieldCheck,
   Bus as BusIcon,
@@ -11,23 +15,71 @@ import {
   Satellite,
   Building2,
   Users,
+  UserCheck,
   Map as MapIcon,
   Route as RouteIcon,
   Bell,
   AlertCircle,
+  KeyRound,
 } from 'lucide-react';
 
 export const AdminLoginPage: React.FC = () => {
-  const { setCurrentPage, loginAsAdmin, loginWithGoogle, state } = useFleet();
+  const {
+    setCurrentPage,
+    loginAsAdmin,
+    setupAdminAccount,
+    loginAsParent,
+    loginWithGoogle,
+    state,
+    adminPasswordRequired,
+    envPasscodeActive,
+    publicSchoolName,
+  } = useFleet();
+
+  const [roleTab, setRoleTab] = useState<'admin' | 'parent'>('admin');
+  const [adminMode, setAdminMode] = useState<'signin' | 'setup'>('signin');
   const [email, setEmail] = useState(state?.school.email || '');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [parentEmail, setParentEmail] = useState('');
+  const [parentPhone, setParentPhone] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const schoolHeading = state?.school.name || publicSchoolName || 'Single-School Fleet System';
+  const showSetupForm = roleTab === 'admin' && !adminPasswordRequired && adminMode === 'setup';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+
+    if (roleTab === 'parent') {
+      setSubmitting(true);
+      const res = await loginAsParent(parentEmail, parentPhone);
+      if (!res.ok) setErrorMsg(res.error || 'Parent sign in failed.');
+      setSubmitting(false);
+      return;
+    }
+
+    if (showSetupForm) {
+      if (password.length < 6) {
+        setErrorMsg('Password must be at least 6 characters.');
+        return;
+      }
+      if (password !== confirmPassword) {
+        setErrorMsg('Passwords do not match.');
+        return;
+      }
+      setSubmitting(true);
+      const res = await setupAdminAccount(email, password);
+      if (!res.ok) setErrorMsg(res.error || 'Could not configure admin password.');
+      setSubmitting(false);
+      return;
+    }
+
     setSubmitting(true);
-    const res = await loginAsAdmin(email);
+    const res = await loginAsAdmin(email, adminPasswordRequired ? password : password || undefined);
     if (!res.ok) setErrorMsg(res.error || 'Admin sign in failed.');
     setSubmitting(false);
   };
@@ -47,36 +99,213 @@ export const AdminLoginPage: React.FC = () => {
           )}
         </div>
 
-        <div className="w-full max-w-md mx-auto flex flex-col gap-6 my-auto py-8">
+        <div className="w-full max-w-md mx-auto flex flex-col gap-5 my-auto py-8">
           <header className="flex flex-col gap-1">
             <span className="text-[11px] font-semibold uppercase tracking-widest text-light-secondary">
-              {state?.school.name || 'Single-School Fleet System'}
+              {schoolHeading}
             </span>
             <h1 className="font-headline text-[24px] font-bold text-light-on-surface">
-              Sign in to NEXVIA Admin
+              {roleTab === 'admin' ? 'Sign in to NEXVIA Admin' : 'Sign in to Parent Portal'}
             </h1>
             <p className="text-[14px] text-light-outline">
               Single-School Bus Tracking &amp; Automatic Arrival Alert Console.
             </p>
           </header>
 
+          {/* Role Switcher */}
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded border border-light-outline-variant bg-white">
+            <button
+              type="button"
+              onClick={() => {
+                setRoleTab('admin');
+                setErrorMsg(null);
+              }}
+              className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-sm text-[13px] font-semibold transition-colors ${
+                roleTab === 'admin'
+                  ? 'bg-light-primary text-white'
+                  : 'text-light-on-surface-variant hover:bg-light-surface-container'
+              }`}
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>Admin Sign In</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRoleTab('parent');
+                setErrorMsg(null);
+              }}
+              className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-sm text-[13px] font-semibold transition-colors ${
+                roleTab === 'parent'
+                  ? 'bg-light-primary text-white'
+                  : 'text-light-on-surface-variant hover:bg-light-surface-container'
+              }`}
+            >
+              <UserCheck className="w-4 h-4" />
+              <span>Parent Sign In</span>
+            </button>
+          </div>
+
+          {roleTab === 'admin' && !adminPasswordRequired && !envPasscodeActive && (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setAdminMode('signin');
+                  setErrorMsg(null);
+                }}
+                className={`px-3 py-1.5 rounded border text-[12px] font-semibold transition-colors ${
+                  adminMode === 'signin'
+                    ? 'border-light-secondary bg-light-secondary-container/40 text-light-primary'
+                    : 'border-light-outline-variant bg-white text-light-outline hover:text-light-on-surface'
+                }`}
+              >
+                Quick Email Sign-In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAdminMode('setup');
+                  setErrorMsg(null);
+                }}
+                className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded border text-[12px] font-semibold transition-colors ${
+                  adminMode === 'setup'
+                    ? 'border-light-secondary bg-light-secondary-container/40 text-light-primary'
+                    : 'border-light-outline-variant bg-white text-light-outline hover:text-light-on-surface'
+                }`}
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                <span>Set Admin Password</span>
+              </button>
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <label className="flex flex-col gap-1">
-              <span className="text-[12px] font-semibold text-light-on-surface">
-                Administrator Email
-              </span>
-              <div className="relative flex items-center">
-                <Mail className="w-4 h-4 text-light-outline absolute left-3 pointer-events-none" />
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter administrator email"
-                  className="w-full pl-9 pr-4 py-2 rounded border border-light-outline-variant bg-white text-[14px]"
-                />
-              </div>
-            </label>
+            {roleTab === 'admin' ? (
+              <>
+                <label className="flex flex-col gap-1">
+                  <span className="text-[12px] font-semibold text-light-on-surface">
+                    Administrator Email
+                  </span>
+                  <div className="relative flex items-center">
+                    <Mail className="w-4 h-4 text-light-outline absolute left-3 pointer-events-none" />
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        setErrorMsg(null);
+                      }}
+                      placeholder="Enter administrator email"
+                      className="w-full pl-9 pr-4 py-2 rounded border border-light-outline-variant bg-white text-[14px]"
+                    />
+                  </div>
+                </label>
+
+                {(adminPasswordRequired || showSetupForm) && (
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[12px] font-semibold text-light-on-surface">
+                      {showSetupForm ? 'Create Administrator Password' : 'Administrator Password'}
+                    </span>
+                    <div className="relative flex items-center">
+                      <Lock className="w-4 h-4 text-light-outline absolute left-3 pointer-events-none" />
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        minLength={showSetupForm ? 6 : 1}
+                        value={password}
+                        onChange={(e) => {
+                          setPassword(e.target.value);
+                          setErrorMsg(null);
+                        }}
+                        placeholder={
+                          showSetupForm ? 'Minimum 6 characters' : 'Enter administrator password'
+                        }
+                        className="w-full pl-9 pr-10 py-2 rounded border border-light-outline-variant bg-white text-[14px]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        className="absolute right-2.5 text-light-outline hover:text-light-on-surface p-1"
+                      >
+                        {showPassword ? (
+                          <EyeOff className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
+                  </label>
+                )}
+
+                {showSetupForm && (
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[12px] font-semibold text-light-on-surface">
+                      Confirm Password
+                    </span>
+                    <div className="relative flex items-center">
+                      <Lock className="w-4 h-4 text-light-outline absolute left-3 pointer-events-none" />
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        minLength={6}
+                        value={confirmPassword}
+                        onChange={(e) => {
+                          setConfirmPassword(e.target.value);
+                          setErrorMsg(null);
+                        }}
+                        placeholder="Re-enter administrator password"
+                        className="w-full pl-9 pr-4 py-2 rounded border border-light-outline-variant bg-white text-[14px]"
+                      />
+                    </div>
+                  </label>
+                )}
+              </>
+            ) : (
+              <>
+                <label className="flex flex-col gap-1">
+                  <span className="text-[12px] font-semibold text-light-on-surface">
+                    Registered Parent Email
+                  </span>
+                  <div className="relative flex items-center">
+                    <Mail className="w-4 h-4 text-light-outline absolute left-3 pointer-events-none" />
+                    <input
+                      type="email"
+                      required
+                      value={parentEmail}
+                      onChange={(e) => {
+                        setParentEmail(e.target.value);
+                        setErrorMsg(null);
+                      }}
+                      placeholder="Enter registered parent email"
+                      className="w-full pl-9 pr-4 py-2 rounded border border-light-outline-variant bg-white text-[14px]"
+                    />
+                  </div>
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className="text-[12px] font-semibold text-light-on-surface">
+                    Registered Phone Number (Last 6+ digits)
+                  </span>
+                  <div className="relative flex items-center">
+                    <Phone className="w-4 h-4 text-light-outline absolute left-3 pointer-events-none" />
+                    <input
+                      type="tel"
+                      required
+                      value={parentPhone}
+                      onChange={(e) => {
+                        setParentPhone(e.target.value);
+                        setErrorMsg(null);
+                      }}
+                      placeholder="Enter phone number"
+                      className="w-full pl-9 pr-4 py-2 rounded border border-light-outline-variant bg-white text-[14px]"
+                    />
+                  </div>
+                </label>
+              </>
+            )}
 
             {errorMsg && (
               <div className="rounded border border-light-error bg-light-error-container text-light-on-error-container p-3 flex items-start gap-2 text-[12px]">
@@ -90,9 +319,34 @@ export const AdminLoginPage: React.FC = () => {
               disabled={submitting}
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-secondary text-white hover:bg-light-primary text-[14px] font-semibold transition-colors disabled:opacity-60"
             >
-              <span>{submitting ? 'Signing in...' : 'Sign in to Admin Console'}</span>
+              <span>
+                {submitting
+                  ? 'Signing in...'
+                  : roleTab === 'parent'
+                  ? 'Sign in to Parent Portal'
+                  : showSetupForm
+                  ? 'Save Password & Sign In'
+                  : 'Sign in to Admin Console'}
+              </span>
               <ArrowRight className="w-4 h-4" />
             </button>
+
+            {roleTab === 'admin' && !adminPasswordRequired && !showSetupForm && (
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={async () => {
+                  setErrorMsg(null);
+                  setSubmitting(true);
+                  const res = await loginAsAdmin(email || undefined);
+                  if (!res.ok) setErrorMsg(res.error || 'Quick sign in failed.');
+                  setSubmitting(false);
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded border border-light-secondary/40 bg-light-secondary-container/25 text-light-primary hover:bg-light-secondary-container/45 text-[13px] font-semibold transition-colors disabled:opacity-60"
+              >
+                <span>Quick Sign-In to Dashboard</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -100,19 +354,27 @@ export const AdminLoginPage: React.FC = () => {
               onClick={async () => {
                 setErrorMsg(null);
                 setSubmitting(true);
-                const res = await loginWithGoogle('admin');
+                const res = await loginWithGoogle(roleTab);
                 if (!res.ok) setErrorMsg(res.error || 'Google sign-in failed.');
                 setSubmitting(false);
               }}
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded border border-light-outline-variant bg-white text-light-on-surface hover:bg-light-surface-container text-[13px] font-semibold transition-colors disabled:opacity-60"
             >
-              <span>Continue with Google (Admin)</span>
+              <span>
+                {roleTab === 'parent'
+                  ? 'Continue with Google (Parent)'
+                  : 'Continue with Google (Admin)'}
+              </span>
             </button>
 
             <div className="flex items-center gap-2 px-3 py-2.5 rounded border border-light-outline-variant bg-white">
               <ShieldCheck className="w-4 h-4 text-success shrink-0" />
               <span className="text-[12px] text-light-on-surface-variant">
-                Single-school command access with PostgreSQL persistence.
+                {roleTab === 'parent'
+                  ? 'Parent access is strictly scoped to your own children and bus.'
+                  : adminPasswordRequired
+                  ? 'Password-protected single-school command access with PostgreSQL persistence.'
+                  : 'Single-school command access with PostgreSQL persistence.'}
               </span>
             </div>
           </form>

@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS users (
   email TEXT NOT NULL,
   name TEXT,
   role TEXT NOT NULL DEFAULT 'parent',
+  password_hash TEXT,
   created_at TIMESTAMP DEFAULT NOW()
 );
 
@@ -248,6 +249,9 @@ async function initDatabase(): Promise<void> {
 
   if (await canReachCloudSql()) {
     const pool = createPool();
+    await pool
+      .query('ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT')
+      .catch(() => {});
     global._activeDb = drizzle(pool, { schema });
     return;
   }
@@ -259,6 +263,9 @@ async function initDatabase(): Promise<void> {
   global._pgliteClient = pglite;
   await pglite.waitReady;
   await pglite.exec(PGLITE_SCHEMA_SQL);
+  await pglite
+    .exec('ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT')
+    .catch(() => {});
   global._activeDb = drizzlePglite(pglite, { schema });
 }
 

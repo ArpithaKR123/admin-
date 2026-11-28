@@ -18,8 +18,14 @@ import {
 import type { CombinedBusRouteData } from '../types/fleet';
 
 export const AdminDashboardPage: React.FC = () => {
-  const { state, setCurrentPage, selectedBusId, setSelectedBusId, getCombinedBusRoute } =
-    useFleet();
+  const {
+    state,
+    setCurrentPage,
+    selectedBusId,
+    setSelectedBusId,
+    getCombinedBusRoute,
+    fleetRevision,
+  } = useFleet();
   const [combinedRoute, setCombinedRoute] = useState<CombinedBusRouteData | null>(null);
 
   const school = state?.school!;
@@ -86,6 +92,7 @@ export const AdminDashboardPage: React.FC = () => {
     state?.students.length,
     state?.school.lat,
     state?.school.lng,
+    fleetRevision,
     getCombinedBusRoute,
   ]);
 
@@ -254,6 +261,7 @@ export const AdminDashboardPage: React.FC = () => {
               buses={mapBuses}
               selectedBusId={inspected?.bus.id ?? null}
               combinedRoute={combinedRoute}
+              suppressDirectBusFallback={Boolean(inspected)}
               onSelectBus={(busId) => setSelectedBusId(busId)}
               minHeightClass="min-h-[380px] h-full"
             />
