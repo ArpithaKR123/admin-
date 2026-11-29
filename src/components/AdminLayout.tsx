@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useFleet } from '../context/FleetContext';
 import { useLanguage } from '../context/LanguageContext';
 import { LanguageSelector } from './LanguageSelector';
+import { PWAInstallButton } from './PWAInstallButton';
 import { PageId } from '../types/fleet';
 import {
   LayoutDashboard,
@@ -208,6 +209,7 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
           </div>
 
           <div className="flex items-center gap-2.5 sm:gap-3">
+            <PWAInstallButton variant="header" />
             <LanguageSelector variant="header" />
 
             {cloudSyncConnected ? (

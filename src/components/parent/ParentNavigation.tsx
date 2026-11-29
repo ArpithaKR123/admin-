@@ -13,6 +13,7 @@ import type { Student } from '../../types/fleet';
 import type { ParentScreenId } from './parentTypes';
 import { useLanguage, type TranslationKey } from '../../context/LanguageContext';
 import { LanguageSelector } from '../LanguageSelector';
+import { PWAInstallButton } from '../PWAInstallButton';
 
 interface ParentBottomNavProps {
   activeScreen: ParentScreenId;
@@ -297,14 +298,17 @@ export const ParentDesktopSidebar: React.FC<ParentDesktopSidebarProps> = ({
         )}
       </div>
 
-      <button
-        type="button"
-        onClick={onLogout}
-        className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#FEF2F2] hover:border-[#FECACA] hover:text-[#BA1A1A] text-[#43474F] text-[12.5px] font-semibold flex items-center justify-center gap-2 transition-colors"
-      >
-        <LogOut className="w-4 h-4" />
-        <span>{t('parent.switchAccountLogout')}</span>
-      </button>
+      <div className="flex flex-col gap-2">
+        <PWAInstallButton variant="parent" label="Install Parent App" />
+        <button
+          type="button"
+          onClick={onLogout}
+          className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#FEF2F2] hover:border-[#FECACA] hover:text-[#BA1A1A] text-[#43474F] text-[12.5px] font-semibold flex items-center justify-center gap-2 transition-colors"
+        >
+          <LogOut className="w-4 h-4" />
+          <span>{t('parent.switchAccountLogout')}</span>
+        </button>
+      </div>
     </aside>
   );
 };

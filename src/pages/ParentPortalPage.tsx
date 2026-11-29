@@ -5,6 +5,7 @@ import { haversineMetersClient } from '../utils/osrm';
 import type { ActiveChildContext, ParentScreenId } from '../components/parent/parentTypes';
 import { ParentBottomNav, ParentDesktopSidebar } from '../components/parent/ParentNavigation';
 import { LanguageSelector } from '../components/LanguageSelector';
+import { PWAInstallButton } from '../components/PWAInstallButton';
 import { ParentHomeDashboard, ParentSplashView } from '../components/parent/ParentHomeDashboard';
 import { ParentLiveTrackingView } from '../components/parent/ParentLiveTrackingView';
 import {
@@ -270,7 +271,10 @@ export const ParentPortalPage: React.FC = () => {
             <span className="text-[12px] font-bold text-[#002550] truncate">
               NEXVIA · {state.school.name}
             </span>
-            <LanguageSelector variant="parent-pill" />
+            <div className="flex items-center gap-1.5 shrink-0">
+              <PWAInstallButton variant="header" label="Install" />
+              <LanguageSelector variant="parent-pill" />
+            </div>
           </div>
           {activeScreen === 'splash' && (
             <ParentSplashView

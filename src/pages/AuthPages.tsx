@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useFleet } from '../context/FleetContext';
 import { useLanguage } from '../context/LanguageContext';
 import { LanguageSelector } from '../components/LanguageSelector';
+import { PWAInstallButton } from '../components/PWAInstallButton';
 import { SatelliteMapCanvas } from '../components/SatelliteMapCanvas';
 import protectionHeroImg from '../assets/images/school_bus_protection_1795846522884.jpg';
 import {
@@ -102,7 +103,10 @@ export const AdminLoginPage: React.FC = () => {
               </button>
             )}
           </div>
-          <LanguageSelector variant="header" />
+          <div className="flex items-center gap-2">
+            <PWAInstallButton variant="login" />
+            <LanguageSelector variant="header" />
+          </div>
         </div>
 
         <div className="w-full max-w-md mx-auto flex flex-col gap-5 my-auto py-8">

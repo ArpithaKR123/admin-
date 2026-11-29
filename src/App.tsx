@@ -7,6 +7,7 @@ import React from 'react';
 import { FleetProvider, useFleet } from './context/FleetContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { AdminLayout } from './components/AdminLayout';
 import { AdminLoginPage, WelcomeOverviewPage } from './pages/AuthPages';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
@@ -97,6 +98,7 @@ export default function App() {
       <LanguageProvider>
         <FleetProvider>
           <FleetRouter />
+          <OfflineIndicator />
         </FleetProvider>
       </LanguageProvider>
     </ErrorBoundary>
