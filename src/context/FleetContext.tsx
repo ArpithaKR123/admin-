@@ -85,6 +85,17 @@ interface FleetContextValue {
     expiryDate: string;
     assignedBusId?: number | null;
   }) => Promise<boolean>;
+  updateDriver: (
+    driverId: number,
+    payload: {
+      name: string;
+      phone: string;
+      licenceNo: string;
+      expiryDate: string;
+      assignedBusId?: number | null;
+    }
+  ) => Promise<boolean>;
+  deleteDriver: (driverId: number) => Promise<boolean>;
   reassignDriverBus: (driverId: number, newBusId: number | null, note: string) => Promise<boolean>;
   resolveTrackerLink: (trackerLink: string, pin: string) => Promise<ResolvedTrackerLocation>;
   refreshGpsDevice: (deviceId: number) => Promise<boolean>;
@@ -1005,6 +1016,39 @@ useEffect(() => {
     return true;
   };
 
+  const updateDriver: FleetContextValue['updateDriver'] = async (driverId, payload) => {
+    const res = await apiFetch(`/api/drivers/${driverId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    if (!res.ok || !data.ok) {
+      showToast(data.error || 'Could not update driver');
+      return false;
+    }
+    await refreshState();
+    showToast(`Updated driver ${payload.name}`);
+    return true;
+  };
+
+  const deleteDriver: FleetContextValue['deleteDriver'] = async (driverId) => {
+    const res = await apiFetch(`/api/drivers/${driverId}`, {
+      method: 'DELETE',
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      deletedName?: string;
+      error?: string;
+    };
+    if (!res.ok || !data.ok) {
+      showToast(data.error || 'Could not delete driver');
+      return false;
+    }
+    await refreshState();
+    showToast(`Deleted driver ${data.deletedName || `#${driverId}`}`);
+    return true;
+  };
+
   const reassignDriverBus = async (driverId: number, newBusId: number | null, note: string) => {
     const res = await apiFetch(`/api/drivers/${driverId}/reassign`, {
       method: 'POST',
@@ -1382,6 +1426,8 @@ useEffect(() => {
       addBus,
       deleteBus,
       addDriver,
+      updateDriver,
+      deleteDriver,
       reassignDriverBus,
       resolveTrackerLink,
       refreshGpsDevice,

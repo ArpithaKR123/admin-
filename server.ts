@@ -1410,6 +1410,133 @@ async function startServer() {
     }
   });
 
+  app.put('/api/drivers/:id', requireAdmin, async (req: Request, res: Response) => {
+    try {
+      await ensureSeeded();
+      const driverId = Number(req.params.id);
+      if (!Number.isInteger(driverId) || driverId <= 0) {
+        res.status(400).json({ ok: false, error: 'Valid driver ID is required.' });
+        return;
+      }
+
+      const [existing] = await db.select().from(drivers).where(eq(drivers.id, driverId)).limit(1);
+      if (!existing) {
+        res.status(404).json({ ok: false, error: 'Driver not found.' });
+        return;
+      }
+
+      const b = (req.body || {}) as Record<string, unknown>;
+      const name = typeof b.name === 'string' ? b.name.trim() : '';
+      const phone = typeof b.phone === 'string' ? b.phone.trim() : '';
+      const licenceNo = typeof b.licenceNo === 'string' ? b.licenceNo.trim().toUpperCase() : '';
+      const expiryDate =
+        typeof b.expiryDate === 'string' && b.expiryDate.trim()
+          ? b.expiryDate.trim()
+          : existing.expiryDate;
+
+      if (!name || !licenceNo) {
+        res.status(400).json({ ok: false, error: 'Driver name and licence number required.' });
+        return;
+      }
+
+      const hasAssignedBusProp = Object.prototype.hasOwnProperty.call(b, 'assignedBusId');
+      const nextBusId = hasAssignedBusProp
+        ? typeof b.assignedBusId === 'number' && Number.isInteger(b.assignedBusId) && b.assignedBusId > 0
+          ? b.assignedBusId
+          : null
+        : existing.assignedBusId ?? null;
+
+      let targetBusReg = 'Unassigned';
+      if (nextBusId) {
+        const [busRow] = await db.select().from(buses).where(eq(buses.id, nextBusId)).limit(1);
+        if (!busRow) {
+          res.status(404).json({ ok: false, error: 'Target bus not found.' });
+          return;
+        }
+        targetBusReg = busRow.reg;
+      }
+
+      let history: Array<{ date: string; busReg: string; note: string }> = [];
+      try {
+        history = JSON.parse(existing.historyJson || '[]');
+      } catch {
+        history = [];
+      }
+
+      const prevBusId = existing.assignedBusId ?? null;
+      if (hasAssignedBusProp && prevBusId !== nextBusId) {
+        await db.update(buses).set({ driverId: null }).where(eq(buses.driverId, driverId));
+        await db.update(gpsDevices).set({ driverId: null }).where(eq(gpsDevices.driverId, driverId));
+        if (nextBusId) {
+          await db.update(drivers).set({ assignedBusId: null }).where(eq(drivers.assignedBusId, nextBusId));
+          await db.update(buses).set({ driverId }).where(eq(buses.id, nextBusId));
+          await db.update(gpsDevices).set({ driverId }).where(eq(gpsDevices.busId, nextBusId));
+        }
+        history = [
+          {
+            date: new Date().toISOString().slice(0, 10),
+            busReg: targetBusReg,
+            note: 'Driver profile & assignment updated',
+          },
+          ...history,
+        ];
+      }
+
+      const [updated] = await db
+        .update(drivers)
+        .set({
+          name,
+          phone,
+          licenceNo,
+          expiryDate,
+          assignedBusId: nextBusId,
+          historyJson: JSON.stringify(history),
+        })
+        .where(eq(drivers.id, driverId))
+        .returning();
+
+      await emitFleetSync({
+        reason: 'driver_updated',
+        busIds: [prevBusId, nextBusId],
+      });
+      res.json({ ok: true, driver: { ...updated, history } });
+    } catch (err) {
+      console.error('Update driver error:', err);
+      res.status(500).json({ ok: false, error: 'Database query failed while updating driver.' });
+    }
+  });
+
+  app.delete('/api/drivers/:id', requireAdmin, async (req: Request, res: Response) => {
+    try {
+      await ensureSeeded();
+      const driverId = Number(req.params.id);
+      if (!Number.isInteger(driverId) || driverId <= 0) {
+        res.status(400).json({ ok: false, error: 'Valid driver ID is required.' });
+        return;
+      }
+
+      const [existing] = await db.select().from(drivers).where(eq(drivers.id, driverId)).limit(1);
+      if (!existing) {
+        res.status(404).json({ ok: false, error: 'Driver not found.' });
+        return;
+      }
+
+      await db.update(buses).set({ driverId: null }).where(eq(buses.driverId, driverId));
+      await db.update(gpsDevices).set({ driverId: null }).where(eq(gpsDevices.driverId, driverId));
+      await db.update(trips).set({ driverId: null }).where(eq(trips.driverId, driverId));
+      await db.delete(drivers).where(eq(drivers.id, driverId));
+
+      await emitFleetSync({
+        reason: 'driver_deleted',
+        busIds: existing.assignedBusId ? [existing.assignedBusId] : [],
+      });
+      res.json({ ok: true, deletedDriverId: driverId, deletedName: existing.name });
+    } catch (err) {
+      console.error('Delete driver error:', err);
+      res.status(500).json({ ok: false, error: 'Database query failed while deleting driver.' });
+    }
+  });
+
   // Register or attach REAL TRACKER GPS device (verifies link + PIN, never uses fake location)
   app.post('/api/gps-devices/track-phone', requireAdmin, async (req: Request, res: Response) => {
     try {

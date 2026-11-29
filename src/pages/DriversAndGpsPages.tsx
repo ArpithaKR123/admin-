@@ -18,13 +18,19 @@ import {
   CheckCircle2,
   AlertCircle,
   Link2,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 
 export const DriverManagementPage: React.FC = () => {
-  const { state, addDriver, reassignDriverBus } = useFleet();
+  const { state, addDriver, updateDriver, deleteDriver, reassignDriverBus } = useFleet();
   if (!state) return null;
 
   const [addOpen, setAddOpen] = useState(false);
+  const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Driver | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [savingDriver, setSavingDriver] = useState(false);
   const [historyDriver, setHistoryDriver] = useState<Driver | null>(null);
 
   const [name, setName] = useState('');
@@ -36,18 +42,44 @@ export const DriverManagementPage: React.FC = () => {
   const [newBusId, setNewBusId] = useState<string>('');
   const [reassignNote, setReassignNote] = useState('');
 
-  const handleAdd = async (e: React.FormEvent) => {
+  const openAddModal = () => {
+    setEditingDriver(null);
+    setName('');
+    setPhone('');
+    setLicenceNo('');
+    setExpiryDate('2028-06-30');
+    setAssignedBusId(String(state.buses[0]?.id || ''));
+    setAddOpen(true);
+  };
+
+  const openEditModal = (drv: Driver, linkedBusId?: number | null) => {
+    setEditingDriver(drv);
+    setName(drv.name);
+    setPhone(drv.phone || '');
+    setLicenceNo(drv.licenceNo || '');
+    setExpiryDate(drv.expiryDate || '2028-06-30');
+    setAssignedBusId(linkedBusId ? String(linkedBusId) : drv.assignedBusId ? String(drv.assignedBusId) : '');
+    setAddOpen(true);
+  };
+
+  const handleSaveDriver = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !licenceNo.trim()) return;
-    const ok = await addDriver({
+    setSavingDriver(true);
+    const payload = {
       name: name.trim(),
       phone: phone.trim(),
       licenceNo: licenceNo.trim().toUpperCase(),
       expiryDate,
       assignedBusId: assignedBusId ? Number(assignedBusId) : null,
-    });
+    };
+    const ok = editingDriver
+      ? await updateDriver(editingDriver.id, payload)
+      : await addDriver(payload);
+    setSavingDriver(false);
     if (ok) {
       setAddOpen(false);
+      setEditingDriver(null);
       setName('');
       setPhone('');
       setLicenceNo('');
@@ -81,7 +113,7 @@ export const DriverManagementPage: React.FC = () => {
         </div>
         <button
           type="button"
-          onClick={() => setAddOpen(true)}
+          onClick={openAddModal}
           className="inline-flex items-center gap-2 px-4 py-2 rounded bg-light-primary text-white hover:bg-light-primary-container text-[13px] font-semibold"
         >
           <Plus className="w-4 h-4" />
@@ -142,16 +174,34 @@ export const DriverManagementPage: React.FC = () => {
                       )}
                     </td>
                     <td className="px-4 py-2.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setHistoryDriver(drv);
-                          setNewBusId(String(bus?.id || state.buses[0]?.id || ''));
-                        }}
-                        className="text-[12px] font-semibold text-light-secondary hover:underline"
-                      >
-                        Reassign / History
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(drv, bus?.id ?? null)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant text-[12px] font-semibold text-light-on-surface hover:bg-light-surface-container"
+                        >
+                          <Pencil className="w-3 h-3" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(drv)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-error/40 text-[12px] font-semibold text-light-error hover:bg-light-error-container/50"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>Delete</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setHistoryDriver(drv);
+                            setNewBusId(String(bus?.id || state.buses[0]?.id || ''));
+                          }}
+                          className="text-[12px] font-semibold text-light-secondary hover:underline ml-1"
+                        >
+                          Reassign / History
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -162,8 +212,17 @@ export const DriverManagementPage: React.FC = () => {
         </div>
       </section>
 
-      <Modal open={addOpen} title="Add School Bus Driver" onClose={() => setAddOpen(false)}>
-        <form onSubmit={handleAdd} className="flex flex-col gap-4">
+      <Modal
+        open={addOpen}
+        title={editingDriver ? `Edit Driver — ${editingDriver.name}` : 'Add School Bus Driver'}
+        onClose={() => {
+          if (!savingDriver) {
+            setAddOpen(false);
+            setEditingDriver(null);
+          }
+        }}
+      >
+        <form onSubmit={handleSaveDriver} className="flex flex-col gap-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="flex flex-col gap-1">
               <span className="text-[12px] font-semibold">Full Name</span>
@@ -229,19 +288,67 @@ export const DriverManagementPage: React.FC = () => {
           <footer className="flex justify-end gap-2 pt-3 border-t border-light-outline-variant">
             <button
               type="button"
-              onClick={() => setAddOpen(false)}
-              className="px-4 py-2 rounded border border-light-outline-variant text-[13px] font-semibold"
+              disabled={savingDriver}
+              onClick={() => {
+                setAddOpen(false);
+                setEditingDriver(null);
+              }}
+              className="px-4 py-2 rounded border border-light-outline-variant text-[13px] font-semibold disabled:opacity-60"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded bg-light-primary text-white text-[13px] font-semibold"
+              disabled={savingDriver}
+              className="px-4 py-2 rounded bg-light-primary text-white text-[13px] font-semibold disabled:opacity-60"
             >
-              Save Driver
+              {savingDriver ? 'Saving...' : editingDriver ? 'Update Driver' : 'Save Driver'}
             </button>
           </footer>
         </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(deleteTarget)}
+        title={deleteTarget ? `Delete Driver — ${deleteTarget.name}` : 'Delete Driver'}
+        onClose={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
+      >
+        {deleteTarget && (
+          <div className="flex flex-col gap-4">
+            <p className="text-[14px] text-light-on-surface">
+              Delete driver <strong>{deleteTarget.name}</strong> (Licence{' '}
+              <span className="font-mono">{deleteTarget.licenceNo}</span>) from {state.school.name}?
+            </p>
+            <p className="text-[12px] text-light-outline">
+              Any assigned bus, GPS tracker, or trip reference will be safely unassigned without deleting the bus itself.
+            </p>
+            <footer className="flex justify-end gap-2 pt-3 border-t border-light-outline-variant">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded border border-light-outline-variant text-[13px] font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={async () => {
+                  setDeleting(true);
+                  await deleteDriver(deleteTarget.id);
+                  setDeleting(false);
+                  setDeleteTarget(null);
+                }}
+                className="px-4 py-2 rounded bg-light-error text-white text-[13px] font-semibold disabled:opacity-60"
+              >
+                {deleting ? 'Deleting...' : 'Delete Driver'}
+              </button>
+            </footer>
+          </div>
+        )}
       </Modal>
 
       <Modal
