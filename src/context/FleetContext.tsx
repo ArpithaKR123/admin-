@@ -1,6 +1,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  signOut,
+  type User
+} from 'firebase/auth';
 import { firebaseAuth, googleAuthProvider, testFirestoreConnection } from '../lib/firebase';
 import {
   ensureAdminDoc,
@@ -215,11 +222,8 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setToastMessage(msg);
   }, []);
 
-  useEffect(() => {
-    if (!toastMessage) return;
-    const t = window.setTimeout(() => setToastMessage(null), 4200);
-    return () => window.clearTimeout(t);
-  }, [toastMessage]);
+  
+
 
   const apiFetch = useCallback(
     async (url: string, options: RequestInit = {}, overrideToken?: string) => {
@@ -470,49 +474,41 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [fetchStateWithToken, showToast]
   );
 
-  const connectCloudSync = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
-    try {
-      setCloudSyncBusy(true);
-      setCloudSyncError(null);
-      const existing = firebaseAuth.currentUser;
-      if (existing && existing.emailVerified && !cloudSyncError) {
-        setFirebaseUser(existing);
-        cloudReconciledKeyRef.current = null;
-        setCloudReconcileNonce((n) => n + 1);
-        return { ok: true };
-      }
-      googleAuthProvider.setCustomParameters({ prompt: 'select_account' });
-      const cred = await signInWithPopup(firebaseAuth, googleAuthProvider);
-      setFirebaseUser(cred.user);
+
+const connectCloudSync = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+  try {
+    setCloudSyncBusy(true);
+    setCloudSyncError(null);
+
+    const existing = firebaseAuth.currentUser;
+
+    if (existing && existing.emailVerified && !cloudSyncError) {
+      setFirebaseUser(existing);
       cloudReconciledKeyRef.current = null;
       setCloudReconcileNonce((n) => n + 1);
-      showToast(`Connected Cloud Sync as ${cred.user.email || 'Google Admin'}`);
       return { ok: true };
-    } catch (err) {
-      const rawMsg = err instanceof Error ? err.message : '';
-      const lower = rawMsg.toLowerCase();
-      if (lower.includes('popup-closed-by-user') || lower.includes('cancelled-popup-request')) {
-        return { ok: false, error: 'Google sign-in popup was closed before completing.' };
-      }
-      if (
-        lower.includes('popup-blocked') ||
-        lower.includes('unauthorized-domain') ||
-        lower.includes('operation-not-supported')
-      ) {
-        const msg =
-          'Google popup sign-in was blocked by the browser. Open the app in a separate browser tab or allow popups to enable Cloud Sync.';
-        setCloudSyncError(msg);
-        showToast(msg);
-        return { ok: false, error: msg };
-      }
-      const msg = rawMsg || 'Could not connect Google Cloud Sync.';
-      setCloudSyncError(msg);
-      showToast(msg);
-      return { ok: false, error: msg };
-    } finally {
-      setCloudSyncBusy(false);
     }
-  }, [cloudSyncError, showToast]);
+
+    googleAuthProvider.setCustomParameters({
+      prompt: 'select_account',
+    });
+
+    // Redirect to Google instead of opening a popup.
+    await signInWithRedirect(firebaseAuth, googleAuthProvider);
+
+    return { ok: true };
+  } catch (err) {
+    const rawMsg = err instanceof Error ? err.message : '';
+    const msg = rawMsg || 'Could not start Google Cloud Sync authentication.';
+
+    setCloudSyncError(msg);
+    showToast(msg);
+
+    return { ok: false, error: msg };
+  } finally {
+    setCloudSyncBusy(false);
+  }
+}, [cloudSyncError, showToast]);
 
   const logout = useCallback(() => {
     signOut(firebaseAuth).catch(() => {});
@@ -541,7 +537,37 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
     return () => unsubscribe();
   }, []);
+useEffect(() => {
+  let active = true;
 
+  getRedirectResult(firebaseAuth)
+    .then((result) => {
+      if (!active || !result) return;
+
+      setFirebaseUser(result.user);
+      cloudReconciledKeyRef.current = null;
+      setCloudReconcileNonce((n) => n + 1);
+
+      showToast(
+        `Connected Cloud Sync as ${result.user.email || 'Google Admin'}`
+      );
+    })
+    .catch((err) => {
+      if (!active) return;
+
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Google Cloud Sync authentication failed.';
+
+      setCloudSyncError(msg);
+      showToast(msg);
+    });
+
+  return () => {
+    active = false;
+  };
+}, [showToast]);
   const hasLoadedState = Boolean(state);
 
   // Reconcile Express server database with Cloud Firestore on Admin sign-in / reopen
