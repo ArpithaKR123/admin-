@@ -5,6 +5,7 @@ import { LanguageSelector } from '../components/LanguageSelector';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { SatelliteMapCanvas } from '../components/SatelliteMapCanvas';
 import protectionHeroImg from '../assets/images/school_bus_protection_1795846522884.jpg';
+import busProtectionShieldImg from '../assets/images/bus_protection_shield_1795955565013.jpg';
 import {
   Mail,
   Lock,
@@ -35,6 +36,7 @@ export const AdminLoginPage: React.FC = () => {
     loginWithGoogle,
     state,
     adminPasswordRequired,
+    hasCustomAdminPassword,
     envPasscodeActive,
     publicSchoolName,
   } = useFleet();
@@ -247,6 +249,11 @@ export const AdminLoginPage: React.FC = () => {
                         )}
                       </button>
                     </div>
+                    {!showSetupForm && envPasscodeActive && !hasCustomAdminPassword && (
+                      <span className="text-[11px] text-light-outline mt-0.5">
+                        Haven&apos;t set a manual password yet? Use <strong>Continue with Google (Admin)</strong> below, then set your manual password in <strong>Settings</strong>.
+                      </span>
+                    )}
                   </label>
                 )}
 
@@ -395,9 +402,21 @@ export const AdminLoginPage: React.FC = () => {
         </footer>
       </section>
 
-      <aside className="bg-navy-sidebar text-on-navy-sidebar flex flex-col justify-between p-8 lg:p-12">
+      <aside className="relative overflow-hidden bg-navy-sidebar text-on-navy-sidebar flex flex-col justify-between p-8 lg:p-12">
+        <img
+          src={busProtectionShieldImg}
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+          className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center opacity-50"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-navy-sidebar/90 via-navy-sidebar/65 to-navy-sidebar/50"
+        />
+
         {state && (
-          <div className="rounded-md overflow-hidden border border-white/15 bg-light-primary-container aspect-[16/10] w-full">
+          <div className="relative z-10 rounded-md overflow-hidden border border-white/15 bg-light-primary-container aspect-[16/10] w-full">
             <SatelliteMapCanvas
               mode="satellite"
               school={state.school}
@@ -413,24 +432,24 @@ export const AdminLoginPage: React.FC = () => {
           </div>
         )}
 
-        <div className="flex flex-col gap-5 my-auto py-8">
+        <div className="relative z-10 flex flex-col gap-5 my-auto py-8">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded bg-amber-accent text-white flex items-center justify-center">
+            <div className="w-8 h-8 rounded bg-amber-accent text-white flex items-center justify-center shadow-sm">
               <BusIcon className="w-5 h-5" />
             </div>
             <span className="font-headline text-[18px] font-semibold tracking-wider">NEXVIA</span>
           </div>
 
-          <h2 className="font-headline text-[26px] font-bold leading-tight text-white">
+          <h2 className="font-headline text-[26px] font-bold leading-tight text-white drop-shadow-sm">
             {t('auth.heroTitle')}
           </h2>
 
-          <p className="text-[14px] text-on-navy-sidebar/80">
+          <p className="text-[14px] text-on-navy-sidebar/90 drop-shadow-sm">
             {t('auth.heroDesc')}
           </p>
         </div>
 
-        <div className="border-t border-white/15 pt-4 text-[12px] text-on-navy-sidebar/70">
+        <div className="relative z-10 border-t border-white/20 pt-4 text-[12px] text-on-navy-sidebar/80">
           PostgreSQL + Socket.IO + OSRM Road Routing + Geofence Alerting
         </div>
       </aside>
@@ -475,6 +494,7 @@ export const WelcomeOverviewPage: React.FC = () => {
           </nav>
 
           <div className="flex items-center gap-2.5 shrink-0">
+            <PWAInstallButton variant="header" />
             <LanguageSelector variant="header" />
             <button
               type="button"

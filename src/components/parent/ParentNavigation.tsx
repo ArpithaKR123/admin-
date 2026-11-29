@@ -43,7 +43,7 @@ export const ParentBottomNav: React.FC<ParentBottomNavProps> = ({
   return (
     <nav
       aria-label="Parent mobile navigation"
-      className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-xl border-t border-[#E2E8F0] shadow-[0_-6px_24px_rgba(18,59,112,0.08)]"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-xl border-t border-[#E2E8F0] shadow-[0_-6px_24px_rgba(18,59,112,0.08)] app-safe-bottom"
     >
       <div className="max-w-lg mx-auto h-16 px-2 grid grid-cols-5 items-center">
         <button

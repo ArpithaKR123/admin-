@@ -9,6 +9,11 @@ import {
   Check,
   Navigation,
   PhoneCall,
+  KeyRound,
+  Eye,
+  EyeOff,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 
 export const NotificationsPage: React.FC = () => {
@@ -260,12 +265,27 @@ export const ReportsPage: React.FC = () => {
 };
 
 export const SettingsPage: React.FC = () => {
-  const { state, updateSchoolConfig, resetDemoData } = useFleet();
+  const {
+    state,
+    user,
+    hasCustomAdminPassword,
+    updateSchoolConfig,
+    updateAdminCredentials,
+    resetDemoData,
+  } = useFleet();
   if (!state) return null;
 
   const [polling, setPolling] = useState(String(state.school.pollingIntervalSec || 10));
   const [osrmUrl, setOsrmUrl] = useState(state.school.osrmUrl || 'https://router.project-osrm.org');
   const [livePolling, setLivePolling] = useState(Boolean(state.school.livePollingEnabled ?? true));
+
+  const [adminEmail, setAdminEmail] = useState(user?.email || state.school.email || '');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [confirmAdminPassword, setConfirmAdminPassword] = useState('');
+  const [showAdminPassword, setShowAdminPassword] = useState(false);
+  const [credSaving, setCredSaving] = useState(false);
+  const [credError, setCredError] = useState<string | null>(null);
+  const [credSuccess, setCredSuccess] = useState<string | null>(null);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -274,6 +294,38 @@ export const SettingsPage: React.FC = () => {
       osrmUrl: osrmUrl.trim() || 'https://router.project-osrm.org',
       livePollingEnabled: livePolling,
     });
+  };
+
+  const handleSaveCredentials = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCredError(null);
+    setCredSuccess(null);
+
+    if (!adminEmail.trim()) {
+      setCredError('Please enter a valid administrator email.');
+      return;
+    }
+    if (adminPassword.length < 6) {
+      setCredError('Administrator password must be at least 6 characters.');
+      return;
+    }
+    if (adminPassword !== confirmAdminPassword) {
+      setCredError('Passwords do not match.');
+      return;
+    }
+
+    setCredSaving(true);
+    const res = await updateAdminCredentials(adminEmail.trim(), adminPassword);
+    setCredSaving(false);
+
+    if (!res.ok) {
+      setCredError(res.error || 'Could not save administrator credentials.');
+      return;
+    }
+
+    setAdminPassword('');
+    setConfirmAdminPassword('');
+    setCredSuccess('Manual administrator email & password saved. You can now sign in manually anytime.');
   };
 
   return (
@@ -342,6 +394,119 @@ export const SettingsPage: React.FC = () => {
             className="px-5 py-2 rounded bg-light-primary text-white text-[13px] font-semibold hover:bg-light-primary-container"
           >
             Save Configuration
+          </button>
+        </div>
+      </form>
+
+      <form
+        onSubmit={handleSaveCredentials}
+        className="bg-white border border-light-outline-variant rounded-lg p-6 flex flex-col gap-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <KeyRound className="w-4 h-4 text-light-secondary" />
+            <h2 className="font-title text-[16px] font-semibold text-light-on-surface">
+              Administrator Manual Sign-In Credentials
+            </h2>
+          </div>
+          <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded border border-light-outline-variant bg-light-surface-container text-light-on-surface-variant">
+            {hasCustomAdminPassword ? 'Custom Password Active' : 'Using Server Passcode / Google Only'}
+          </span>
+        </div>
+
+        <p className="text-[13px] text-light-outline">
+          Set or update your manual Administrator Email and Password so you can sign in directly on the login screen without relying solely on Google Sign-In.
+        </p>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <label className="flex flex-col gap-1">
+            <span className="text-[12px] font-semibold text-light-on-surface">
+              Administrator Email
+            </span>
+            <input
+              type="email"
+              required
+              value={adminEmail}
+              onChange={(e) => {
+                setAdminEmail(e.target.value);
+                setCredError(null);
+                setCredSuccess(null);
+              }}
+              placeholder="admin@school.edu"
+              className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[13px]"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1">
+            <span className="text-[12px] font-semibold text-light-on-surface">
+              New Password
+            </span>
+            <div className="relative flex items-center">
+              <input
+                type={showAdminPassword ? 'text' : 'password'}
+                required
+                minLength={6}
+                value={adminPassword}
+                onChange={(e) => {
+                  setAdminPassword(e.target.value);
+                  setCredError(null);
+                  setCredSuccess(null);
+                }}
+                placeholder="Minimum 6 characters"
+                className="w-full rounded border border-light-outline-variant bg-white pl-3 pr-9 py-2 text-[13px]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowAdminPassword((v) => !v)}
+                aria-label={showAdminPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-2 text-light-outline hover:text-light-on-surface p-1"
+              >
+                {showAdminPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </label>
+
+          <label className="flex flex-col gap-1">
+            <span className="text-[12px] font-semibold text-light-on-surface">
+              Confirm Password
+            </span>
+            <input
+              type={showAdminPassword ? 'text' : 'password'}
+              required
+              minLength={6}
+              value={confirmAdminPassword}
+              onChange={(e) => {
+                setConfirmAdminPassword(e.target.value);
+                setCredError(null);
+                setCredSuccess(null);
+              }}
+              placeholder="Re-enter password"
+              className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[13px]"
+            />
+          </label>
+        </div>
+
+        {credError && (
+          <div className="rounded border border-light-error bg-light-error-container text-light-on-error-container px-3 py-2 flex items-center gap-2 text-[12px]">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{credError}</span>
+          </div>
+        )}
+
+        {credSuccess && (
+          <div className="rounded border border-success/40 bg-success/10 text-success px-3 py-2 flex items-center gap-2 text-[12px] font-medium">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{credSuccess}</span>
+          </div>
+        )}
+
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={credSaving}
+            className="px-5 py-2 rounded bg-light-secondary text-white text-[13px] font-semibold hover:bg-light-primary disabled:opacity-60"
+          >
+            {credSaving ? 'Saving Credentials...' : 'Save Manual Login Password'}
           </button>
         </div>
       </form>

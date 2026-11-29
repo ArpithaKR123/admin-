@@ -96,27 +96,39 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
         />
       )}
 
-      {/* Persistent Deep Fleet Navy Sidebar */}
+      {/* Persistent Sidebar with Attached Night Bus Background Image */}
       <aside
         className={`${
           mobileMenuOpen ? 'fixed inset-y-0 left-0 z-50 flex' : 'hidden lg:flex'
-        } flex-col w-64 shrink-0 min-h-screen bg-navy-sidebar text-on-navy-sidebar justify-between border-r border-navy-sidebar-active`}
+        } relative overflow-hidden flex-col w-64 shrink-0 min-h-screen bg-navy-sidebar text-on-navy-sidebar justify-between border-r border-navy-sidebar-active`}
       >
-        <div className="flex flex-col gap-4 p-4">
-          <div className="flex items-center justify-between gap-2 px-2 py-2 border-b border-navy-sidebar-active">
+        <img
+          src="/assets/aistudio/image_22edec45.png"
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+          className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center opacity-85"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-navy-sidebar/75 via-navy-sidebar/55 to-navy-sidebar/80"
+        />
+
+        <div className="relative z-10 flex flex-col gap-4 p-4">
+          <div className="flex items-center justify-between gap-2 px-2 py-2 border-b border-white/15">
             <button
               type="button"
               onClick={() => handleNavigate('welcome')}
               className="flex items-center gap-2.5 text-left hover:opacity-90 transition-opacity"
             >
-              <div className="w-9 h-9 rounded bg-amber-accent text-on-amber-accent flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded bg-amber-accent text-on-amber-accent flex items-center justify-center shrink-0 shadow-xs">
                 <BusIcon className="w-5 h-5" />
               </div>
               <div className="flex flex-col">
-                <span className="font-headline text-[18px] font-semibold leading-tight text-on-navy-sidebar-active tracking-tight">
+                <span className="font-headline text-[18px] font-semibold leading-tight text-white tracking-tight">
                   NEXVIA
                 </span>
-                <span className="font-label text-[11px] font-semibold text-on-navy-sidebar/75">
+                <span className="font-label text-[11px] font-semibold text-on-navy-sidebar/80">
                   {t('admin.subtitle')}
                 </span>
               </div>
@@ -125,7 +137,7 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
               type="button"
               onClick={() => setMobileMenuOpen(false)}
               aria-label="Close menu"
-              className="lg:hidden p-1.5 rounded hover:bg-navy-sidebar-active text-on-navy-sidebar"
+              className="lg:hidden p-1.5 rounded hover:bg-white/15 text-on-navy-sidebar"
             >
               <X className="w-5 h-5" />
             </button>
@@ -143,13 +155,13 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
                   aria-current={isActive ? 'page' : undefined}
                   className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded text-left transition-colors duration-150 ${
                     isActive
-                      ? 'bg-navy-sidebar-active text-on-navy-sidebar-active font-semibold'
-                      : 'text-on-navy-sidebar/90 hover:bg-navy-sidebar-active/70 hover:text-white'
+                      ? 'bg-white/20 text-white font-semibold border border-white/25 backdrop-blur-xs shadow-xs'
+                      : 'text-on-navy-sidebar/90 hover:bg-white/10 hover:text-white font-medium'
                   }`}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
                     <Icon className="w-[18px] h-[18px] shrink-0" />
-                    <span className="text-[14px] truncate">{item.label}</span>
+                    <span className="text-[14px] truncate drop-shadow-xs">{item.label}</span>
                   </span>
                   {typeof item.badge === 'number' && item.badge > 0 && (
                     <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-light-error text-white tabular-nums text-[11px] font-semibold">
@@ -162,11 +174,11 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
           </nav>
         </div>
 
-        <div className="p-4 border-t border-white/15 flex flex-col gap-1">
+        <div className="relative z-10 p-4 border-t border-white/15 flex flex-col gap-1">
           <button
             type="button"
             onClick={() => handleNavigate('welcome')}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-left text-on-navy-sidebar/85 hover:bg-navy-sidebar-active transition-colors text-[14px]"
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-left text-on-navy-sidebar/90 hover:bg-white/10 hover:text-white transition-colors text-[14px] font-medium"
           >
             <Compass className="w-[18px] h-[18px] shrink-0" />
             <span>{t('admin.platformOverview')}</span>
@@ -174,7 +186,7 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
           <button
             type="button"
             onClick={logout}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-left text-on-navy-sidebar/85 hover:bg-navy-sidebar-active transition-colors text-[14px]"
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-left text-on-navy-sidebar/90 hover:bg-white/10 hover:text-white transition-colors text-[14px] font-medium"
           >
             <LogOut className="w-[18px] h-[18px] shrink-0" />
             <span>{t('admin.logout')}</span>
@@ -258,7 +270,7 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
           </div>
         </header>
 
-        <main className="flex-1 p-6 flex flex-col gap-6 max-w-[1600px] w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 pb-24 lg:pb-6 flex flex-col gap-6 max-w-[1600px] w-full mx-auto">
           {!cloudSyncConnected && !bannerDismissed && (
             <div
               className={`rounded-md px-4 py-3 flex flex-wrap items-center justify-between gap-3 border ${
@@ -305,11 +317,91 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
         </main>
       </div>
 
+      {/* Mobile App Bottom Tab Bar for Admin Console */}
+      <nav
+        aria-label="Admin mobile quick navigation"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-xl border-t border-light-outline-variant shadow-[0_-6px_24px_rgba(15,39,68,0.08)] app-safe-bottom"
+      >
+        <div className="max-w-lg mx-auto h-16 px-2 grid grid-cols-5 items-center">
+          <button
+            type="button"
+            onClick={() => handleNavigate('dashboard')}
+            className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
+              currentPage === 'dashboard'
+                ? 'text-navy-sidebar font-bold'
+                : 'text-light-outline font-medium'
+            }`}
+          >
+            <LayoutDashboard className="w-5 h-5" />
+            <span className="text-[10.5px] leading-none truncate">{t('admin.nav.dashboard')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleNavigate('live-tracking')}
+            className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
+              currentPage === 'live-tracking'
+                ? 'text-navy-sidebar font-bold'
+                : 'text-light-outline font-medium'
+            }`}
+          >
+            <MapIcon className="w-5 h-5" />
+            <span className="text-[10.5px] leading-none truncate">Live Map</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleNavigate('trips')}
+            className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
+              currentPage === 'trips'
+                ? 'text-navy-sidebar font-bold'
+                : 'text-light-outline font-medium'
+            }`}
+          >
+            <Clock className="w-5 h-5" />
+            <span className="text-[10.5px] leading-none truncate">{t('admin.nav.trips')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleNavigate('notifications')}
+            className={`relative min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
+              currentPage === 'notifications'
+                ? 'text-navy-sidebar font-bold'
+                : 'text-light-outline font-medium'
+            }`}
+          >
+            <div className="relative">
+              <Bell className="w-5 h-5" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-light-error text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
+            </div>
+            <span className="text-[10.5px] leading-none truncate">Alerts</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
+              mobileMenuOpen
+                ? 'text-navy-sidebar font-bold'
+                : 'text-light-outline font-medium'
+            }`}
+          >
+            <Menu className="w-5 h-5" />
+            <span className="text-[10.5px] leading-none truncate">More</span>
+          </button>
+        </div>
+      </nav>
+
       {toastMessage && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 bg-light-primary text-white px-4 py-2.5 rounded-md shadow-lg border border-navy-sidebar-active text-[13px] font-medium max-w-md"
+          className="fixed bottom-20 lg:bottom-5 right-4 sm:right-5 z-50 bg-light-primary text-white px-4 py-2.5 rounded-md shadow-lg border border-navy-sidebar-active text-[13px] font-medium max-w-md"
         >
           {toastMessage}
         </div>

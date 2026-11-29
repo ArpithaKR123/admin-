@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Download, Smartphone, X } from 'lucide-react';
+import { Download, ExternalLink, Smartphone, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
 interface PWAInstallButtonProps {
@@ -11,7 +11,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   variant = 'header',
   label = 'Install App',
 }) => {
-  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+  const { isInstallable, isInstalled, isIOS, isInIframe, install } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
 
   // Already running as an installed standalone PWA
@@ -34,6 +34,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
       : variant === 'login'
       ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-secondary/40 bg-light-secondary-container/30 hover:bg-light-secondary-container/60 text-light-primary text-[12px] font-semibold whitespace-nowrap shrink-0'
       : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-light-secondary/40 bg-white hover:bg-light-surface-container text-light-primary text-[12px] font-semibold whitespace-nowrap shrink-0';
+
+  const currentUrl = typeof window !== 'undefined' ? window.location.href : '/';
 
   return (
     <>
@@ -60,7 +62,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                     Install NEXVIA App
                   </h3>
                   <p className="text-[12px] text-[#64748B]">
-                    Works for both Admin Console &amp; Parent Portal
+                    Full-screen standalone app for Admin &amp; Parent
                   </p>
                 </div>
               </div>
@@ -73,6 +75,24 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {isInIframe && (
+              <div className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] p-3 flex flex-col gap-2.5">
+                <p className="text-[12.5px] text-[#1E3A5F] leading-snug">
+                  Browsers disable native app installation inside embedded preview frames. Open NEXVIA in its own browser tab to install it as an app:
+                </p>
+                <a
+                  href={currentUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setShowGuide(false)}
+                  className="w-full min-h-[40px] rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-semibold inline-flex items-center justify-center gap-2"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                  <span>Open App in Browser Tab</span>
+                </a>
+              </div>
+            )}
 
             {isIOS ? (
               <ol className="text-[13.5px] text-[#334155] flex flex-col gap-2 list-decimal pl-5">
@@ -89,13 +109,16 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             ) : (
               <ol className="text-[13.5px] text-[#334155] flex flex-col gap-2 list-decimal pl-5">
                 <li>
-                  Open the app directly in its own <strong>Chrome / Edge</strong> browser tab (outside any preview frame).
+                  Make sure NEXVIA is open in its own <strong>Chrome / Edge</strong> browser tab (not inside an embedded preview frame).
                 </li>
                 <li>
-                  On Android, tap the <strong>⋮ Menu</strong> and select <strong>Install app</strong> or <strong>Add to Home screen</strong>.
+                  <strong>Windows Chrome:</strong> Click the <strong>Install icon</strong> in the right side of the address bar, or open <strong>⋮ Menu → Cast, save, and share → Install page as app…</strong> (or <strong>Install NEXVIA School Bus Tracking…</strong>).
                 </li>
                 <li>
-                  On Desktop, click the <strong>Install icon</strong> in the browser address bar or use <strong>Install App</strong> here.
+                  <strong>Windows Edge:</strong> Open <strong>⋯ Menu → Apps → Install this site as an app</strong>.
+                </li>
+                <li>
+                  <strong>Android Chrome:</strong> Tap <strong>⋮ Menu → Add to Home screen → Install</strong> (or <strong>Install app</strong>).
                 </li>
               </ol>
             )}

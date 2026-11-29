@@ -269,11 +269,71 @@ async function startServer() {
       res.json({
         ok: true,
         hasAdminPassword: Boolean(envPasscode || adminRow?.passwordHash),
+        hasCustomAdminPassword: Boolean(adminRow?.passwordHash),
         envPasscodeActive: Boolean(envPasscode),
         schoolName: school?.name || 'NEXVIA Single-School Fleet',
       });
     } catch {
       res.status(500).json({ ok: false, error: 'Database query failed.' });
+    }
+  });
+
+  // Authenticated Admin: set or update manual Administrator Email & Password (even when ADMIN_PASSCODE is active)
+  app.post('/api/auth/admin/password', requireAdmin, async (req: Request, res: Response) => {
+    try {
+      await ensureSeeded();
+      const body = (req.body || {}) as { email?: unknown; password?: unknown };
+      const fallbackEmail = (req.user?.email || '').trim().toLowerCase();
+      const rawEmail =
+        typeof body.email === 'string' && body.email.trim()
+          ? body.email.trim().toLowerCase()
+          : fallbackEmail;
+      const password = typeof body.password === 'string' ? body.password : '';
+
+      if (!rawEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+        res.status(400).json({ ok: false, error: 'Please enter a valid administrator email.' });
+        return;
+      }
+      if (password.length < 6 || password.length > 128) {
+        res.status(400).json({
+          ok: false,
+          error: 'Administrator password must be between 6 and 128 characters.',
+        });
+        return;
+      }
+
+      const passwordHash = hashPassword(password);
+      const displayName = req.user?.name || 'School Administrator';
+      await db
+        .insert(users)
+        .values({
+          uid: 'admin-primary',
+          email: rawEmail,
+          name: displayName,
+          role: 'admin',
+          passwordHash,
+        })
+        .onConflictDoUpdate({
+          target: users.uid,
+          set: { email: rawEmail, name: displayName, role: 'admin', passwordHash },
+        });
+
+      const school = await getSingletonSchool();
+      if (school) {
+        await db
+          .update(schoolConfig)
+          .set({ email: rawEmail, updatedAt: new Date() })
+          .where(eq(schoolConfig.id, school.id));
+      }
+
+      res.json({
+        ok: true,
+        email: rawEmail,
+        hasCustomAdminPassword: true,
+      });
+    } catch (err) {
+      console.error('Admin password update error:', err);
+      res.status(500).json({ ok: false, error: 'Could not update administrator credentials.' });
     }
   });
 
@@ -454,26 +514,24 @@ async function startServer() {
         .limit(1);
       const password = typeof body.password === 'string' ? body.password : '';
 
-      if (envPasscode) {
-        if (!password || !constantTimeMatch(password, envPasscode)) {
+      const matchesEnvPasscode = Boolean(
+        envPasscode && password && constantTimeMatch(password, envPasscode)
+      );
+      const matchesDbPassword = Boolean(
+        adminRow?.passwordHash &&
+          password &&
+          verifyPassword(password, adminRow.passwordHash) &&
+          (!adminRow.email || !email || email === adminRow.email.toLowerCase())
+      );
+
+      if (envPasscode || adminRow?.passwordHash) {
+        if (!matchesEnvPasscode && !matchesDbPassword) {
           res.status(401).json({
             ok: false,
-            error: 'Invalid administrator email or password.',
-          });
-          return;
-        }
-      } else if (adminRow?.passwordHash) {
-        if (!password || !verifyPassword(password, adminRow.passwordHash)) {
-          res.status(401).json({
-            ok: false,
-            error: 'Invalid administrator email or password.',
-          });
-          return;
-        }
-        if (email && adminRow.email && email !== adminRow.email.toLowerCase()) {
-          res.status(401).json({
-            ok: false,
-            error: 'Invalid administrator email or password.',
+            error:
+              envPasscode && !adminRow?.passwordHash
+                ? 'Invalid administrator email or password. Sign in with Google Admin and set your manual password in Settings, or enter the server passcode.'
+                : 'Invalid administrator email or password.',
           });
           return;
         }
@@ -564,6 +622,12 @@ async function startServer() {
             error: 'This Google account is not authorized as the school administrator.',
           });
           return;
+        }
+        if (adminRow && !adminRow.passwordHash && adminRow.email === 'admin@school.edu') {
+          await db
+            .update(users)
+            .set({ email, name: displayName })
+            .where(eq(users.uid, 'admin-primary'));
         }
       }
 
@@ -3136,8 +3200,47 @@ async function startServer() {
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'spa',
+    });
+    app.use('/@vite/client', (req, res, next) => {
+      const origWrite = res.write.bind(res);
+      const origEnd = res.end.bind(res);
+      const chunks: Buffer[] = [];
+      res.write = ((chunk: unknown, encoding?: unknown, cb?: unknown) => {
+        if (chunk !== undefined && chunk !== null) {
+          chunks.push(
+            Buffer.isBuffer(chunk)
+              ? chunk
+              : Buffer.from(String(chunk), typeof encoding === 'string' ? (encoding as BufferEncoding) : 'utf8')
+          );
+        }
+        if (typeof encoding === 'function') encoding();
+        else if (typeof cb === 'function') cb();
+        return true;
+      }) as typeof res.write;
+      res.end = ((chunk?: unknown, encoding?: unknown, cb?: unknown) => {
+        if (chunk !== undefined && chunk !== null && typeof chunk !== 'function') {
+          chunks.push(
+            Buffer.isBuffer(chunk)
+              ? chunk
+              : Buffer.from(String(chunk), typeof encoding === 'string' ? (encoding as BufferEncoding) : 'utf8')
+          );
+        }
+        let body = Buffer.concat(chunks).toString('utf8');
+        body = body.replace(
+          /const createWebSocketModuleRunnerTransport = \(options\) => \{[\s\S]*?\/\/ src\/shared\/pretty-format\.ts/,
+          'const createWebSocketModuleRunnerTransport = () => ({ async connect() {}, disconnect() {}, send() {} });\n// src/shared/pretty-format.ts'
+        );
+        const out = Buffer.from(body, 'utf8');
+        res.removeHeader('Content-Length');
+        res.setHeader('Content-Length', String(out.length));
+        res.write = origWrite;
+        res.end = origEnd;
+        const doneCb = typeof chunk === 'function' ? chunk : typeof encoding === 'function' ? encoding : cb;
+        return origEnd(out, typeof doneCb === 'function' ? (doneCb as () => void) : undefined);
+      }) as typeof res.end;
+      next();
     });
     app.use(vite.middlewares);
   } else {

@@ -66,6 +66,12 @@
     font-family: var(--font-body);
     background-color: var(--color-light-background);
     color: var(--color-light-on-background);
+    overscroll-behavior-y: contain;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .app-safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   h1,
@@ -76,6 +82,7 @@
 
   button:where(:not(:disabled)):not(:where(.leaflet-container button)) {
     cursor: pointer;
+    touch-action: manipulation;
     transition:
       transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
       box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),

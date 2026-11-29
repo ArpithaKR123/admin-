@@ -3,7 +3,6 @@ import { io, type Socket } from 'socket.io-client';
 import {
   onAuthStateChanged,
   signInWithPopup,
-  signInWithRedirect,
   getRedirectResult,
   signOut,
   type User
@@ -45,6 +44,7 @@ interface FleetContextValue {
   showToast: (msg: string) => void;
   fleetRevision: number;
   adminPasswordRequired: boolean;
+  hasCustomAdminPassword: boolean;
   envPasscodeActive: boolean;
   publicSchoolName: string | null;
   cloudSyncConnected: boolean;
@@ -59,6 +59,10 @@ interface FleetContextValue {
     email: string,
     password: string,
     name?: string
+  ) => Promise<{ ok: boolean; error?: string }>;
+  updateAdminCredentials: (
+    email: string,
+    password: string
   ) => Promise<{ ok: boolean; error?: string }>;
   loginAsParent: (email: string, phone?: string) => Promise<{ ok: boolean; error?: string }>;
   loginWithGoogle: (preferredRole?: 'admin' | 'parent') => Promise<{ ok: boolean; error?: string }>;
@@ -204,6 +208,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [fleetRevision, setFleetRevision] = useState<number>(0);
   const [adminPasswordRequired, setAdminPasswordRequired] = useState<boolean>(false);
+  const [hasCustomAdminPassword, setHasCustomAdminPassword] = useState<boolean>(false);
   const [envPasscodeActive, setEnvPasscodeActive] = useState<boolean>(false);
   const [publicSchoolName, setPublicSchoolName] = useState<string | null>(null);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(firebaseAuth.currentUser);
@@ -311,11 +316,13 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const data = (await res.json()) as {
         ok?: boolean;
         hasAdminPassword?: boolean;
+        hasCustomAdminPassword?: boolean;
         envPasscodeActive?: boolean;
         schoolName?: string;
       };
       if (data.ok) {
         setAdminPasswordRequired(Boolean(data.hasAdminPassword));
+        setHasCustomAdminPassword(Boolean(data.hasCustomAdminPassword));
         setEnvPasscodeActive(Boolean(data.envPasscodeActive));
         if (data.schoolName) setPublicSchoolName(data.schoolName);
         return data;
@@ -378,6 +385,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           return { ok: false, error: data.error || 'Could not save administrator credentials.' };
         }
         setAdminPasswordRequired(true);
+        setHasCustomAdminPassword(true);
         setAuthToken(data.token);
         setUser(data.user);
         setSelectedBusId(null);
@@ -390,6 +398,37 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
     },
     [fetchStateWithToken, showToast]
+  );
+
+  const updateAdminCredentials = useCallback(
+    async (email: string, password: string): Promise<{ ok: boolean; error?: string }> => {
+      try {
+        const res = await apiFetch('/api/auth/admin/password', {
+          method: 'POST',
+          body: JSON.stringify({ email, password }),
+        });
+        const data = (await res.json()) as {
+          ok: boolean;
+          email?: string;
+          hasCustomAdminPassword?: boolean;
+          error?: string;
+        };
+        if (!res.ok || !data.ok) {
+          return { ok: false, error: data.error || 'Could not update administrator credentials.' };
+        }
+        setAdminPasswordRequired(true);
+        setHasCustomAdminPassword(true);
+        if (data.email) {
+          setUser((prev) => (prev && prev.role === 'admin' ? { ...prev, email: data.email! } : prev));
+        }
+        await refreshState();
+        showToast('Manual administrator email & password saved.');
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Unable to reach the NEXVIA server. Please try again.' };
+      }
+    },
+    [apiFetch, refreshState, showToast]
   );
 
   const loginAsParent = useCallback(
@@ -475,40 +514,53 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   );
 
 
-const connectCloudSync = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
-  try {
-    setCloudSyncBusy(true);
-    setCloudSyncError(null);
+  const connectCloudSync = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      setCloudSyncBusy(true);
+      setCloudSyncError(null);
 
-    const existing = firebaseAuth.currentUser;
+      const existing = firebaseAuth.currentUser;
+      if (existing && existing.emailVerified && !cloudSyncError) {
+        setFirebaseUser(existing);
+        cloudReconciledKeyRef.current = null;
+        setCloudReconcileNonce((n) => n + 1);
+        return { ok: true };
+      }
 
-    if (existing && existing.emailVerified && !cloudSyncError) {
-      setFirebaseUser(existing);
+      googleAuthProvider.setCustomParameters({
+        prompt: 'select_account',
+      });
+
+      const cred = await signInWithPopup(firebaseAuth, googleAuthProvider);
+      setFirebaseUser(cred.user);
       cloudReconciledKeyRef.current = null;
       setCloudReconcileNonce((n) => n + 1);
+      showToast(`Connected Cloud Sync as ${cred.user.email || 'Google Admin'}`);
       return { ok: true };
+    } catch (err) {
+      const rawMsg = err instanceof Error ? err.message : '';
+      const lower = rawMsg.toLowerCase();
+      let msg = rawMsg || 'Could not complete Google Cloud Sync authentication.';
+      if (
+        lower.includes('popup-blocked') ||
+        lower.includes('unauthorized-domain') ||
+        lower.includes('operation-not-supported')
+      ) {
+        msg =
+          'Google sign-in popup was blocked in this preview frame. Please allow popups or open NEXVIA in a separate browser tab and click Enable Cloud Sync.';
+      } else if (
+        lower.includes('popup-closed-by-user') ||
+        lower.includes('cancelled-popup-request')
+      ) {
+        msg = 'Google Cloud Sync sign-in popup was closed before completing.';
+      }
+      setCloudSyncError(msg);
+      showToast(msg);
+      return { ok: false, error: msg };
+    } finally {
+      setCloudSyncBusy(false);
     }
-
-    googleAuthProvider.setCustomParameters({
-      prompt: 'select_account',
-    });
-
-    // Redirect to Google instead of opening a popup.
-    await signInWithRedirect(firebaseAuth, googleAuthProvider);
-
-    return { ok: true };
-  } catch (err) {
-    const rawMsg = err instanceof Error ? err.message : '';
-    const msg = rawMsg || 'Could not start Google Cloud Sync authentication.';
-
-    setCloudSyncError(msg);
-    showToast(msg);
-
-    return { ok: false, error: msg };
-  } finally {
-    setCloudSyncBusy(false);
-  }
-}, [cloudSyncError, showToast]);
+  }, [cloudSyncError, showToast]);
 
   const logout = useCallback(() => {
     signOut(firebaseAuth).catch(() => {});
@@ -1311,6 +1363,7 @@ useEffect(() => {
       showToast,
       fleetRevision,
       adminPasswordRequired,
+      hasCustomAdminPassword,
       envPasscodeActive,
       publicSchoolName,
       cloudSyncConnected,
@@ -1321,6 +1374,7 @@ useEffect(() => {
       refreshState,
       loginAsAdmin,
       setupAdminAccount,
+      updateAdminCredentials,
       loginAsParent,
       loginWithGoogle,
       logout,
@@ -1364,6 +1418,7 @@ useEffect(() => {
       toastMessage,
       fleetRevision,
       adminPasswordRequired,
+      hasCustomAdminPassword,
       envPasscodeActive,
       publicSchoolName,
       cloudSyncConnected,
@@ -1371,6 +1426,7 @@ useEffect(() => {
       firebaseUser?.email,
       cloudSyncError,
       connectCloudSync,
+      updateAdminCredentials,
       getCombinedBusRoute,
     ]
   );

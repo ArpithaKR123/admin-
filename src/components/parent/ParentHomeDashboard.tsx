@@ -33,6 +33,7 @@ import {
   type ParentScreenId,
 } from './parentTypes';
 import { useLanguage } from '../../context/LanguageContext';
+import parentHeroBusBg from '../../assets/images/parent_hero_bus_bg_1795956628781.jpg';
 
 interface ParentSplashViewProps {
   school: SchoolConfig;
@@ -217,12 +218,16 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
       <section className="relative rounded-3xl overflow-hidden bg-[#002550] text-white shadow-[0_8px_24px_rgba(18,59,112,0.14)] p-5 sm:p-6">
         <div className="absolute inset-0 pointer-events-none">
           <img
-            src="/assets/aistudio/screen_509ab621.png"
+            src={parentHeroBusBg}
             alt=""
+            aria-hidden="true"
             referrerPolicy="no-referrer"
-            className="w-full h-full object-cover opacity-25"
+            className="w-full h-full object-cover object-center opacity-75"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#002550]/95 via-[#123B70]/90 to-[#002550]/85" />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-r from-[#002550]/85 via-[#0F2D59]/60 to-[#002550]/35"
+          />
         </div>
 
         <div className="relative z-10 flex flex-col gap-4">

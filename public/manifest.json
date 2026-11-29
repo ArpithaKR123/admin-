@@ -1,0 +1,50 @@
+{
+  "id": "/",
+  "name": "NEXVIA School Bus Tracking",
+  "short_name": "NEXVIA",
+  "description": "Single-School Bus Tracking, Admin Fleet Console & Parent Live Portal with automatic 5-minute arrival alerts.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "theme_color": "#0F2744",
+  "background_color": "#F8FAFC",
+  "categories": ["education", "navigation", "utilities"],
+  "shortcuts": [
+    {
+      "name": "Admin Fleet Console",
+      "short_name": "Admin",
+      "description": "Open school bus fleet operations, trips, and GPS tracking",
+      "url": "/?portal=admin",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Parent Live Portal",
+      "short_name": "Parent",
+      "description": "Track your child's school bus live and view arrival alerts",
+      "url": "/?portal=parent",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
