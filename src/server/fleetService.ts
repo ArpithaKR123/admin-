@@ -35,6 +35,72 @@ let ioInstance: SocketIOServer | null = null;
 let pollingTimer: NodeJS.Timeout | null = null;
 let pollingIntervalCurrentSec = 0;
 
+const OFFLINE_ALERT_THRESHOLD_MS = 60 * 1000; // 1 minute
+
+interface DeviceOfflineState {
+  offlineSinceMs: number | null;
+  alertSent: boolean;
+}
+
+interface DeviceRemoteObservation {
+  lastDatetime: string | null;
+  lastLat: number | null;
+  lastLng: number | null;
+  lastBattery: string | null;
+  lastAccuracy: string | null;
+  lastChangedAtMs: number;
+  wasUpstreamError: boolean;
+}
+
+const deviceOfflineTracker = new Map<number, DeviceOfflineState>();
+const deviceRemoteObservations = new Map<number, DeviceRemoteObservation>();
+
+export function markDeviceRemoteObserved(
+  deviceId: number,
+  obs: {
+    datetime?: string | null;
+    lat: number;
+    lng: number;
+    battery?: string | null;
+    accuracy?: string | null;
+  }
+) {
+  deviceRemoteObservations.set(deviceId, {
+    lastDatetime: obs.datetime?.trim() || null,
+    lastLat: obs.lat,
+    lastLng: obs.lng,
+    lastBattery: obs.battery ?? null,
+    lastAccuracy: obs.accuracy ?? null,
+    lastChangedAtMs: Date.now(),
+    wasUpstreamError: false,
+  });
+}
+
+export function recordDeviceStatusChange(
+  deviceId: number,
+  status: string,
+  _lastGpsTimestamp?: string | null
+) {
+  if (status === 'ONLINE') {
+    deviceOfflineTracker.set(deviceId, { offlineSinceMs: null, alertSent: false });
+    return;
+  }
+  const existing = deviceOfflineTracker.get(deviceId);
+  if (!existing || existing.offlineSinceMs === null) {
+    deviceOfflineTracker.set(deviceId, { offlineSinceMs: Date.now(), alertSent: false });
+  }
+}
+
+export function clearDeviceOfflineTracker(deviceId?: number) {
+  if (typeof deviceId === 'number') {
+    deviceOfflineTracker.delete(deviceId);
+    deviceRemoteObservations.delete(deviceId);
+  } else {
+    deviceOfflineTracker.clear();
+    deviceRemoteObservations.clear();
+  }
+}
+
 export function setSocketIO(io: SocketIOServer) {
   ioInstance = io;
 }
@@ -432,7 +498,117 @@ export async function evaluateBusGeofenceAndAlert(params: {
   return { busId, distanceMeters, proximityStatus, etaMinutes };
 }
 
-export async function syncDeviceAndEvaluate(deviceId: number): Promise<{
+async function triggerAdminOfflineAlert(
+  dev: typeof gpsDevices.$inferSelect,
+  offlineDurationMs: number
+): Promise<void> {
+  const trackerState = deviceOfflineTracker.get(dev.id);
+  if (trackerState?.alertSent) return;
+  deviceOfflineTracker.set(dev.id, {
+    offlineSinceMs: trackerState?.offlineSinceMs ?? Date.now() - offlineDurationMs,
+    alertSent: true,
+  });
+
+  const [bus] = dev.busId
+    ? await db.select().from(buses).where(eq(buses.id, dev.busId)).limit(1)
+    : [];
+  const driverId = dev.driverId ?? bus?.driverId ?? null;
+  const [driver] = driverId
+    ? await db.select().from(drivers).where(eq(drivers.id, driverId)).limit(1)
+    : [];
+
+  const targetLabel = bus ? `${bus.reg} (${bus.name})` : dev.name;
+  const title = `GPS Location Offline — ${bus ? bus.reg : dev.name}`;
+  const mins = Math.max(1, Math.round(offlineDurationMs / 60000));
+  const locText =
+    isValidCoordinate(dev.lat, dev.lng) && dev.lat !== null && dev.lng !== null
+      ? `${dev.lat.toFixed(5)}, ${dev.lng.toFixed(5)}`
+      : 'Location Unavailable';
+  const driverPart = driver ? ` · Driver: ${driver.name}` : '';
+  const message = `NEXVIA ALERT: Location for ${targetLabel}${driverPart} has been offline for over ${mins} minute${
+    mins === 1 ? '' : 's'
+  } (Last update: ${dev.lastUpdate}).`;
+
+  const [adminNotif] = await db
+    .insert(notifications)
+    .values({
+      audience: 'admin',
+      busId: dev.busId ?? null,
+      type: 'gps_off',
+      title,
+      message,
+      busReg: bus?.reg ?? null,
+      busLocationText: locText,
+      channelInApp: true,
+      channelPush: true,
+      channelCall: false,
+      callStatus: 'disabled',
+      timestamp: nowTimeStr(),
+      read: false,
+    })
+    .returning();
+
+  if (ioInstance && adminNotif) {
+    ioInstance.to('admin').emit('notification:new', adminNotif);
+  }
+}
+
+async function markDeviceOfflineAndCheckAlert(
+  dev: typeof gpsDevices.$inferSelect,
+  reasonLabel: string,
+  initialOfflineSinceMs?: number
+): Promise<void> {
+  let updated = dev;
+  if (dev.status !== 'OFFLINE' || dev.lastUpdate !== reasonLabel) {
+    const [row] = await db
+      .update(gpsDevices)
+      .set({
+        status: 'OFFLINE',
+        lastUpdate: reasonLabel,
+      })
+      .where(eq(gpsDevices.id, dev.id))
+      .returning();
+    if (row) {
+      updated = row;
+    }
+
+    if (ioInstance) {
+      const gpsPayload = {
+        deviceId: updated.id,
+        busId: updated.busId,
+        lat: updated.lat,
+        lng: updated.lng,
+        battery: updated.battery,
+        isCharging: updated.isCharging,
+        accuracy: updated.accuracy,
+        status: updated.status,
+        lastUpdate: updated.lastUpdate,
+        lastGpsTimestamp: updated.lastGpsTimestamp,
+      };
+      ioInstance.to('admin').emit('fleet:gps_update', gpsPayload);
+      if (updated.busId) {
+        ioInstance.to(`bus:${updated.busId}`).emit('fleet:gps_update', gpsPayload);
+      }
+    }
+  }
+
+  let tracker = deviceOfflineTracker.get(dev.id);
+  if (!tracker || tracker.offlineSinceMs === null) {
+    const since = initialOfflineSinceMs ?? Date.now();
+    tracker = { offlineSinceMs: since, alertSent: false };
+    deviceOfflineTracker.set(dev.id, tracker);
+  }
+
+  const elapsedMs = Date.now() - (tracker.offlineSinceMs ?? Date.now());
+  if (!tracker.alertSent && elapsedMs >= OFFLINE_ALERT_THRESHOLD_MS) {
+    await triggerAdminOfflineAlert(updated, elapsedMs);
+  }
+}
+
+export async function syncDeviceAndEvaluate(
+  deviceId: number,
+  options?: { fromPoller?: boolean }
+): Promise<{
   ok: boolean;
   error?: string;
   device?: typeof gpsDevices.$inferSelect;
@@ -446,11 +622,86 @@ export async function syncDeviceAndEvaluate(deviceId: number): Promise<{
 
   const res = await resolveRealTracker(dev.trackerLink, dev.pin);
   if (!res.ok || res.lat === undefined || res.lng === undefined) {
+    const prevObs = deviceRemoteObservations.get(dev.id);
+    if (prevObs) {
+      deviceRemoteObservations.set(dev.id, { ...prevObs, wasUpstreamError: true });
+    }
+    const existingTracker = deviceOfflineTracker.get(dev.id);
+    const offlineSince =
+      existingTracker?.offlineSinceMs ?? Date.now();
+    await markDeviceOfflineAndCheckAlert(dev, 'Offline (No GPS signal)', offlineSince);
     return { ok: false, error: res.error || 'Could not retrieve live GPS location.' };
   }
 
+  const nowMs = Date.now();
+  const remoteDatetime = res.datetime?.trim() || null;
+  const prevObs = deviceRemoteObservations.get(dev.id);
+  const datetimeChanged = Boolean(prevObs && remoteDatetime && prevObs.lastDatetime !== remoteDatetime);
+  const coordsChanged = Boolean(
+    prevObs &&
+      prevObs.lastLat !== null &&
+      prevObs.lastLng !== null &&
+      (Math.abs(res.lat - prevObs.lastLat) > 1e-6 || Math.abs(res.lng - prevObs.lastLng) > 1e-6)
+  );
+  const telemetryChanged = Boolean(
+    prevObs &&
+      ((res.battery && prevObs.lastBattery !== res.battery) ||
+        (res.accuracy && prevObs.lastAccuracy !== res.accuracy))
+  );
+  const recoveredFromError = Boolean(prevObs?.wasUpstreamError);
+  const isManualSync = !options?.fromPoller;
+  const hasFreshActivity =
+    isManualSync ||
+    !prevObs ||
+    datetimeChanged ||
+    coordsChanged ||
+    telemetryChanged ||
+    recoveredFromError;
+
   const lastUpdate = `${res.datetime || 'Live'} (${res.accuracy || '±GPS'})`;
-  const nowIso = res.isoTimestamp || new Date().toISOString();
+  const serverNowIso = new Date(nowMs).toISOString();
+
+  if (!hasFreshActivity && prevObs) {
+    const staleMs = nowMs - prevObs.lastChangedAtMs;
+    if (staleMs >= OFFLINE_ALERT_THRESHOLD_MS) {
+      const staleUpdateLabel = `${res.datetime || 'Last fix'} (Offline > 1m)`;
+      const [staleUpdated] = await db
+        .update(gpsDevices)
+        .set({
+          androidId: res.androidId || dev.androidId,
+          lat: res.lat,
+          lng: res.lng,
+          battery: res.battery ?? dev.battery,
+          isCharging: res.isCharging ?? dev.isCharging,
+          accuracy: res.accuracy ?? dev.accuracy,
+          accuracyMeters: res.accuracyMeters ?? dev.accuracyMeters,
+          status: 'OFFLINE',
+          isRealTrackerLive: true,
+          lastUpdate: staleUpdateLabel,
+        })
+        .where(eq(gpsDevices.id, dev.id))
+        .returning();
+
+      await markDeviceOfflineAndCheckAlert(
+        staleUpdated || dev,
+        staleUpdateLabel,
+        prevObs.lastChangedAtMs
+      );
+      return { ok: false, error: 'Location has been offline for over 1 minute.' };
+    }
+
+    // Within 1-minute grace window while waiting for next phone location ping: keep current ONLINE status
+    return { ok: true, device: dev };
+  }
+
+  markDeviceRemoteObserved(dev.id, {
+    datetime: remoteDatetime,
+    lat: res.lat,
+    lng: res.lng,
+    battery: res.battery,
+    accuracy: res.accuracy,
+  });
+  recordDeviceStatusChange(dev.id, 'ONLINE', serverNowIso);
 
   const [updated] = await db
     .update(gpsDevices)
@@ -464,7 +715,7 @@ export async function syncDeviceAndEvaluate(deviceId: number): Promise<{
       accuracyMeters: res.accuracyMeters ?? dev.accuracyMeters,
       status: 'ONLINE',
       isRealTrackerLive: true,
-      lastGpsTimestamp: nowIso,
+      lastGpsTimestamp: serverNowIso,
       lastUpdate,
     })
     .where(eq(gpsDevices.id, dev.id))
@@ -477,7 +728,7 @@ export async function syncDeviceAndEvaluate(deviceId: number): Promise<{
     lng: res.lng,
     accuracyMeters: res.accuracyMeters ?? null,
     battery: res.battery ?? null,
-    recordedAt: nowIso,
+    recordedAt: serverNowIso,
   });
 
   let proximity: ProximitySummary | undefined;
@@ -488,7 +739,7 @@ export async function syncDeviceAndEvaluate(deviceId: number): Promise<{
       lat: res.lat,
       lng: res.lng,
       gpsStatus: 'ONLINE',
-      lastGpsTimestamp: nowIso,
+      lastGpsTimestamp: serverNowIso,
     });
   }
 
@@ -533,15 +784,43 @@ export async function ensureTrackerPollingLoop(): Promise<void> {
     pollingTimer = setInterval(async () => {
       try {
         const currentSchool = await getSingletonSchool();
-        if (!currentSchool || !currentSchool.livePollingEnabled) return;
+        if (!currentSchool) return;
 
-        const liveDevices = await db
-          .select()
-          .from(gpsDevices)
-          .where(and(eq(gpsDevices.status, 'ONLINE'), eq(gpsDevices.isRealTrackerLive, true)));
+        const allDevices = await db.select().from(gpsDevices);
 
-        for (const dev of liveDevices) {
-          await syncDeviceAndEvaluate(dev.id);
+        if (currentSchool.livePollingEnabled) {
+          const liveDevices = allDevices.filter((d) => d.isRealTrackerLive);
+          for (const dev of liveDevices) {
+            await syncDeviceAndEvaluate(dev.id, { fromPoller: true });
+          }
+        }
+
+        // Check all devices for >1 minute offline outages (including manual OFFLINE or telemetry timeout)
+        for (const dev of allDevices) {
+          if (dev.status !== 'ONLINE') {
+            const tracker = deviceOfflineTracker.get(dev.id);
+            if (
+              tracker &&
+              tracker.offlineSinceMs !== null &&
+              !tracker.alertSent &&
+              Date.now() - tracker.offlineSinceMs >= OFFLINE_ALERT_THRESHOLD_MS
+            ) {
+              await triggerAdminOfflineAlert(dev, Date.now() - tracker.offlineSinceMs);
+            }
+          } else if (!dev.isRealTrackerLive && dev.lastGpsTimestamp) {
+            const parsedMs = Date.parse(dev.lastGpsTimestamp);
+            if (
+              !Number.isNaN(parsedMs) &&
+              Date.now() - parsedMs > OFFLINE_ALERT_THRESHOLD_MS &&
+              Date.now() - parsedMs <= 15 * 60 * 1000
+            ) {
+              await markDeviceOfflineAndCheckAlert(
+                dev,
+                'Offline (Location timeout > 1m)',
+                parsedMs
+              );
+            }
+          }
         }
       } catch (err) {
         console.error('Background REAL TRACKER poll error:', err);

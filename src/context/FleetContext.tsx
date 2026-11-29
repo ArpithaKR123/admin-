@@ -42,6 +42,9 @@ interface FleetContextValue {
   triggerFocusBus: (busId?: number | null) => void;
   toastMessage: string | null;
   showToast: (msg: string) => void;
+  dismissToast: () => void;
+  urgentAlert: AlertNotification | null;
+  dismissUrgentAlert: () => void;
   fleetRevision: number;
   adminPasswordRequired: boolean;
   hasCustomAdminPassword: boolean;
@@ -217,6 +220,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [selectedBusId, setSelectedBusId] = useState<number | null>(null);
   const [focusBusTrigger, setFocusBusTrigger] = useState<number>(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [urgentAlert, setUrgentAlert] = useState<AlertNotification | null>(null);
   const [fleetRevision, setFleetRevision] = useState<number>(0);
   const [adminPasswordRequired, setAdminPasswordRequired] = useState<boolean>(false);
   const [hasCustomAdminPassword, setHasCustomAdminPassword] = useState<boolean>(false);
@@ -231,11 +235,35 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const socketRef = useRef<Socket | null>(null);
   const stateRef = useRef<FleetState | null>(null);
   stateRef.current = state;
+  const userRef = useRef<SessionUser | null>(null);
+  userRef.current = user;
+  const urgentAlertRef = useRef<AlertNotification | null>(null);
+  urgentAlertRef.current = urgentAlert;
+  const toastTimerRef = useRef<number | null>(null);
   const cloudReconciledKeyRef = useRef<string | null>(null);
   const explicitResetRef = useRef<boolean>(false);
 
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToastMessage(null);
+  }, []);
+
+  const dismissUrgentAlert = useCallback(() => {
+    setUrgentAlert(null);
+  }, []);
+
   const showToast = useCallback((msg: string) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
     setToastMessage(msg);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 6000);
   }, []);
 
   
@@ -583,9 +611,11 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setAuthToken(null);
     setUser(null);
     setState(null);
+    setUrgentAlert(null);
+    dismissToast();
     setCurrentPage('login');
     refreshAuthStatus().catch(() => {});
-  }, [refreshAuthStatus]);
+  }, [dismissToast, refreshAuthStatus]);
 
   // Keep Firebase Auth state synchronized across reloads/restarts
   useEffect(() => {
@@ -830,6 +860,13 @@ useEffect(() => {
             ),
           };
         });
+        if (payload.status === 'ONLINE') {
+          const currAlert = urgentAlertRef.current;
+          if (currAlert && (currAlert.busId === null || currAlert.busId === payload.busId)) {
+            setUrgentAlert(null);
+            showToast('GPS location is back ONLINE');
+          }
+        }
       }
     );
 
@@ -879,7 +916,11 @@ useEffect(() => {
           notifications: [notif, ...prev.notifications],
         };
       });
-      showToast(notif.message);
+      if (notif.type === 'gps_off' && userRef.current?.role === 'admin') {
+        setUrgentAlert(notif);
+      } else {
+        showToast(notif.message);
+      }
       if (
         typeof window !== 'undefined' &&
         'Notification' in window &&
@@ -1080,12 +1121,15 @@ useEffect(() => {
     const data = (await res.json()) as {
       ok: boolean;
       error?: string;
-      device?: { name: string; lat: number; lng: number };
+      device?: { id?: number; busId?: number | null; name: string; lat: number; lng: number };
     };
     if (!res.ok || !data.ok || !data.device) {
       showToast(data.error || 'Could not fetch live location for this device');
       return false;
     }
+    setUrgentAlert((curr) =>
+      curr && (curr.busId === null || curr.busId === data.device?.busId) ? null : curr
+    );
     await refreshState();
     showToast(
       `Synced live coordinates for ${data.device.name}: ${data.device.lat.toFixed(
@@ -1139,6 +1183,9 @@ useEffect(() => {
       if (!res.ok || !data.ok) {
         return { ok: false, error: data.error || 'Failed to verify tracker link and PIN.' };
       }
+      setUrgentAlert((curr) =>
+        curr && (!data.busId || curr.busId === null || curr.busId === data.busId) ? null : curr
+      );
       await refreshState();
       if (data.busId) {
         setSelectedBusId(data.busId);
@@ -1405,6 +1452,9 @@ useEffect(() => {
       triggerFocusBus,
       toastMessage,
       showToast,
+      dismissToast,
+      urgentAlert,
+      dismissUrgentAlert,
       fleetRevision,
       adminPasswordRequired,
       hasCustomAdminPassword,
@@ -1462,6 +1512,10 @@ useEffect(() => {
       selectedBusId,
       focusBusTrigger,
       toastMessage,
+      showToast,
+      dismissToast,
+      urgentAlert,
+      dismissUrgentAlert,
       fleetRevision,
       adminPasswordRequired,
       hasCustomAdminPassword,

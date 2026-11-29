@@ -25,6 +25,7 @@ import {
   Compass,
   Cloud,
   CloudOff,
+  WifiOff,
 } from 'lucide-react';
 
 interface NavItem {
@@ -48,6 +49,9 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
     setCurrentPage,
     logout,
     toastMessage,
+    dismissToast,
+    urgentAlert,
+    dismissUrgentAlert,
   } = useFleet();
   const { t } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -397,13 +401,70 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
         </div>
       </nav>
 
-      {toastMessage && (
+      {urgentAlert && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="fixed bottom-20 lg:bottom-5 right-4 sm:right-5 z-50 bg-red-50 text-red-950 px-4 py-3.5 rounded-lg shadow-xl border-2 border-light-error max-w-md w-[calc(100vw-2rem)] sm:w-auto flex items-start gap-3"
+        >
+          <div className="w-8 h-8 rounded-md bg-light-error/15 text-light-error flex items-center justify-center shrink-0 mt-0.5">
+            <WifiOff className="w-4 h-4" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-start justify-between gap-2">
+              <p className="font-title text-[13px] font-bold text-red-950 leading-snug">
+                {urgentAlert.title}
+              </p>
+              <button
+                type="button"
+                onClick={dismissUrgentAlert}
+                aria-label="Dismiss offline location alert"
+                className="p-0.5 rounded text-red-700 hover:bg-red-100 shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-[12.5px] text-red-900 mt-1 leading-relaxed">
+              {urgentAlert.message}
+            </p>
+            <div className="mt-2.5 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  handleNavigate('notifications');
+                  dismissUrgentAlert();
+                }}
+                className="px-2.5 py-1 rounded bg-light-error text-white text-[12px] font-semibold hover:opacity-95"
+              >
+                Open Alerts
+              </button>
+              <button
+                type="button"
+                onClick={dismissUrgentAlert}
+                className="px-2.5 py-1 rounded border border-red-300 bg-white text-red-900 text-[12px] font-medium hover:bg-red-100/60"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toastMessage && !urgentAlert && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 lg:bottom-5 right-4 sm:right-5 z-50 bg-light-primary text-white px-4 py-2.5 rounded-md shadow-lg border border-navy-sidebar-active text-[13px] font-medium max-w-md"
+          className="fixed bottom-20 lg:bottom-5 right-4 sm:right-5 z-50 bg-light-primary text-white px-4 py-2.5 rounded-md shadow-lg border border-navy-sidebar-active text-[13px] font-medium max-w-md flex items-center gap-3"
         >
-          {toastMessage}
+          <span className="flex-1">{toastMessage}</span>
+          <button
+            type="button"
+            onClick={dismissToast}
+            aria-label="Dismiss notification"
+            className="p-0.5 rounded hover:bg-white/15 text-white/80 hover:text-white shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
     </div>

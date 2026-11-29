@@ -45,9 +45,12 @@ import {
 } from './src/server/seed.ts';
 import {
   buildScopedFleetState,
+  clearDeviceOfflineTracker,
   ensureTrackerPollingLoop,
   evaluateBusGeofenceAndAlert,
   getSingletonSchool,
+  markDeviceRemoteObserved,
+  recordDeviceStatusChange,
   setSocketIO,
   syncDeviceAndEvaluate,
 } from './src/server/fleetService.ts';
@@ -1273,6 +1276,11 @@ async function startServer() {
       await db.delete(gpsLocationHistory).where(eq(gpsLocationHistory.busId, busId));
 
       if (deleteGps) {
+        const removedDevices = await db
+          .select({ id: gpsDevices.id })
+          .from(gpsDevices)
+          .where(eq(gpsDevices.busId, busId));
+        removedDevices.forEach((d) => clearDeviceOfflineTracker(d.id));
         await db.delete(gpsDevices).where(eq(gpsDevices.busId, busId));
       } else {
         await db.update(gpsDevices).set({ busId: null }).where(eq(gpsDevices.busId, busId));
@@ -1560,7 +1568,7 @@ async function startServer() {
       const label = (b.name || resolved.deviceLabel || 'Tracked Phone').trim();
       const androidId = (resolved.androidId || `RT-${Date.now()}`).toUpperCase();
       const lastUpdate = `${resolved.datetime || 'Live'} (${resolved.accuracy || '±GPS'})`;
-      const nowIso = resolved.isoTimestamp || new Date().toISOString();
+      const nowIso = new Date().toISOString();
 
       let targetBusId = b.busId ?? null;
       let existingDevice: typeof gpsDevices.$inferSelect | undefined;
@@ -1697,6 +1705,16 @@ async function startServer() {
         lastGpsTimestamp: nowIso,
       });
 
+      markDeviceRemoteObserved(savedDevice.id, {
+        datetime: resolved.datetime,
+        lat: resolved.lat,
+        lng: resolved.lng,
+        battery: resolved.battery,
+        accuracy: resolved.accuracy,
+      });
+      recordDeviceStatusChange(savedDevice.id, 'ONLINE', nowIso);
+      await ensureTrackerPollingLoop();
+
       await emitFleetSync({
         reason: 'gps_device_paired',
         busIds: [targetBusId],
@@ -1769,16 +1787,49 @@ async function startServer() {
   app.patch('/api/gps-devices/:id/status', requireAdmin, async (req: Request, res: Response) => {
     try {
       const id = Number(req.params.id);
-      const status = String((req.body as { status?: string })?.status || 'OFFLINE');
+      if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({ ok: false, error: 'Valid GPS device ID is required.' });
+        return;
+      }
+      const rawStatus = String((req.body as { status?: string })?.status || 'OFFLINE');
+      const allowedStatuses = new Set(['ONLINE', 'OFFLINE', 'GPS UNAVAILABLE']);
+      const status = allowedStatuses.has(rawStatus) ? rawStatus : 'OFFLINE';
+      const nowIso = new Date().toISOString();
       const [updated] = await db
         .update(gpsDevices)
         .set({
           status,
           lastUpdate: status === 'ONLINE' ? 'Just now (±6m)' : `${status} (Manual)`,
-          lastGpsTimestamp: status === 'ONLINE' ? new Date().toISOString() : undefined,
+          ...(status === 'ONLINE' ? { lastGpsTimestamp: nowIso } : {}),
         })
         .where(eq(gpsDevices.id, id))
         .returning();
+
+      if (!updated) {
+        res.status(404).json({ ok: false, error: 'GPS device not found.' });
+        return;
+      }
+
+      recordDeviceStatusChange(updated.id, status, updated.lastGpsTimestamp);
+      await ensureTrackerPollingLoop();
+
+      const gpsPayload = {
+        deviceId: updated.id,
+        busId: updated.busId,
+        lat: updated.lat,
+        lng: updated.lng,
+        battery: updated.battery,
+        isCharging: updated.isCharging,
+        accuracy: updated.accuracy,
+        status: updated.status,
+        lastUpdate: updated.lastUpdate,
+        lastGpsTimestamp: updated.lastGpsTimestamp,
+      };
+      io.to('admin').emit('fleet:gps_update', gpsPayload);
+      if (updated.busId) {
+        io.to(`bus:${updated.busId}`).emit('fleet:gps_update', gpsPayload);
+      }
+
       res.json({ ok: true, device: updated });
     } catch {
       res.status(500).json({ ok: false, error: 'Database query failed.' });
@@ -1836,6 +1887,9 @@ async function startServer() {
         })
         .where(eq(gpsDevices.id, dev.id))
         .returning();
+
+      recordDeviceStatusChange(dev.id, 'ONLINE', nowIso);
+      await ensureTrackerPollingLoop();
 
       await db.insert(gpsLocationHistory).values({
         gpsDeviceId: dev.id,
@@ -2901,6 +2955,7 @@ async function startServer() {
       await db.delete(routes).where(inArray(routes.name, demoRouteNames));
 
       if (demoDeviceIds.length > 0) {
+        demoDeviceIds.forEach((id) => clearDeviceOfflineTracker(id));
         await db
           .delete(gpsLocationHistory)
           .where(inArray(gpsLocationHistory.gpsDeviceId, demoDeviceIds));
@@ -3386,6 +3441,7 @@ async function startServer() {
   const port = Number(process.env.PORT || 3000);
   httpServer.listen(port, '0.0.0.0', () => {
     console.log(`NEXVIA Single-School Fleet Command listening on http://0.0.0.0:${port}`);
+    ensureTrackerPollingLoop().catch(() => {});
   });
 
   const shutdown = async () => {
