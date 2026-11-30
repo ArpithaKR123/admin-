@@ -3,7 +3,7 @@ import { useFleet } from '../context/FleetContext';
 import { Modal } from '../components/Modal';
 import { GpsStatusBadge, ProximityBadge } from '../components/StatusBadge';
 import { SatelliteMapCanvas } from '../components/SatelliteMapCanvas';
-import { PhoneCall, Plus, Search, MapPin, Save, AlertTriangle, CheckCircle2, Trash2 } from 'lucide-react';
+import { PhoneCall, Plus, Search, MapPin, Save, AlertTriangle, CheckCircle2, Trash2, Pencil } from 'lucide-react';
 import type { Bus } from '../types/fleet';
 
 export const SchoolSettingsPage: React.FC = () => {
@@ -301,11 +301,13 @@ export const SchoolSettingsPage: React.FC = () => {
 };
 
 export const BusManagementPage: React.FC = () => {
-  const { state, addBus, deleteBus } = useFleet();
+  const { state, addBus, updateBus, deleteBus } = useFleet();
   if (!state) return null;
 
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingBus, setEditingBus] = useState<Bus | null>(null);
+  const [savingBus, setSavingBus] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Bus | null>(null);
   const [alsoDeleteGps, setAlsoDeleteGps] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -325,21 +327,50 @@ export const BusManagementPage: React.FC = () => {
     return true;
   });
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const openCreateModal = () => {
+    setEditingBus(null);
+    setReg('');
+    setBusName('');
+    setCapacity('40');
+    setDriverId('');
+    setRouteId('');
+    setGpsDeviceId('');
+    setModalOpen(true);
+  };
+
+  const openEditModal = (bus: Bus) => {
+    setEditingBus(bus);
+    setReg(bus.reg);
+    setBusName(bus.name);
+    setCapacity(String(bus.capacity || 40));
+    setDriverId(bus.driverId ? String(bus.driverId) : '');
+    setRouteId(bus.routeId ? String(bus.routeId) : '');
+    setGpsDeviceId(bus.gpsDeviceId ? String(bus.gpsDeviceId) : '');
+    setModalOpen(true);
+  };
+
+  const handleSaveBus = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reg.trim() || !busName.trim()) return;
-    const ok = await addBus({
+    setSavingBus(true);
+    const payload = {
       reg: reg.trim().toUpperCase(),
       name: busName.trim(),
       capacity: Math.max(10, Number(capacity) || 40),
       driverId: driverId ? Number(driverId) : null,
       routeId: routeId ? Number(routeId) : null,
       gpsDeviceId: gpsDeviceId ? Number(gpsDeviceId) : null,
-    });
+    };
+    const ok = editingBus
+      ? await updateBus(editingBus.id, payload)
+      : await addBus(payload);
+    setSavingBus(false);
     if (ok) {
       setModalOpen(false);
+      setEditingBus(null);
       setReg('');
       setBusName('');
+      setCapacity('40');
       setDriverId('');
       setRouteId('');
       setGpsDeviceId('');
@@ -359,7 +390,7 @@ export const BusManagementPage: React.FC = () => {
         </div>
         <button
           type="button"
-          onClick={() => setModalOpen(true)}
+          onClick={openCreateModal}
           className="inline-flex items-center gap-2 px-4 py-2 rounded bg-light-primary text-white hover:bg-light-primary-container text-[13px] font-semibold transition-colors"
         >
           <Plus className="w-4 h-4" />
@@ -444,17 +475,27 @@ export const BusManagementPage: React.FC = () => {
                         {gps ? <GpsStatusBadge status={gps.status} /> : <span className="text-light-outline text-[12px]">Unpaired</span>}
                       </td>
                       <td className="px-4 py-2.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAlsoDeleteGps(false);
-                            setDeleteTarget(bus);
-                          }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-error/40 text-light-error hover:bg-light-error-container/50 text-[12px] font-semibold"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Delete</span>
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(bus)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container text-[12px] font-semibold"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAlsoDeleteGps(false);
+                              setDeleteTarget(bus);
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-error/40 text-light-error hover:bg-light-error-container/50 text-[12px] font-semibold"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Delete</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -465,8 +506,17 @@ export const BusManagementPage: React.FC = () => {
         </div>
       </section>
 
-      <Modal open={modalOpen} title="Register School Bus" onClose={() => setModalOpen(false)}>
-        <form onSubmit={handleCreate} className="flex flex-col gap-4">
+      <Modal
+        open={modalOpen}
+        title={editingBus ? `Edit Bus — ${editingBus.reg}` : 'Register School Bus'}
+        onClose={() => {
+          if (!savingBus) {
+            setModalOpen(false);
+            setEditingBus(null);
+          }
+        }}
+      >
+        <form onSubmit={handleSaveBus} className="flex flex-col gap-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="flex flex-col gap-1">
               <span className="text-[12px] font-semibold">Registration Plate</span>
@@ -556,16 +606,21 @@ export const BusManagementPage: React.FC = () => {
           <footer className="flex justify-end gap-2 pt-3 border-t border-light-outline-variant">
             <button
               type="button"
-              onClick={() => setModalOpen(false)}
-              className="px-4 py-2 rounded border border-light-outline-variant text-[13px] font-semibold"
+              disabled={savingBus}
+              onClick={() => {
+                setModalOpen(false);
+                setEditingBus(null);
+              }}
+              className="px-4 py-2 rounded border border-light-outline-variant text-[13px] font-semibold disabled:opacity-60"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded bg-light-primary text-white text-[13px] font-semibold"
+              disabled={savingBus}
+              className="px-4 py-2 rounded bg-light-primary text-white text-[13px] font-semibold disabled:opacity-60"
             >
-              Register Bus
+              {savingBus ? 'Saving...' : editingBus ? 'Update Bus' : 'Register Bus'}
             </button>
           </footer>
         </form>

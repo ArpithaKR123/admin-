@@ -101,6 +101,8 @@ export interface GpsDevice {
   isCharging?: boolean | null;
   accuracy?: string | null;
   accuracyMeters?: number | null;
+  speedKmh?: number | null;
+  heading?: number | null;
   isRealTrackerLive?: boolean;
 }
 
@@ -129,6 +131,7 @@ export interface BusStop {
   name: string;
   routeId: number;
   pickupTime: string;
+  dropOffTime?: string | null;
   lat: number;
   lng: number;
   stopOrder: number;
@@ -178,6 +181,7 @@ export interface Trip {
   notes?: string | null;
   startLocation?: { lat: number; lng: number } | null;
   pickedUpStudentIds?: number[];
+  droppedOffStudentIds?: number[];
 }
 
 export interface CombinedPickupStudent {
@@ -186,11 +190,16 @@ export interface CombinedPickupStudent {
   admissionNo?: string;
   className?: string;
   pickupAddress: string;
+  dropOffAddress?: string;
   lat: number;
   lng: number;
+  dropOffLat?: number;
+  dropOffLng?: number;
   stopId: number | null;
   pickedUp: boolean;
   pickedUpAt: string | null;
+  droppedOff: boolean;
+  droppedOffAt: string | null;
   isOwnChild?: boolean;
 }
 
@@ -201,8 +210,12 @@ export interface CombinedPickupStop {
   lat: number;
   lng: number;
   stopId: number | null;
+  pickupTime?: string | null;
+  dropOffTime?: string | null;
   allPickedUp: boolean;
   pickedUpCount: number;
+  allDroppedOff: boolean;
+  droppedOffCount: number;
   totalStudents: number;
   distanceFromPrevMeters?: number | null;
   durationFromPrevSec?: number | null;
@@ -223,6 +236,7 @@ export interface CombinedBusRouteData {
   tripId: number | null;
   tripCode: string | null;
   tripStatus: TripStatus | null;
+  tripMode: 'pickup' | 'dropoff';
   busStartLocation: {
     lat: number;
     lng: number;
@@ -242,10 +256,13 @@ export interface CombinedBusRouteData {
   };
   orderedStops: CombinedPickupStop[];
   nextStop: CombinedPickupStop | null;
+  nextDropOffStop: CombinedPickupStop | null;
   allStudentsCollected: boolean;
+  allStudentsDroppedOff: boolean;
   totalAssignedStudents: number;
   validAssignedStudents: number;
   pickedUpStudentCount: number;
+  droppedOffStudentCount: number;
   excludedStudents: ExcludedPickupStudent[];
   optimizationStatus:
     | 'osrm_trip'

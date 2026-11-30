@@ -7,7 +7,12 @@ import {
   signOut,
   type User
 } from 'firebase/auth';
-import { firebaseAuth, googleAuthProvider, testFirestoreConnection } from '../lib/firebase';
+import {
+  firebaseAuth,
+  googleAuthProvider,
+  isFirestoreUnavailableError,
+  testFirestoreConnection,
+} from '../lib/firebase';
 import {
   ensureAdminDoc,
   isServerStateEmpty,
@@ -45,6 +50,8 @@ interface FleetContextValue {
   dismissToast: () => void;
   urgentAlert: AlertNotification | null;
   dismissUrgentAlert: () => void;
+  onlineAlert: AlertNotification | null;
+  dismissOnlineAlert: () => void;
   fleetRevision: number;
   adminPasswordRequired: boolean;
   hasCustomAdminPassword: boolean;
@@ -80,6 +87,17 @@ interface FleetContextValue {
     routeId?: number | null;
     gpsDeviceId?: number | null;
   }) => Promise<boolean>;
+  updateBus: (
+    busId: number,
+    payload: {
+      reg: string;
+      name: string;
+      capacity: number;
+      driverId?: number | null;
+      routeId?: number | null;
+      gpsDeviceId?: number | null;
+    }
+  ) => Promise<boolean>;
   deleteBus: (busId: number, deleteGps?: boolean) => Promise<boolean>;
   addDriver: (payload: {
     name: string;
@@ -103,6 +121,18 @@ interface FleetContextValue {
   resolveTrackerLink: (trackerLink: string, pin: string) => Promise<ResolvedTrackerLocation>;
   refreshGpsDevice: (deviceId: number) => Promise<boolean>;
   updateGpsStatus: (deviceId: number, status: GpsConnectionStatus) => Promise<boolean>;
+  updateGpsDevice: (
+    deviceId: number,
+    payload: {
+      name?: string;
+      androidId?: string;
+      trackerLink?: string;
+      pin?: string;
+      busId?: number | null;
+      driverId?: number | null;
+    }
+  ) => Promise<boolean>;
+  deleteGpsDevice: (deviceId: number) => Promise<boolean>;
   assignGpsDevice: (
     deviceId: number,
     busId: number | null,
@@ -135,9 +165,24 @@ interface FleetContextValue {
     name: string;
     routeId: number;
     pickupTime: string;
+    dropOffTime?: string | null;
     lat: number;
     lng: number;
+    stopOrder?: number;
   }) => Promise<boolean>;
+  updateBusStop: (
+    stopId: number,
+    payload: {
+      name: string;
+      routeId: number;
+      pickupTime: string;
+      dropOffTime?: string | null;
+      lat: number;
+      lng: number;
+      stopOrder?: number;
+    }
+  ) => Promise<boolean>;
+  deleteBusStop: (stopId: number) => Promise<boolean>;
   addStudent: (payload: {
     admissionNo: string;
     name: string;
@@ -196,15 +241,37 @@ interface FleetContextValue {
     busId: number;
     status?: TripStatus;
   }) => Promise<boolean>;
+  updateTrip: (
+    tripId: number,
+    payload: {
+      tripCode?: string;
+      shift: 'Morning' | 'Afternoon';
+      busId: number;
+      driverId?: number | null;
+      routeId?: number | null;
+      status: TripStatus;
+    }
+  ) => Promise<boolean>;
+  deleteTrip: (tripId: number) => Promise<boolean>;
   updateTripStatus: (tripId: number, status: TripStatus) => Promise<boolean>;
-  getCombinedBusRoute: (busId: number) => Promise<CombinedBusRouteData | null>;
+  getCombinedBusRoute: (
+    busId: number,
+    mode?: 'pickup' | 'dropoff'
+  ) => Promise<CombinedBusRouteData | null>;
   confirmStudentPickup: (
     tripId: number,
     studentIds: number[],
     collected: boolean
   ) => Promise<boolean>;
+  confirmStudentDropOff: (
+    tripId: number,
+    studentIds: number[],
+    droppedOff: boolean
+  ) => Promise<boolean>;
   markNotificationRead: (id: number) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
+  deleteNotification: (id: number) => Promise<boolean>;
+  clearNotifications: (readOnly?: boolean) => Promise<boolean>;
   resetDemoData: () => Promise<void>;
 }
 
@@ -221,6 +288,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [focusBusTrigger, setFocusBusTrigger] = useState<number>(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [urgentAlert, setUrgentAlert] = useState<AlertNotification | null>(null);
+  const [onlineAlert, setOnlineAlert] = useState<AlertNotification | null>(null);
   const [fleetRevision, setFleetRevision] = useState<number>(0);
   const [adminPasswordRequired, setAdminPasswordRequired] = useState<boolean>(false);
   const [hasCustomAdminPassword, setHasCustomAdminPassword] = useState<boolean>(false);
@@ -240,8 +308,13 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const urgentAlertRef = useRef<AlertNotification | null>(null);
   urgentAlertRef.current = urgentAlert;
   const toastTimerRef = useRef<number | null>(null);
+  const onlineAlertTimerRef = useRef<number | null>(null);
   const cloudReconciledKeyRef = useRef<string | null>(null);
   const explicitResetRef = useRef<boolean>(false);
+  const surfacedAlertIdsRef = useRef<Set<number>>(new Set());
+  const cloudRetryCountRef = useRef<number>(0);
+  const cloudRetryTimerRef = useRef<number | null>(null);
+  const refreshInFlightRef = useRef<Promise<{ token: string; user: SessionUser } | null> | null>(null);
 
   const dismissToast = useCallback(() => {
     if (toastTimerRef.current !== null) {
@@ -255,6 +328,25 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setUrgentAlert(null);
   }, []);
 
+  const dismissOnlineAlert = useCallback(() => {
+    if (onlineAlertTimerRef.current !== null) {
+      window.clearTimeout(onlineAlertTimerRef.current);
+      onlineAlertTimerRef.current = null;
+    }
+    setOnlineAlert(null);
+  }, []);
+
+  const triggerOnlineAlert = useCallback((notif: AlertNotification) => {
+    if (onlineAlertTimerRef.current !== null) {
+      window.clearTimeout(onlineAlertTimerRef.current);
+    }
+    setOnlineAlert(notif);
+    onlineAlertTimerRef.current = window.setTimeout(() => {
+      setOnlineAlert(null);
+      onlineAlertTimerRef.current = null;
+    }, 8000);
+  }, []);
+
   const showToast = useCallback((msg: string) => {
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
@@ -266,8 +358,49 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }, 6000);
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+      if (onlineAlertTimerRef.current !== null) window.clearTimeout(onlineAlertTimerRef.current);
+    };
+  }, []);
+
   
 
+
+  const refreshAccessSession = useCallback(async (): Promise<{
+    token: string;
+    user: SessionUser;
+  } | null> => {
+    if (refreshInFlightRef.current) {
+      return refreshInFlightRef.current;
+    }
+    const task = (async () => {
+      try {
+        const res = await fetch(apiUrl('/api/auth/refresh'), {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        });
+        if (!res.ok) return null;
+        const data = (await res.json()) as {
+          ok?: boolean;
+          token?: string;
+          user?: SessionUser;
+        };
+        if (!data.ok || !data.token || !data.user) return null;
+        setAuthToken(data.token);
+        setUser(data.user);
+        return { token: data.token, user: data.user };
+      } catch {
+        return null;
+      } finally {
+        refreshInFlightRef.current = null;
+      }
+    })();
+    refreshInFlightRef.current = task;
+    return task;
+  }, []);
 
   const apiFetch = useCallback(
     async (url: string, options: RequestInit = {}, overrideToken?: string) => {
@@ -276,49 +409,90 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!headers.has('Content-Type') && options.body) {
         headers.set('Content-Type', 'application/json');
       }
+      if (!headers.has('X-Requested-With')) {
+        headers.set('X-Requested-With', 'XMLHttpRequest');
+      }
       if (token) {
         headers.set('Authorization', `Bearer ${token}`);
       }
-      const res = await fetch(apiUrl(url), { ...options, headers });
-      if (
-        res.status === 401 &&
-        !overrideToken &&
-        user?.role === 'admin' &&
-        !adminPasswordRequired
-      ) {
-        try {
-          const reAuth = await fetch(apiUrl('/api/auth/login'), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ role: 'admin', email: user.email }),
-          });
-          const reData = (await reAuth.json()) as {
-            ok?: boolean;
-            token?: string;
-            user?: SessionUser;
-          };
-          if (reAuth.ok && reData.ok && reData.token) {
-            setAuthToken(reData.token);
-            if (reData.user) setUser(reData.user);
-            const retryHeaders = new Headers(options.headers || {});
-            if (!retryHeaders.has('Content-Type') && options.body) {
-              retryHeaders.set('Content-Type', 'application/json');
-            }
-            retryHeaders.set('Authorization', `Bearer ${reData.token}`);
-            return fetch(apiUrl(url), { ...options, headers: retryHeaders });
+      const res = await fetch(apiUrl(url), {
+        ...options,
+        credentials: 'include',
+        headers,
+      });
+      if (res.status === 401 && !overrideToken) {
+        const refreshed = await refreshAccessSession();
+        if (refreshed) {
+          const retryHeaders = new Headers(options.headers || {});
+          if (!retryHeaders.has('Content-Type') && options.body) {
+            retryHeaders.set('Content-Type', 'application/json');
           }
-        } catch {
-          // Fall through to original 401 response
+          if (!retryHeaders.has('X-Requested-With')) {
+            retryHeaders.set('X-Requested-With', 'XMLHttpRequest');
+          }
+          retryHeaders.set('Authorization', `Bearer ${refreshed.token}`);
+          return fetch(apiUrl(url), {
+            ...options,
+            credentials: 'include',
+            headers: retryHeaders,
+          });
+        }
+        if (user?.role === 'admin' && !adminPasswordRequired) {
+          try {
+            const reAuth = await fetch(apiUrl('/api/auth/login'), {
+              method: 'POST',
+              credentials: 'include',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+              },
+              body: JSON.stringify({ role: 'admin', email: user.email }),
+            });
+            const reData = (await reAuth.json()) as {
+              ok?: boolean;
+              token?: string;
+              user?: SessionUser;
+            };
+            if (reAuth.ok && reData.ok && reData.token) {
+              setAuthToken(reData.token);
+              if (reData.user) setUser(reData.user);
+              const retryHeaders = new Headers(options.headers || {});
+              if (!retryHeaders.has('Content-Type') && options.body) {
+                retryHeaders.set('Content-Type', 'application/json');
+              }
+              if (!retryHeaders.has('X-Requested-With')) {
+                retryHeaders.set('X-Requested-With', 'XMLHttpRequest');
+              }
+              retryHeaders.set('Authorization', `Bearer ${reData.token}`);
+              return fetch(apiUrl(url), {
+                ...options,
+                credentials: 'include',
+                headers: retryHeaders,
+              });
+            }
+          } catch {
+            // Fall through to original 401 response
+          }
+        }
+        if (user) {
+          setAuthToken(null);
+          setUser(null);
+          setState(null);
+          setCurrentPage('login');
         }
       }
       return res;
     },
-    [authToken, user?.role, user?.email, adminPasswordRequired]
+    [authToken, user, adminPasswordRequired, refreshAccessSession]
   );
 
   const fetchStateWithToken = useCallback(async (token: string) => {
     const res = await fetch(apiUrl('/api/fleet/state'), {
-      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'include',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'X-Requested-With': 'XMLHttpRequest',
+      },
     });
     if (!res.ok) return null;
     const data = (await res.json()) as { ok: boolean } & FleetState;
@@ -340,8 +514,44 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
     setSelectedBusId((prev) => prev ?? data.buses?.[0]?.id ?? null);
     setFleetRevision((v) => v + 1);
+    if (data.role === 'admin' && Array.isArray(data.notifications)) {
+      const devices = data.gpsDevices || [];
+      const latestOnlineNotif = data.notifications.find(
+        (n) => !n.read && n.type === 'trip' && n.title.startsWith('GPS Location Online')
+      );
+      const latestOfflineNotif = data.notifications.find(
+        (n) => !n.read && n.type === 'gps_off'
+      );
+      if (latestOnlineNotif && !surfacedAlertIdsRef.current.has(latestOnlineNotif.id)) {
+        const matchedDev = latestOnlineNotif.busId
+          ? devices.find((d) => d.busId === latestOnlineNotif.busId)
+          : devices.find((d) => d.status === 'ONLINE');
+        const supersededByOffline = data.notifications.some(
+          (n) =>
+            n.type === 'gps_off' &&
+            n.id > latestOnlineNotif.id &&
+            (!latestOnlineNotif.busId || n.busId === latestOnlineNotif.busId)
+        );
+        if (
+          !supersededByOffline &&
+          matchedDev?.status === 'ONLINE'
+        ) {
+          surfacedAlertIdsRef.current.add(latestOnlineNotif.id);
+          triggerOnlineAlert(latestOnlineNotif);
+        }
+      }
+      if (latestOfflineNotif && !surfacedAlertIdsRef.current.has(latestOfflineNotif.id)) {
+        const matchedDev = latestOfflineNotif.busId
+          ? devices.find((d) => d.busId === latestOfflineNotif.busId)
+          : undefined;
+        if (!matchedDev || matchedDev.status !== 'ONLINE') {
+          surfacedAlertIdsRef.current.add(latestOfflineNotif.id);
+          setUrgentAlert(latestOfflineNotif);
+        }
+      }
+    }
     return data;
-  }, []);
+  }, [triggerOnlineAlert]);
 
   const refreshState = useCallback(async () => {
     if (!authToken) return;
@@ -350,7 +560,9 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const refreshAuthStatus = useCallback(async () => {
     try {
-      const res = await fetch(apiUrl('/api/auth/status'));
+      const res = await fetch(apiUrl('/api/auth/status'), {
+        credentials: 'include',
+      });
       if (!res.ok) return null;
       const data = (await res.json()) as {
         ok?: boolean;
@@ -377,7 +589,11 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       try {
         const res = await fetch(apiUrl('/api/auth/login'), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+          },
           body: JSON.stringify({ role: 'admin', email, password }),
         });
         const data = (await res.json()) as {
@@ -411,7 +627,11 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       try {
         const res = await fetch(apiUrl('/api/auth/admin/setup'), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+          },
           body: JSON.stringify({ email, password, name }),
         });
         const data = (await res.json()) as {
@@ -450,6 +670,8 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ok: boolean;
           email?: string;
           hasCustomAdminPassword?: boolean;
+          token?: string;
+          user?: SessionUser;
           error?: string;
         };
         if (!res.ok || !data.ok) {
@@ -457,17 +679,22 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
         setAdminPasswordRequired(true);
         setHasCustomAdminPassword(true);
-        if (data.email) {
+        if (data.token) {
+          setAuthToken(data.token);
+        }
+        if (data.user) {
+          setUser(data.user);
+        } else if (data.email) {
           setUser((prev) => (prev && prev.role === 'admin' ? { ...prev, email: data.email! } : prev));
         }
-        await refreshState();
+        await (data.token ? fetchStateWithToken(data.token) : refreshState());
         showToast('Manual administrator email & password saved.');
         return { ok: true };
       } catch {
         return { ok: false, error: 'Unable to reach the NEXVIA server. Please try again.' };
       }
     },
-    [apiFetch, refreshState, showToast]
+    [apiFetch, fetchStateWithToken, refreshState, showToast]
   );
 
   const loginAsParent = useCallback(
@@ -475,7 +702,11 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       try {
         const res = await fetch(apiUrl('/api/auth/login'), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+          },
           body: JSON.stringify({ role: 'parent', email, phone }),
         });
         const data = (await res.json()) as {
@@ -508,7 +739,11 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const idToken = await cred.user.getIdToken();
         const res = await fetch(apiUrl('/api/auth/google'), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+          },
           body: JSON.stringify({ idToken, preferredRole }),
         });
         const data = (await res.json()) as {
@@ -601,10 +836,28 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [cloudSyncError, showToast]);
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    const currentToken = authToken;
+    try {
+      await fetch(apiUrl('/api/auth/logout'), {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          ...(currentToken ? { Authorization: `Bearer ${currentToken}` } : {}),
+        },
+      });
+    } catch {
+      // Proceed with local logout even if network fails
+    }
     signOut(firebaseAuth).catch(() => {});
     resetFirestoreSyncCache();
     cloudReconciledKeyRef.current = null;
+    cloudRetryCountRef.current = 0;
+    if (cloudRetryTimerRef.current !== null) {
+      window.clearTimeout(cloudRetryTimerRef.current);
+      cloudRetryTimerRef.current = null;
+    }
     setCloudSyncConnected(false);
     setCloudSyncError(null);
     setFirebaseUser(null);
@@ -612,10 +865,12 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setUser(null);
     setState(null);
     setUrgentAlert(null);
+    surfacedAlertIdsRef.current.clear();
+    dismissOnlineAlert();
     dismissToast();
     setCurrentPage('login');
     refreshAuthStatus().catch(() => {});
-  }, [dismissToast, refreshAuthStatus]);
+  }, [authToken, dismissOnlineAlert, dismissToast, refreshAuthStatus]);
 
   // Keep Firebase Auth state synchronized across reloads/restarts
   useEffect(() => {
@@ -712,6 +967,7 @@ useEffect(() => {
         }
 
         if (!cancelled) {
+          cloudRetryCountRef.current = 0;
           cloudReconciledKeyRef.current = reconcileKey;
           setCloudSyncConnected(true);
           setCloudSyncError(null);
@@ -725,15 +981,30 @@ useEffect(() => {
         } catch {
           // Plain error
         }
+        const transientOffline = isFirestoreUnavailableError(err) || isFirestoreUnavailableError(readable);
         console.warn('Firestore reconciliation error:', readable);
         if (!cancelled) {
           setCloudSyncConnected(false);
-          setCloudSyncError(
-            readable.includes('permission')
-              ? `Signed-in Google account (${firebaseUser.email}) does not have Firestore Admin permission. Sign in with krarpitha812@gmail.com.`
-              : readable
-          );
-          showToast('Cloud sync failed: ' + readable);
+          if (transientOffline) {
+            setCloudSyncError('Cloud Firestore is temporarily unreachable. Retrying automatically...');
+            if (cloudRetryCountRef.current < 3) {
+              cloudRetryCountRef.current += 1;
+              if (cloudRetryTimerRef.current !== null) {
+                window.clearTimeout(cloudRetryTimerRef.current);
+              }
+              cloudRetryTimerRef.current = window.setTimeout(() => {
+                cloudRetryTimerRef.current = null;
+                setCloudReconcileNonce((n) => n + 1);
+              }, 5000 * cloudRetryCountRef.current);
+            }
+          } else {
+            setCloudSyncError(
+              readable.includes('permission')
+                ? `Signed-in Google account (${firebaseUser.email}) does not have Firestore Admin permission. Sign in with krarpitha812@gmail.com.`
+                : readable
+            );
+            showToast('Cloud sync failed: ' + readable);
+          }
         }
       } finally {
         if (!cancelled) {
@@ -742,8 +1013,20 @@ useEffect(() => {
       }
     })();
 
+    const handleOnline = () => {
+      cloudRetryCountRef.current = 0;
+      cloudReconciledKeyRef.current = null;
+      setCloudReconcileNonce((n) => n + 1);
+    };
+    window.addEventListener('online', handleOnline);
+
     return () => {
       cancelled = true;
+      window.removeEventListener('online', handleOnline);
+      if (cloudRetryTimerRef.current !== null) {
+        window.clearTimeout(cloudRetryTimerRef.current);
+        cloudRetryTimerRef.current = null;
+      }
     };
   }, [
     authToken,
@@ -767,22 +1050,67 @@ useEffect(() => {
     const timer = window.setTimeout(() => {
       explicitResetRef.current = false;
       syncFleetStateToFirestore(state).catch((err) => {
-        console.error('Background Firestore sync failed:', err);
+        if (isFirestoreUnavailableError(err)) {
+          console.warn('Background Firestore sync skipped while offline; will resync when online.');
+        } else {
+          console.warn('Background Firestore sync warning:', err);
+        }
       });
     }, 350);
 
     return () => window.clearTimeout(timer);
   }, [cloudSyncConnected, user, state]);
 
-  // Initial bootstrap (checks if admin password is claimed; otherwise loads Admin console cleanly)
+  // Initial bootstrap: restore persistent HTTP-only cookie / refresh session before showing login
   useEffect(() => {
     let active = true;
     (async () => {
       setLoading(true);
       const status = await refreshAuthStatus();
-      if (!status?.hasAdminPassword) {
+      let restored: { token: string; user: SessionUser } | null = null;
+
+      try {
+        const sessionRes = await fetch(apiUrl('/api/auth/session'), {
+          credentials: 'include',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        });
+        if (sessionRes.ok) {
+          const sessionData = (await sessionRes.json()) as {
+            ok?: boolean;
+            authenticated?: boolean;
+            token?: string;
+            user?: SessionUser;
+          };
+          if (sessionData.ok && sessionData.authenticated && sessionData.token && sessionData.user) {
+            restored = { token: sessionData.token, user: sessionData.user };
+          }
+        }
+      } catch {
+        // Fall through to refresh token exchange
+      }
+
+      if (!restored) {
+        restored = await refreshAccessSession();
+      }
+
+      if (!active) return;
+
+      if (restored) {
+        setAuthToken(restored.token);
+        setUser(restored.user);
+        const loadedState = await fetchStateWithToken(restored.token);
+        if (active) {
+          if (loadedState) {
+            setCurrentPage(restored.user.role === 'parent' ? 'parent-portal' : 'dashboard');
+          } else {
+            setAuthToken(null);
+            setUser(null);
+            setCurrentPage('login');
+          }
+        }
+      } else if (!status?.hasAdminPassword) {
         await loginAsAdmin();
-      } else if (active) {
+      } else {
         setCurrentPage('login');
       }
       if (active) setLoading(false);
@@ -791,6 +1119,15 @@ useEffect(() => {
       active = false;
     };
   }, []);
+
+  // Proactively renew short-lived access token every 12 minutes while signed in
+  useEffect(() => {
+    if (!authToken) return;
+    const timer = window.setInterval(() => {
+      refreshAccessSession().catch(() => {});
+    }, 12 * 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, [authToken, refreshAccessSession]);
 
   // Real-Time Socket.IO Connection (room-scoped per user role/parentId)
   useEffect(() => {
@@ -805,11 +1142,21 @@ useEffect(() => {
 
     const socket = io(SOCKET_BASE_URL, {
       auth: { token: authToken },
+      withCredentials: true,
       transports: ['websocket', 'polling'],
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
     });
     socketRef.current = socket;
 
-    socket.on('connect', () => setSocketConnected(true));
+    socket.on('connect', () => {
+      setSocketConnected(true);
+      if (stateRef.current) {
+        fetchStateWithToken(authToken).catch(() => {});
+      }
+    });
     socket.on('disconnect', () => setSocketConnected(false));
 
     socket.on(
@@ -822,6 +1169,8 @@ useEffect(() => {
         battery?: string | null;
         isCharging?: boolean | null;
         accuracy?: string | null;
+        speedKmh?: number | null;
+        heading?: number | null;
         status: GpsConnectionStatus;
         lastUpdate: string;
         lastGpsTimestamp?: string | null;
@@ -842,6 +1191,8 @@ useEffect(() => {
                     battery: payload.battery ?? d.battery,
                     isCharging: payload.isCharging ?? d.isCharging,
                     accuracy: payload.accuracy ?? d.accuracy,
+                    speedKmh: payload.speedKmh ?? d.speedKmh,
+                    heading: payload.heading ?? d.heading,
                     status: payload.status,
                     lastUpdate: payload.lastUpdate,
                     lastGpsTimestamp: payload.lastGpsTimestamp ?? d.lastGpsTimestamp,
@@ -864,7 +1215,6 @@ useEffect(() => {
           const currAlert = urgentAlertRef.current;
           if (currAlert && (currAlert.busId === null || currAlert.busId === payload.busId)) {
             setUrgentAlert(null);
-            showToast('GPS location is back ONLINE');
           }
         }
       }
@@ -908,6 +1258,7 @@ useEffect(() => {
     );
 
     socket.on('notification:new', (notif: AlertNotification) => {
+      surfacedAlertIdsRef.current.add(notif.id);
       setState((prev) => {
         if (!prev) return prev;
         if (prev.notifications.some((n) => n.id === notif.id)) return prev;
@@ -916,8 +1267,18 @@ useEffect(() => {
           notifications: [notif, ...prev.notifications],
         };
       });
+      const isGpsOnlineNotif =
+        notif.type === 'trip' && notif.title.startsWith('GPS Location Online');
       if (notif.type === 'gps_off' && userRef.current?.role === 'admin') {
+        setOnlineAlert((curr) =>
+          curr && (curr.busId === null || curr.busId === notif.busId) ? null : curr
+        );
         setUrgentAlert(notif);
+      } else if (isGpsOnlineNotif && userRef.current?.role === 'admin') {
+        setUrgentAlert((curr) =>
+          curr && (curr.busId === null || curr.busId === notif.busId) ? null : curr
+        );
+        triggerOnlineAlert(notif);
       } else {
         showToast(notif.message);
       }
@@ -945,6 +1306,24 @@ useEffect(() => {
             trips: prev.trips.map((t) =>
               t.id === payload.tripId
                 ? { ...t, pickedUpStudentIds: payload.pickedUpStudentIds }
+                : t
+            ),
+          };
+        });
+        setFleetRevision((v) => v + 1);
+      }
+    );
+
+    socket.on(
+      'trip:dropoff_updated',
+      (payload: { tripId: number; busId: number; droppedOffStudentIds: number[] }) => {
+        setState((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            trips: prev.trips.map((t) =>
+              t.id === payload.tripId
+                ? { ...t, droppedOffStudentIds: payload.droppedOffStudentIds }
                 : t
             ),
           };
@@ -989,7 +1368,7 @@ useEffect(() => {
       socketRef.current = null;
       setSocketConnected(false);
     };
-  }, [authToken, fetchStateWithToken, showToast]);
+  }, [authToken, fetchStateWithToken, showToast, triggerOnlineAlert]);
 
   const triggerFocusBus = (busId?: number | null) => {
     if (busId) setSelectedBusId(busId);
@@ -1021,6 +1400,21 @@ useEffect(() => {
     }
     await refreshState();
     showToast(`Registered bus ${payload.reg}`);
+    return true;
+  };
+
+  const updateBus: FleetContextValue['updateBus'] = async (busId, payload) => {
+    const res = await apiFetch(`/api/buses/${busId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    if (!res.ok || !data.ok) {
+      showToast(data.error || 'Could not update bus');
+      return false;
+    }
+    await refreshState();
+    showToast(`Updated bus ${payload.reg}`);
     return true;
   };
 
@@ -1150,6 +1544,33 @@ useEffect(() => {
     return true;
   };
 
+  const updateGpsDevice: FleetContextValue['updateGpsDevice'] = async (deviceId, payload) => {
+    const res = await apiFetch(`/api/gps-devices/${deviceId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    if (!res.ok || !data.ok) {
+      showToast(data.error || 'Could not update GPS device');
+      return false;
+    }
+    await refreshState();
+    showToast('GPS device updated');
+    return true;
+  };
+
+  const deleteGpsDevice: FleetContextValue['deleteGpsDevice'] = async (deviceId) => {
+    const res = await apiFetch(`/api/gps-devices/${deviceId}`, { method: 'DELETE' });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    if (!res.ok || !data.ok) {
+      showToast(data.error || 'Could not delete GPS device');
+      return false;
+    }
+    await refreshState();
+    showToast('Deleted GPS device');
+    return true;
+  };
+
   const assignGpsDevice = async (
     deviceId: number,
     busId: number | null,
@@ -1177,21 +1598,26 @@ useEffect(() => {
       const data = (await res.json()) as {
         ok: boolean;
         busId?: number;
+        device?: { status?: GpsConnectionStatus };
         error?: string;
         resolved?: ResolvedTrackerLocation;
       };
       if (!res.ok || !data.ok) {
         return { ok: false, error: data.error || 'Failed to verify tracker link and PIN.' };
       }
-      setUrgentAlert((curr) =>
-        curr && (!data.busId || curr.busId === null || curr.busId === data.busId) ? null : curr
-      );
+      if (data.device?.status === 'ONLINE') {
+        setUrgentAlert((curr) =>
+          curr && (!data.busId || curr.busId === null || curr.busId === data.busId) ? null : curr
+        );
+      }
       await refreshState();
       if (data.busId) {
         setSelectedBusId(data.busId);
         setFocusBusTrigger((v) => v + 1);
       }
-      if (data.resolved?.lat !== undefined && data.resolved?.lng !== undefined) {
+      if (data.device?.status && data.device.status !== 'ONLINE') {
+        showToast('Tracker paired, but phone GPS is currently OFFLINE (showing last recorded location).');
+      } else if (data.resolved?.lat !== undefined && data.resolved?.lng !== undefined) {
         showToast(
           `Verified live GPS: ${data.resolved.lat.toFixed(5)}, ${data.resolved.lng.toFixed(5)}`
         );
@@ -1268,6 +1694,33 @@ useEffect(() => {
     if (!res.ok) return false;
     await refreshState();
     showToast(`Added bus stop "${payload.name}"`);
+    return true;
+  };
+
+  const updateBusStop: FleetContextValue['updateBusStop'] = async (stopId, payload) => {
+    const res = await apiFetch(`/api/bus-stops/${stopId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    if (!res.ok || !data.ok) {
+      showToast(data.error || 'Could not update bus stop');
+      return false;
+    }
+    await refreshState();
+    showToast(`Updated bus stop "${payload.name}"`);
+    return true;
+  };
+
+  const deleteBusStop: FleetContextValue['deleteBusStop'] = async (stopId) => {
+    const res = await apiFetch(`/api/bus-stops/${stopId}`, { method: 'DELETE' });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    if (!res.ok || !data.ok) {
+      showToast(data.error || 'Could not delete bus stop');
+      return false;
+    }
+    await refreshState();
+    showToast('Deleted bus stop');
     return true;
   };
 
@@ -1357,6 +1810,33 @@ useEffect(() => {
     return true;
   };
 
+  const updateTrip: FleetContextValue['updateTrip'] = async (tripId, payload) => {
+    const res = await apiFetch(`/api/trips/${tripId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    if (!res.ok || !data.ok) {
+      showToast(data.error || 'Could not update trip');
+      return false;
+    }
+    await refreshState();
+    showToast('Trip updated');
+    return true;
+  };
+
+  const deleteTrip: FleetContextValue['deleteTrip'] = async (tripId) => {
+    const res = await apiFetch(`/api/trips/${tripId}`, { method: 'DELETE' });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+    if (!res.ok || !data.ok) {
+      showToast(data.error || 'Could not delete trip');
+      return false;
+    }
+    await refreshState();
+    showToast('Deleted trip');
+    return true;
+  };
+
   const updateTripStatus = async (tripId: number, status: TripStatus) => {
     const res = await apiFetch(`/api/trips/${tripId}/status`, {
       method: 'PATCH',
@@ -1369,9 +1849,10 @@ useEffect(() => {
   };
 
   const getCombinedBusRoute = useCallback(
-    async (busId: number): Promise<CombinedBusRouteData | null> => {
+    async (busId: number, mode?: 'pickup' | 'dropoff'): Promise<CombinedBusRouteData | null> => {
       try {
-        const res = await apiFetch(`/api/buses/${busId}/combined-route`);
+        const query = mode ? `?mode=${mode}` : '';
+        const res = await apiFetch(`/api/buses/${busId}/combined-route${query}`);
         if (!res.ok) return null;
         const data = (await res.json()) as { ok?: boolean; route?: CombinedBusRouteData };
         return data.ok && data.route ? data.route : null;
@@ -1404,6 +1885,28 @@ useEffect(() => {
     return true;
   };
 
+  const confirmStudentDropOff = async (
+    tripId: number,
+    studentIds: number[],
+    droppedOff: boolean
+  ): Promise<boolean> => {
+    const res = await apiFetch(`/api/trips/${tripId}/dropoff-confirm`, {
+      method: 'POST',
+      body: JSON.stringify({ studentIds, droppedOff }),
+    });
+    if (!res.ok) {
+      showToast('Could not update drop-off confirmation');
+      return false;
+    }
+    await refreshState();
+    showToast(
+      droppedOff
+        ? 'Confirmed student drop-off'
+        : 'Reverted student drop-off status to pending'
+    );
+    return true;
+  };
+
   const markNotificationRead = async (id: number) => {
     await apiFetch(`/api/notifications/${id}/read`, { method: 'PATCH' });
     setState((prev) =>
@@ -1427,6 +1930,44 @@ useEffect(() => {
         : prev
     );
     showToast('All notifications marked as read');
+  };
+
+  const deleteNotification = async (id: number): Promise<boolean> => {
+    const res = await apiFetch(`/api/notifications/${id}`, { method: 'DELETE' });
+    if (!res.ok) {
+      showToast('Could not delete notification');
+      return false;
+    }
+    setState((prev) =>
+      prev
+        ? {
+            ...prev,
+            notifications: prev.notifications.filter((n) => n.id !== id),
+          }
+        : prev
+    );
+    showToast('Notification deleted');
+    return true;
+  };
+
+  const clearNotifications = async (readOnly = false): Promise<boolean> => {
+    const res = await apiFetch(`/api/notifications${readOnly ? '?readOnly=true' : ''}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      showToast('Could not clear notifications');
+      return false;
+    }
+    setState((prev) =>
+      prev
+        ? {
+            ...prev,
+            notifications: readOnly ? prev.notifications.filter((n) => !n.read) : [],
+          }
+        : prev
+    );
+    showToast(readOnly ? 'Cleared read notifications' : 'Cleared all notifications');
+    return true;
   };
 
   const resetDemoData = async () => {
@@ -1455,6 +1996,8 @@ useEffect(() => {
       dismissToast,
       urgentAlert,
       dismissUrgentAlert,
+      onlineAlert,
+      dismissOnlineAlert,
       fleetRevision,
       adminPasswordRequired,
       hasCustomAdminPassword,
@@ -1474,6 +2017,7 @@ useEffect(() => {
       logout,
       updateSchoolConfig,
       addBus,
+      updateBus,
       deleteBus,
       addDriver,
       updateDriver,
@@ -1482,6 +2026,8 @@ useEffect(() => {
       resolveTrackerLink,
       refreshGpsDevice,
       updateGpsStatus,
+      updateGpsDevice,
+      deleteGpsDevice,
       assignGpsDevice,
       trackPhoneLive,
       sendBusGpsTelemetry,
@@ -1489,6 +2035,8 @@ useEffect(() => {
       updateRoute,
       deleteRoute,
       addBusStop,
+      updateBusStop,
+      deleteBusStop,
       addStudent,
       updateStudent,
       deleteStudent,
@@ -1496,11 +2044,16 @@ useEffect(() => {
       updateParentPreferences,
       deleteParent,
       addTrip,
+      updateTrip,
+      deleteTrip,
       updateTripStatus,
       getCombinedBusRoute,
       confirmStudentPickup,
+      confirmStudentDropOff,
       markNotificationRead,
       markAllNotificationsRead,
+      deleteNotification,
+      clearNotifications,
       resetDemoData,
     }),
     [
@@ -1516,6 +2069,8 @@ useEffect(() => {
       dismissToast,
       urgentAlert,
       dismissUrgentAlert,
+      onlineAlert,
+      dismissOnlineAlert,
       fleetRevision,
       adminPasswordRequired,
       hasCustomAdminPassword,

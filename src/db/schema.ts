@@ -19,6 +19,20 @@ export const users = pgTable('users', {
   createdAt: timestamp('created_at').defaultNow(),
 });
 
+export const refreshTokens = pgTable('refresh_tokens', {
+  id: serial('id').primaryKey(),
+  jti: text('jti').notNull().unique(),
+  tokenHash: text('token_hash').notNull(),
+  userUid: text('user_uid').notNull(),
+  email: text('email').notNull(),
+  name: text('name').notNull(),
+  role: text('role').notNull(),
+  parentId: integer('parent_id'),
+  expiresAt: timestamp('expires_at').notNull(),
+  revokedAt: timestamp('revoked_at'),
+  createdAt: timestamp('created_at').defaultNow(),
+});
+
 export const schoolConfig = pgTable('school_config', {
   id: serial('id').primaryKey(),
   singletonKey: text('singleton_key').notNull().unique().default('primary'),
@@ -106,6 +120,7 @@ export const busStops = pgTable('bus_stops', {
   name: text('name').notNull(),
   routeId: integer('route_id').notNull(),
   pickupTime: text('pickup_time').notNull(),
+  dropOffTime: text('drop_off_time'),
   lat: doublePrecision('lat').notNull(),
   lng: doublePrecision('lng').notNull(),
   stopOrder: integer('stop_order').notNull().default(1),

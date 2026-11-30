@@ -1,13 +1,30 @@
 import { getApps, initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import {
+  doc,
+  getDocFromServer,
+  getFirestore,
+  initializeFirestore,
+  type Firestore,
+} from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 
-export const firestoreDb = firebaseConfig.firestoreDatabaseId
-  ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
-  : getFirestore(app);
+function createFirestoreInstance(): Firestore {
+  const databaseId = firebaseConfig.firestoreDatabaseId || undefined;
+  try {
+    return initializeFirestore(
+      app,
+      { experimentalForceLongPolling: true },
+      databaseId
+    );
+  } catch {
+    return databaseId ? getFirestore(app, databaseId) : getFirestore(app);
+  }
+}
+
+export const firestoreDb = createFirestoreInstance();
 
 export const firebaseAuth = getAuth(app);
 export const googleAuthProvider = new GoogleAuthProvider();
@@ -73,16 +90,35 @@ export function handleFirestoreError(
   throw new Error(serialized);
 }
 
-let connectionTested = false;
-
-
+export function isFirestoreUnavailableError(err: unknown): boolean {
+  const code = (err as { code?: string })?.code?.toLowerCase() || '';
+  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  return (
+    code === 'unavailable' ||
+    msg.includes('client is offline') ||
+    msg.includes('could not reach cloud firestore') ||
+    msg.includes('code=unavailable') ||
+    msg.includes('unavailable')
+  );
+}
 
 export async function testFirestoreConnection(): Promise<boolean> {
+  const testRef = doc(firestoreDb, 'test', 'connection');
   try {
-    await getDocFromServer(doc(firestoreDb, 'test', 'connection'));
+    await getDocFromServer(testRef);
     return true;
-  } catch (error) {
-    console.error('Firestore connection test failed:', error);
-    throw error;
+  } catch (firstErr) {
+    if (isFirestoreUnavailableError(firstErr)) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      try {
+        await getDocFromServer(testRef);
+        return true;
+      } catch (retryErr) {
+        console.warn('Firestore backend temporarily unreachable; operating locally until online.');
+        throw retryErr;
+      }
+    }
+    console.warn('Firestore connection check error:', firstErr);
+    throw firstErr;
   }
 }

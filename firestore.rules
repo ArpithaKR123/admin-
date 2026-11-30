@@ -212,17 +212,18 @@ service cloud.firestore {
 
     function isValidBusStop(data) {
       return data.keys().hasAll([
-          'id', 'name', 'routeId', 'pickupTime', 'lat', 'lng', 'stopOrder',
+          'id', 'name', 'routeId', 'pickupTime', 'dropOffTime', 'lat', 'lng', 'stopOrder',
           'authorizedParentEmails', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'id', 'name', 'routeId', 'pickupTime', 'lat', 'lng', 'stopOrder',
+          'id', 'name', 'routeId', 'pickupTime', 'dropOffTime', 'lat', 'lng', 'stopOrder',
           'authorizedParentEmails', 'createdAt', 'updatedAt'
         ]) &&
         data.id is int && data.id > 0 &&
         isNonEmptyString(data.name, 180) &&
         data.routeId is int && data.routeId > 0 &&
         isNonEmptyString(data.pickupTime, 40) &&
+        isNullableString(data.dropOffTime, 40) &&
         isValidLatLng(data.lat, data.lng) &&
         data.stopOrder is int && data.stopOrder >= 1 && data.stopOrder <= 500 &&
         data.authorizedParentEmails is list && data.authorizedParentEmails.size() <= 200;
@@ -282,13 +283,15 @@ service cloud.firestore {
           'id', 'tripCode', 'shift', 'busId', 'driverId', 'routeId',
           'status', 'startedAt', 'endedAt', 'arrivalAlertSent',
           'lastProximityStatus', 'lastDistanceMeters', 'startLocation',
-          'pickedUpStudentIds', 'authorizedParentEmails', 'createdAt', 'updatedAt'
+          'pickedUpStudentIds', 'droppedOffStudentIds', 'authorizedParentEmails',
+          'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
           'id', 'tripCode', 'shift', 'busId', 'driverId', 'routeId',
           'status', 'startedAt', 'endedAt', 'arrivalAlertSent',
           'lastProximityStatus', 'lastDistanceMeters', 'startLocation',
-          'pickedUpStudentIds', 'authorizedParentEmails', 'createdAt', 'updatedAt'
+          'pickedUpStudentIds', 'droppedOffStudentIds', 'authorizedParentEmails',
+          'createdAt', 'updatedAt'
         ]) &&
         data.id is int && data.id > 0 &&
         isNonEmptyString(data.tripCode, 64) &&
@@ -308,6 +311,7 @@ service cloud.firestore {
           isValidLatLng(data.startLocation.lat, data.startLocation.lng)
         )) &&
         data.pickedUpStudentIds is list && data.pickedUpStudentIds.size() <= 500 &&
+        data.droppedOffStudentIds is list && data.droppedOffStudentIds.size() <= 500 &&
         data.authorizedParentEmails is list && data.authorizedParentEmails.size() <= 200;
     }
 

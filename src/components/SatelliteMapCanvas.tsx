@@ -122,7 +122,7 @@ export const SatelliteMapCanvas: React.FC<SatelliteMapCanvasProps> = ({
   const boundsKey = useMemo(() => {
     const busKey = buses.map((b) => `${b.bus.id}:${b.device.lat ?? ''}`).join(',');
     const combinedKey = combinedRoute
-      ? `${combinedRoute.busId}:${combinedRoute.orderedStops
+      ? `${combinedRoute.busId}:${combinedRoute.tripMode}:${combinedRoute.orderedStops
           .map((s) => s.stopKey)
           .join(',')}:${combinedRoute.coordinates.length}`
       : '';
@@ -286,9 +286,11 @@ export const SatelliteMapCanvas: React.FC<SatelliteMapCanvasProps> = ({
           lineJoin: 'round',
         })
           .bindTooltip(
-            `${escapeHtml(combinedRoute.busReg)} Combined Pickup Route → ${escapeHtml(
-              school.name
-            )}${distKm}`,
+            combinedRoute.tripMode === 'dropoff'
+              ? `${escapeHtml(combinedRoute.busReg)} Combined Drop-Off Route${distKm}`
+              : `${escapeHtml(combinedRoute.busReg)} Combined Pickup Route → ${escapeHtml(
+                  school.name
+                )}${distKm}`,
             { sticky: true }
           )
           .addTo(overlayGroup);
@@ -356,14 +358,17 @@ export const SatelliteMapCanvas: React.FC<SatelliteMapCanvasProps> = ({
       }
     }
 
-    // 4. Numbered Student Pickup Stop Markers (from combinedRoute) OR generic stops
+    // 4. Numbered Student Pickup / Drop-Off Stop Markers (from combinedRoute) OR generic stops
     if (combinedRoute && combinedRoute.orderedStops.length > 0) {
+      const isDropOff = combinedRoute.tripMode === 'dropoff';
       combinedRoute.orderedStops.forEach((stop) => {
         const pt: L.LatLngTuple = [stop.lat, stop.lng];
         allPoints.push(pt);
 
-        const isNext = combinedRoute.nextStop?.stopKey === stop.stopKey;
-        const isDone = stop.allPickedUp;
+        const isNext =
+          (isDropOff ? combinedRoute.nextDropOffStop?.stopKey : combinedRoute.nextStop?.stopKey) ===
+          stop.stopKey;
+        const isDone = isDropOff ? Boolean(stop.allDroppedOff) : stop.allPickedUp;
         const circleBg = isDone ? '#15803D' : isNext ? '#0284C7' : '#B45309';
 
         const isParentScoped = stop.students.some((s) => s.isOwnChild !== undefined);
@@ -377,7 +382,7 @@ export const SatelliteMapCanvas: React.FC<SatelliteMapCanvasProps> = ({
           const extra = authorizedNames.length > 2 ? ` +${authorizedNames.length - 2}` : '';
           badgeLabel = `${previewNames}${extra}`;
         } else {
-          badgeLabel = stop.label || `Pickup Stop`;
+          badgeLabel = stop.label || (isDropOff ? 'Drop-Off Stop' : 'Pickup Stop');
         }
 
         const pillText = isDone
@@ -415,14 +420,20 @@ export const SatelliteMapCanvas: React.FC<SatelliteMapCanvasProps> = ({
             ? authorizedNames.join(', ')
             : `${stop.totalStudents} assigned student(s)`;
         const statusLabel = isDone
-          ? 'Picked Up'
+          ? isDropOff
+            ? 'Dropped Off'
+            : 'Picked Up'
           : isNext
-          ? 'Next Pickup Stop'
+          ? isDropOff
+            ? 'Next Drop-Off Stop'
+            : 'Next Pickup Stop'
+          : isDropOff
+          ? 'Pending Drop-Off'
           : 'Pending Pickup';
 
         L.marker(pt, { icon, zIndexOffset: isNext ? 380 : 300 })
           .bindTooltip(
-            `Stop #${stop.order}: ${escapeHtml(stop.label)} · ${escapeHtml(
+            `${isDropOff ? 'Drop-Off' : 'Stop'} #${stop.order}: ${escapeHtml(stop.label)} · ${escapeHtml(
               tooltipStudents
             )} (${statusLabel})`,
             { direction: 'top' }

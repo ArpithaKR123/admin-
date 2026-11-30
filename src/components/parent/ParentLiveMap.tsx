@@ -52,7 +52,7 @@ export const ParentLiveMap: React.FC<ParentLiveMapProps> = ({
   const boundsKey = useMemo(() => {
     const devKey = device ? `${device.id}:${device.lat ?? ''},${device.lng ?? ''}` : 'none';
     const routeKey = combinedRoute
-      ? `${combinedRoute.busId}:${combinedRoute.orderedStops.length}:${combinedRoute.coordinates.length}`
+      ? `${combinedRoute.busId}:${combinedRoute.tripMode}:${combinedRoute.orderedStops.length}:${combinedRoute.coordinates.length}`
       : 'no-route';
     return `${school.lat.toFixed(4)},${school.lng.toFixed(4)}|${bus?.id ?? ''}|${devKey}|${routeKey}`;
   }, [school.lat, school.lng, bus?.id, device, combinedRoute]);
@@ -172,6 +172,7 @@ export const ParentLiveMap: React.FC<ParentLiveMapProps> = ({
         combinedRoute.totalDistanceMeters !== null
           ? ` · ${(combinedRoute.totalDistanceMeters / 1000).toFixed(2)} km`
           : '';
+      const isDropOff = combinedRoute.tripMode === 'dropoff';
       L.polyline(combinedRoute.coordinates, {
         color: '#2563EB',
         weight: 4.5,
@@ -180,7 +181,9 @@ export const ParentLiveMap: React.FC<ParentLiveMapProps> = ({
         lineJoin: 'round',
       })
         .bindTooltip(
-          `${escapeHtml(combinedRoute.busReg)} Route → ${escapeHtml(school.name)}${distKm}`,
+          isDropOff
+            ? `${escapeHtml(combinedRoute.busReg)} Drop-Off Route from ${escapeHtml(school.name)}${distKm}`
+            : `${escapeHtml(combinedRoute.busReg)} Pickup Route → ${escapeHtml(school.name)}${distKm}`,
           { sticky: true }
         )
         .addTo(overlayGroup);
@@ -221,14 +224,17 @@ export const ParentLiveMap: React.FC<ParentLiveMapProps> = ({
       }
     }
 
-    // 4. Numbered Student Pickup Stops
+    // 4. Numbered Student Pickup / Drop-Off Stops
+    const isDropOffMode = combinedRoute?.tripMode === 'dropoff';
     if (combinedRoute && combinedRoute.orderedStops.length > 0) {
       combinedRoute.orderedStops.forEach((stop) => {
         const pt: L.LatLngTuple = [stop.lat, stop.lng];
         allPoints.push(pt);
 
-        const isNext = combinedRoute.nextStop?.stopKey === stop.stopKey;
-        const isDone = stop.allPickedUp;
+        const isNext = isDropOffMode
+          ? combinedRoute.nextDropOffStop?.stopKey === stop.stopKey
+          : combinedRoute.nextStop?.stopKey === stop.stopKey;
+        const isDone = isDropOffMode ? stop.allDroppedOff : stop.allPickedUp;
         const containsActiveChild = activeChild
           ? stop.students.some((s) => s.id === activeChild.id)
           : stop.students.some((s) => s.isOwnChild);
@@ -242,7 +248,10 @@ export const ParentLiveMap: React.FC<ParentLiveMapProps> = ({
           : '#F59E0B';
 
         const ownNames = stop.students.filter((s) => s.isOwnChild).map((s) => s.name);
-        const label = ownNames.length > 0 ? `${ownNames.join(', ')} Pickup` : stop.label;
+        const label =
+          ownNames.length > 0
+            ? `${ownNames.join(', ')} ${isDropOffMode ? 'Drop-Off' : 'Pickup'}`
+            : stop.label;
 
         const icon = L.divIcon({
           className: 'nexvia-parent-stop-marker',
@@ -289,25 +298,39 @@ export const ParentLiveMap: React.FC<ParentLiveMapProps> = ({
       Number.isFinite(activeChild.pickupLng) &&
       activeChild.pickupLat !== 0
     ) {
-      const childPt: L.LatLngTuple = [activeChild.pickupLat, activeChild.pickupLng];
+      const useHome =
+        isDropOffMode &&
+        Number.isFinite(activeChild.homeLat) &&
+        Number.isFinite(activeChild.homeLng) &&
+        activeChild.homeLat !== 0;
+      const childPt: L.LatLngTuple = useHome
+        ? [activeChild.homeLat, activeChild.homeLng]
+        : [activeChild.pickupLat, activeChild.pickupLng];
       allPoints.push(childPt);
       const childPin = L.divIcon({
         className: 'nexvia-child-stop-pin',
         html: `
           <div style="display:flex;align-items:center;gap:5px;transform:translate(-11px,-11px);">
-            <span style="width:22px;height:22px;border-radius:9999px;background:#2563EB;border:2px solid #FFFFFF;box-shadow:0 0 0 4px rgba(37,99,235,0.28), 0 2px 6px rgba(0,0,0,0.35);display:inline-flex;align-items:center;justify-content:center;color:#FFFFFF;font-size:11px;font-weight:700;">P</span>
+            <span style="width:22px;height:22px;border-radius:9999px;background:#2563EB;border:2px solid #FFFFFF;box-shadow:0 0 0 4px rgba(37,99,235,0.28), 0 2px 6px rgba(0,0,0,0.35);display:inline-flex;align-items:center;justify-content:center;color:#FFFFFF;font-size:11px;font-weight:700;">${
+              isDropOffMode ? 'D' : 'P'
+            }</span>
             <span style="background:#FFFFFF;color:#002550;border:1.5px solid #2563EB;border-radius:9999px;padding:1px 8px;font-family:Inter,sans-serif;font-size:10.5px;font-weight:700;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.22);">${escapeHtml(
               activeChild.name
-            )} Pickup</span>
+            )} ${isDropOffMode ? 'Drop-Off' : 'Pickup'}</span>
           </div>
         `,
         iconSize: [0, 0],
         iconAnchor: [0, 0],
       });
       L.marker(childPt, { icon: childPin, zIndexOffset: 380 })
-        .bindTooltip(`Pickup Stop: ${escapeHtml(activeChild.pickupAddress)}`, {
-          direction: 'top',
-        })
+        .bindTooltip(
+          `${isDropOffMode ? 'Drop-Off Home' : 'Pickup Stop'}: ${escapeHtml(
+            useHome ? activeChild.homeAddress : activeChild.pickupAddress
+          )}`,
+          {
+            direction: 'top',
+          }
+        )
         .addTo(overlayGroup);
     }
 

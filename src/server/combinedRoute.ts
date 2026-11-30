@@ -25,6 +25,7 @@ export interface TripPickupProgress {
   startLat?: number;
   startLng?: number;
   pickedUp?: Record<string, { pickedUpAt: string; confirmedBy?: string }>;
+  droppedOff?: Record<string, { droppedOffAt: string; confirmedBy?: string }>;
 }
 
 export function parseTripProgressNotes(notes: string | null | undefined): TripPickupProgress {
@@ -48,6 +49,10 @@ export function parseTripProgressNotes(notes: string | null | undefined): TripPi
             : undefined,
         pickedUp:
           parsed.pickedUp && typeof parsed.pickedUp === 'object' ? parsed.pickedUp : undefined,
+        droppedOff:
+          parsed.droppedOff && typeof parsed.droppedOff === 'object'
+            ? parsed.droppedOff
+            : undefined,
       };
     }
   } catch {
@@ -98,6 +103,8 @@ interface RawStopGroup {
   lat: number;
   lng: number;
   stopId: number | null;
+  pickupTime?: string | null;
+  dropOffTime?: string | null;
   students: CombinedPickupStudent[];
 }
 
@@ -172,6 +179,7 @@ function buildCombinedStops(
 ): CombinedPickupStop[] {
   return orderedGroups.map((grp, idx) => {
     const pickedUpCount = grp.students.filter((s) => s.pickedUp).length;
+    const droppedOffCount = grp.students.filter((s) => s.droppedOff).length;
     const leg = legs?.[idx];
     return {
       order: idx + 1,
@@ -180,8 +188,12 @@ function buildCombinedStops(
       lat: grp.lat,
       lng: grp.lng,
       stopId: grp.stopId,
+      pickupTime: grp.pickupTime ?? null,
+      dropOffTime: grp.dropOffTime ?? null,
       allPickedUp: grp.students.length > 0 && pickedUpCount === grp.students.length,
       pickedUpCount,
+      allDroppedOff: grp.students.length > 0 && droppedOffCount === grp.students.length,
+      droppedOffCount,
       totalStudents: grp.students.length,
       distanceFromPrevMeters:
         leg && typeof leg.distance === 'number' ? Math.round(leg.distance) : null,
@@ -201,12 +213,17 @@ function scopeCombinedRouteForUser(
     return fullData;
   }
 
+  const isDropOffMode = fullData.tripMode === 'dropoff';
   const scopedStops: CombinedPickupStop[] = fullData.orderedStops.map((st) => {
     const ownStudents = st.students.filter((stu) => ownStudentIds.has(stu.id));
     const hasOwnChild = ownStudents.length > 0;
     return {
       ...st,
-      label: hasOwnChild ? st.label : `Pickup Stop #${st.order}`,
+      label: hasOwnChild
+        ? st.label
+        : isDropOffMode
+        ? `Drop-Off Stop #${st.order}`
+        : `Pickup Stop #${st.order}`,
       students: st.students.map((stu, idx) =>
         ownStudentIds.has(stu.id)
           ? { ...stu, isOwnChild: true }
@@ -214,24 +231,32 @@ function scopeCombinedRouteForUser(
               id: stu.id,
               name: `Student ${idx + 1}`,
               pickupAddress: `Pickup Stop #${st.order}`,
+              dropOffAddress: `Drop-Off Stop #${st.order}`,
               lat: stu.lat,
               lng: stu.lng,
+              dropOffLat: stu.dropOffLat,
+              dropOffLng: stu.dropOffLng,
               stopId: stu.stopId,
               pickedUp: stu.pickedUp,
               pickedUpAt: stu.pickedUpAt,
+              droppedOff: stu.droppedOff,
+              droppedOffAt: stu.droppedOffAt,
               isOwnChild: false,
             }
       ),
     };
   });
 
-  const scopedNext = scopedStops.find((s) => !s.allPickedUp) || null;
+  const scopedNextPickup = scopedStops.find((s) => !s.allPickedUp) || null;
+  const scopedNextDropOff = scopedStops.find((s) => !s.allDroppedOff) || null;
+  const scopedNext = isDropOffMode ? scopedNextDropOff : scopedNextPickup;
   const scopedExcluded = fullData.excludedStudents.filter((ex) => ownStudentIds.has(ex.studentId));
 
   return {
     ...fullData,
     orderedStops: scopedStops,
     nextStop: scopedNext,
+    nextDropOffStop: scopedNextDropOff,
     excludedStudents: scopedExcluded,
   };
 }
@@ -246,8 +271,9 @@ export async function buildCombinedBusRoute(params: {
     osrmUrl: string;
   };
   user: SessionUser;
+  modeOverride?: 'pickup' | 'dropoff';
 }): Promise<{ ok: boolean; statusCode?: number; error?: string; route?: CombinedBusRouteData }> {
-  const { busId, school, user } = params;
+  const { busId, school, user, modeOverride } = params;
 
   const [bus] = await db.select().from(buses).where(eq(buses.id, busId)).limit(1);
   if (!bus) {
@@ -285,6 +311,7 @@ export async function buildCombinedBusRoute(params: {
         tripId: null,
         tripCode: null,
         tripStatus: null,
+        tripMode: modeOverride || 'pickup',
         busStartLocation: null,
         liveBusLocation: null,
         schoolDestination: {
@@ -295,10 +322,13 @@ export async function buildCombinedBusRoute(params: {
         },
         orderedStops: [],
         nextStop: null,
+        nextDropOffStop: null,
         allStudentsCollected: false,
+        allStudentsDroppedOff: false,
         totalAssignedStudents: assignedStudents.length,
         validAssignedStudents: 0,
         pickedUpStudentCount: 0,
+        droppedOffStudentCount: 0,
         excludedStudents: [],
         optimizationStatus: 'invalid_school',
         optimizationMessage: 'School destination coordinates are missing or invalid.',
@@ -323,6 +353,10 @@ export async function buildCombinedBusRoute(params: {
   const activeTrip = busTrips.find((t) => t.status === 'ACTIVE') || busTrips[0] || null;
   const tripProgress = parseTripProgressNotes(activeTrip?.notes);
   const pickedUpMap = tripProgress.pickedUp || {};
+  const droppedOffMap = tripProgress.droppedOff || {};
+  const tripMode: 'pickup' | 'dropoff' =
+    modeOverride || (activeTrip?.shift === 'Afternoon' ? 'dropoff' : 'pickup');
+  const isDropOffMode = tripMode === 'dropoff';
 
   // Bus GPS device & location history
   const deviceRows = await db
@@ -393,60 +427,94 @@ export async function buildCombinedBusRoute(params: {
     }
   }
 
-  // Validate student pickup coordinates & group duplicate pickup coordinates within 15m
+  // Validate student pickup/drop-off coordinates & group stops within 15m
   const excludedStudents: ExcludedPickupStudent[] = [];
   const groups: RawStopGroup[] = [];
 
   for (const stu of assignedStudents) {
     const stop = stu.stopId ? stopMap.get(stu.stopId) : undefined;
-    const pLat = stu.pickupLat;
-    const pLng = stu.pickupLng;
+    const pickupLat = isValidCoordinate(stu.pickupLat, stu.pickupLng)
+      ? stu.pickupLat
+      : stop?.lat;
+    const pickupLng = isValidCoordinate(stu.pickupLat, stu.pickupLng)
+      ? stu.pickupLng
+      : stop?.lng;
+    const dropOffLat = isValidCoordinate(stu.homeLat, stu.homeLng)
+      ? stu.homeLat
+      : pickupLat;
+    const dropOffLng = isValidCoordinate(stu.homeLat, stu.homeLng)
+      ? stu.homeLng
+      : pickupLng;
 
-    if (!isValidCoordinate(pLat, pLng)) {
+    const targetLat = isDropOffMode ? dropOffLat : pickupLat;
+    const targetLng = isDropOffMode ? dropOffLng : pickupLng;
+
+    if (targetLat == null || targetLng == null || !isValidCoordinate(targetLat, targetLng)) {
       excludedStudents.push({
         studentId: stu.id,
         name: stu.name,
         admissionNo: stu.admissionNo,
-        reason: 'Missing or invalid pickup coordinates (latitude/longitude).',
+        reason: isDropOffMode
+          ? 'Missing or invalid drop-off coordinates (latitude/longitude).'
+          : 'Missing or invalid pickup coordinates (latitude/longitude).',
       });
       continue;
     }
 
     const pickupRecord = pickedUpMap[String(stu.id)];
+    const dropOffRecord = droppedOffMap[String(stu.id)];
+    const pickupLabel = stop?.name || stu.pickupAddress || stu.homeAddress || 'Pickup Location';
+    const dropOffLabel = stu.homeAddress || stop?.name || stu.pickupAddress || 'Drop-Off Location';
+    const hasDropOffCoords =
+      dropOffLat != null && dropOffLng != null && isValidCoordinate(dropOffLat, dropOffLng);
     const studentEntry: CombinedPickupStudent = {
       id: stu.id,
       name: stu.name,
       admissionNo: stu.admissionNo,
       className: stu.className,
-      pickupAddress: stop?.name || stu.pickupAddress || stu.homeAddress || 'Pickup Location',
-      lat: pLat,
-      lng: pLng,
+      pickupAddress: pickupLabel,
+      dropOffAddress: dropOffLabel,
+      lat: targetLat,
+      lng: targetLng,
+      dropOffLat: hasDropOffCoords ? dropOffLat : targetLat,
+      dropOffLng: hasDropOffCoords ? dropOffLng : targetLng,
       stopId: stu.stopId ?? null,
       pickedUp: Boolean(pickupRecord?.pickedUpAt),
       pickedUpAt: pickupRecord?.pickedUpAt ?? null,
+      droppedOff: Boolean(dropOffRecord?.droppedOffAt),
+      droppedOffAt: dropOffRecord?.droppedOffAt ?? null,
     };
 
+    const stopDisplayLabel = isDropOffMode ? dropOffLabel : pickupLabel;
     const existingGroup = groups.find(
-      (g) => haversineMeters(g.lat, g.lng, pLat, pLng) <= 15
+      (g) => haversineMeters(g.lat, g.lng, targetLat, targetLng) <= 15
     );
     if (existingGroup) {
       existingGroup.students.push(studentEntry);
       if (
-        studentEntry.pickupAddress &&
-        !existingGroup.label.toLowerCase().includes(studentEntry.pickupAddress.toLowerCase())
+        stopDisplayLabel &&
+        !existingGroup.label.toLowerCase().includes(stopDisplayLabel.toLowerCase())
       ) {
-        existingGroup.label = `${existingGroup.label} / ${studentEntry.pickupAddress}`;
+        existingGroup.label = `${existingGroup.label} / ${stopDisplayLabel}`;
       }
       if (!existingGroup.stopId && studentEntry.stopId) {
         existingGroup.stopId = studentEntry.stopId;
       }
+      if (!existingGroup.pickupTime && stop?.pickupTime) {
+        existingGroup.pickupTime = stop.pickupTime;
+      }
+      if (!existingGroup.dropOffTime && stop?.dropOffTime) {
+        existingGroup.dropOffTime = stop.dropOffTime;
+      }
     } else {
       groups.push({
-        stopKey: `${pLat.toFixed(5)},${pLng.toFixed(5)}`,
-        label: studentEntry.pickupAddress,
-        lat: pLat,
-        lng: pLng,
+        stopKey: `${targetLat.toFixed(5)},${targetLng.toFixed(5)}`,
+        label: stopDisplayLabel,
+        lat: targetLat,
+        lng: targetLng,
         stopId: studentEntry.stopId,
+        pickupTime: stop?.pickupTime ?? null,
+        dropOffTime: stop?.dropOffTime ?? null,
         students: [studentEntry],
       });
     }
@@ -455,6 +523,10 @@ export async function buildCombinedBusRoute(params: {
   const validAssignedStudents = assignedStudents.length - excludedStudents.length;
   const pickedUpStudentCount = groups.reduce(
     (sum, g) => sum + g.students.filter((s) => s.pickedUp).length,
+    0
+  );
+  const droppedOffStudentCount = groups.reduce(
+    (sum, g) => sum + g.students.filter((s) => s.droppedOff).length,
     0
   );
 
@@ -467,11 +539,13 @@ export async function buildCombinedBusRoute(params: {
   };
 
   if (!busStartLocation) {
-    // Still return ordered stops using school proximity if no bus GPS yet, and clearly report no_bus_gps
-    const fallbackStops = buildCombinedStops(
-      nearestNeighborOrder({ lat: school.lat, lng: school.lng }, groups).reverse()
-    );
-    const nextStop = fallbackStops.find((s) => !s.allPickedUp) || null;
+    const orderedSeedGroups = isDropOffMode
+      ? nearestNeighborOrder({ lat: school.lat, lng: school.lng }, groups)
+      : nearestNeighborOrder({ lat: school.lat, lng: school.lng }, groups).reverse();
+    const fallbackStops = buildCombinedStops(orderedSeedGroups);
+    const nextPickupStop = fallbackStops.find((s) => !s.allPickedUp) || null;
+    const nextDropOffStop = fallbackStops.find((s) => !s.allDroppedOff) || null;
+    const nextStop = isDropOffMode ? nextDropOffStop : nextPickupStop;
     const fullResult: CombinedBusRouteData = {
       busId: bus.id,
       busReg: bus.reg,
@@ -479,15 +553,19 @@ export async function buildCombinedBusRoute(params: {
       tripId: activeTrip?.id ?? null,
       tripCode: activeTrip?.tripCode ?? null,
       tripStatus: (activeTrip?.status as TripStatus) ?? null,
+      tripMode,
       busStartLocation: null,
       liveBusLocation: null,
       schoolDestination,
       orderedStops: fallbackStops,
       nextStop,
-      allStudentsCollected: fallbackStops.length > 0 && !nextStop,
+      nextDropOffStop,
+      allStudentsCollected: fallbackStops.length > 0 && !nextPickupStop,
+      allStudentsDroppedOff: fallbackStops.length > 0 && !nextDropOffStop,
       totalAssignedStudents: assignedStudents.length,
       validAssignedStudents,
       pickedUpStudentCount,
+      droppedOffStudentCount,
       excludedStudents,
       optimizationStatus: 'no_bus_gps',
       optimizationMessage:
@@ -501,17 +579,20 @@ export async function buildCombinedBusRoute(params: {
     return { ok: true, route: scopeCombinedRouteForUser(fullResult, user, ownStudentIds) };
   }
 
-  // Check short-lived cache keyed by bus + origin + stops + pickup state + school
+  // Check short-lived cache keyed by bus + mode + origin + stops + pickup/dropoff state + school
   const activeOrigin = liveBusLocation ?? busStartLocation;
   const cacheKey = [
     busId,
+    tripMode,
     `${busStartLocation.lat.toFixed(4)},${busStartLocation.lng.toFixed(4)}`,
     `${activeOrigin.lat.toFixed(4)},${activeOrigin.lng.toFixed(4)}`,
     `${school.lat.toFixed(4)},${school.lng.toFixed(4)}`,
     groups
       .map(
         (g) =>
-          `${g.stopKey}:${g.students.map((s) => `${s.id}=${s.pickedUp ? 1 : 0}`).join(',')}`
+          `${g.stopKey}:${g.students
+            .map((s) => `${s.id}=${s.pickedUp ? 1 : 0}:${s.droppedOff ? 1 : 0}`)
+            .join(',')}`
       )
       .join(';'),
     osrmBase,
@@ -533,15 +614,19 @@ export async function buildCombinedBusRoute(params: {
   if (groups.length === 1) {
     optimizationStatus = 'single_stop';
   } else if (groups.length >= 2) {
-    const tripWaypoints = [
-      busStartLocation,
-      ...groups.map((g) => ({ lat: g.lat, lng: g.lng })),
-      schoolDestination,
-    ];
+    const tripWaypoints = isDropOffMode
+      ? [busStartLocation, ...groups.map((g) => ({ lat: g.lat, lng: g.lng }))]
+      : [
+          busStartLocation,
+          ...groups.map((g) => ({ lat: g.lat, lng: g.lng })),
+          schoolDestination,
+        ];
     const coordStr = tripWaypoints
       .map((p) => `${p.lng.toFixed(6)},${p.lat.toFixed(6)}`)
       .join(';');
-    const tripUrl = `${osrmBase}/trip/v1/driving/${coordStr}?source=first&destination=last&roundtrip=false&overview=full&geometries=geojson`;
+    const tripUrl = isDropOffMode
+      ? `${osrmBase}/trip/v1/driving/${coordStr}?source=first&roundtrip=false&overview=full&geometries=geojson`
+      : `${osrmBase}/trip/v1/driving/${coordStr}?source=first&destination=last&roundtrip=false&overview=full&geometries=geojson`;
 
     try {
       const res = await fetch(tripUrl, { signal: AbortSignal.timeout(9000) });
@@ -595,11 +680,16 @@ export async function buildCombinedBusRoute(params: {
   }
 
   const orderedStops = buildCombinedStops(orderedGroups, tripLegs);
-  const nextStop = orderedStops.find((s) => !s.allPickedUp) || null;
-  const allStudentsCollected = orderedStops.length > 0 && !nextStop;
+  const nextPickupStop = orderedStops.find((s) => !s.allPickedUp) || null;
+  const nextDropOffStop = orderedStops.find((s) => !s.allDroppedOff) || null;
+  const nextStop = isDropOffMode ? nextDropOffStop : nextPickupStop;
+  const allStudentsCollected = orderedStops.length > 0 && !nextPickupStop;
+  const allStudentsDroppedOff = orderedStops.length > 0 && !nextDropOffStop;
 
-  // Compute the single continuous blue road route from current bus position -> remaining uncollected stops -> school
-  const remainingStops = orderedStops.filter((s) => !s.allPickedUp);
+  // Compute the single continuous blue road route
+  const remainingStops = orderedStops.filter((s) =>
+    isDropOffMode ? !s.allDroppedOff : !s.allPickedUp
+  );
   const originMoved =
     haversineMeters(
       busStartLocation.lat,
@@ -624,11 +714,21 @@ export async function buildCombinedBusRoute(params: {
     totalDistanceMeters = tripDistanceMeters;
     totalDurationSec = tripDurationSec;
   } else {
-    const activeWaypoints = [
-      { lat: activeOrigin.lat, lng: activeOrigin.lng },
-      ...remainingStops.map((s) => ({ lat: s.lat, lng: s.lng })),
-      { lat: schoolDestination.lat, lng: schoolDestination.lng },
-    ];
+    const activeWaypoints = isDropOffMode
+      ? remainingStops.length > 0
+        ? [
+            { lat: activeOrigin.lat, lng: activeOrigin.lng },
+            ...remainingStops.map((s) => ({ lat: s.lat, lng: s.lng })),
+          ]
+        : [
+            { lat: activeOrigin.lat, lng: activeOrigin.lng },
+            { lat: schoolDestination.lat, lng: schoolDestination.lng },
+          ]
+      : [
+          { lat: activeOrigin.lat, lng: activeOrigin.lng },
+          ...remainingStops.map((s) => ({ lat: s.lat, lng: s.lng })),
+          { lat: schoolDestination.lat, lng: schoolDestination.lng },
+        ];
     const routeCoordStr = activeWaypoints
       .map((p) => `${p.lng.toFixed(6)},${p.lat.toFixed(6)}`)
       .join(';');
@@ -648,7 +748,6 @@ export async function buildCombinedBusRoute(params: {
           totalDurationSec =
             typeof route0?.duration === 'number' ? Math.round(route0.duration) : null;
 
-          // Update remaining stop segment distances if available
           if (Array.isArray(route0?.legs)) {
             remainingStops.forEach((st, idx) => {
               const leg = route0.legs?.[idx];
@@ -668,11 +767,12 @@ export async function buildCombinedBusRoute(params: {
     }
   }
 
-  // Ensure routeId link if bus has route
   if (optimizationStatus === 'direct_to_school' && orderedStops.length === 0) {
     optimizationMessage =
       assignedStudents.length === 0
         ? 'No students assigned to this bus yet; showing direct route from bus to school.'
+        : isDropOffMode
+        ? 'No assigned students have valid drop-off coordinates; showing direct route from bus to school.'
         : 'No assigned students have valid pickup coordinates; showing direct route from bus to school.';
   }
 
@@ -683,15 +783,19 @@ export async function buildCombinedBusRoute(params: {
     tripId: activeTrip?.id ?? null,
     tripCode: activeTrip?.tripCode ?? null,
     tripStatus: (activeTrip?.status as TripStatus) ?? null,
+    tripMode,
     busStartLocation,
     liveBusLocation,
     schoolDestination,
     orderedStops,
     nextStop,
+    nextDropOffStop,
     allStudentsCollected,
+    allStudentsDroppedOff,
     totalAssignedStudents: assignedStudents.length,
     validAssignedStudents,
     pickedUpStudentCount,
+    droppedOffStudentCount,
     excludedStudents,
     optimizationStatus,
     optimizationMessage,

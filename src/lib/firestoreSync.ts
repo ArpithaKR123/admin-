@@ -545,6 +545,7 @@ export function syncFleetStateToFirestore(state: FleetState): Promise<void> {
           name: safeNonEmpty(st.name, `Stop #${st.id}`, 180),
           routeId: Math.max(1, Math.round(st.routeId)),
           pickupTime: safeNonEmpty(st.pickupTime, '07:00 AM', 40),
+          dropOffTime: safeNullableStr(st.dropOffTime, 40),
           lat: safeLat(st.lat, state.school.lat),
           lng: safeLng(st.lng, state.school.lng),
           stopOrder: clamp(Math.round(st.stopOrder || 1), 1, 500),
@@ -599,6 +600,11 @@ export function syncFleetStateToFirestore(state: FleetState): Promise<void> {
               .filter((id) => typeof id === 'number' && Number.isInteger(id) && id > 0)
               .slice(0, 500)
           : [];
+        const droppedOffStudentIds = Array.isArray(t.droppedOffStudentIds)
+          ? t.droppedOffStudentIds
+              .filter((id) => typeof id === 'number' && Number.isInteger(id) && id > 0)
+              .slice(0, 500)
+          : [];
         await upsertDocIfChanged('trips', docId, {
           id: Math.round(t.id),
           tripCode: safeNonEmpty(t.tripCode, `TR-${t.id}`, 64),
@@ -617,6 +623,7 @@ export function syncFleetStateToFirestore(state: FleetState): Promise<void> {
           lastDistanceMeters: safeNullableInt(t.lastDistanceMeters),
           startLocation: validStartLoc,
           pickedUpStudentIds,
+          droppedOffStudentIds,
           authorizedParentEmails: getBusEmails(t.busId),
         });
       }

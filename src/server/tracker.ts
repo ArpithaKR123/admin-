@@ -13,6 +13,7 @@ export interface TrackerResolveResult {
   ok: boolean;
   statusCode?: number;
   pinRequired?: boolean;
+  gpsUnavailable?: boolean;
   error?: string;
   androidId?: string;
   deviceLabel?: string;
@@ -160,11 +161,21 @@ export async function resolveRealTracker(
     });
 
     const rawText = (await upstream.text()).trim();
+    const lowerRaw = rawText.toLowerCase();
+    const isGpsDisabledText =
+      lowerRaw.includes('gps') &&
+      (lowerRaw.includes('off') ||
+        lowerRaw.includes('disabled') ||
+        lowerRaw.includes('unavailable') ||
+        lowerRaw.includes('turn on'));
     if (!upstream.ok || !rawText.includes(',')) {
       return {
         ok: false,
         statusCode: 502,
-        error: 'Tracker device is currently offline or returned no live GPS coordinates.',
+        gpsUnavailable: isGpsDisabledText,
+        error: isGpsDisabledText
+          ? 'Phone GPS is disabled or unavailable.'
+          : 'Tracker device is currently offline or returned no live GPS coordinates.',
       };
     }
 
@@ -187,17 +198,47 @@ export async function resolveRealTracker(
         : undefined;
 
     const trimmedDatetime = (datetime || '').trim();
-    let parsedIsoTimestamp = new Date().toISOString();
-    const dtMatch = trimmedDatetime.match(
-      /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})$/
-    );
-    if (dtMatch) {
-      const istIso = `${dtMatch[1]}-${dtMatch[2]}-${dtMatch[3]}T${dtMatch[4]}:${dtMatch[5]}:${dtMatch[6]}+05:30`;
-      const parsedMs = Date.parse(istIso);
-      if (!Number.isNaN(parsedMs)) {
-        parsedIsoTimestamp = new Date(parsedMs).toISOString();
+    const parseTrackerDatetimeToIso = (rawDt: string): string | undefined => {
+      if (!rawDt) return undefined;
+      // 1. ISO with explicit offset/Z
+      if (/[zZ]$|[+-]\d{2}:?\d{2}$/.test(rawDt)) {
+        const ms = Date.parse(rawDt);
+        if (!Number.isNaN(ms)) return new Date(ms).toISOString();
       }
-    }
+      // 2. YYYY-MM-DD HH:MM(:SS)? (optional AM/PM)
+      const ymd = rawDt.match(
+        /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(AM|PM))?$/i
+      );
+      if (ymd) {
+        let hour = Number(ymd[4]);
+        const ampm = ymd[7]?.toUpperCase();
+        if (ampm === 'PM' && hour < 12) hour += 12;
+        if (ampm === 'AM' && hour === 12) hour = 0;
+        const iso = `${ymd[1]}-${ymd[2].padStart(2, '0')}-${ymd[3].padStart(2, '0')}T${String(
+          hour
+        ).padStart(2, '0')}:${ymd[5]}:${(ymd[6] || '00').padStart(2, '0')}+05:30`;
+        const ms = Date.parse(iso);
+        if (!Number.isNaN(ms)) return new Date(ms).toISOString();
+      }
+      // 3. DD-MM-YYYY or DD/MM/YYYY HH:MM(:SS)? (optional AM/PM)
+      const dmy = rawDt.match(
+        /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(AM|PM))?$/i
+      );
+      if (dmy) {
+        let hour = Number(dmy[4]);
+        const ampm = dmy[7]?.toUpperCase();
+        if (ampm === 'PM' && hour < 12) hour += 12;
+        if (ampm === 'AM' && hour === 12) hour = 0;
+        const iso = `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}T${String(
+          hour
+        ).padStart(2, '0')}:${dmy[5]}:${(dmy[6] || '00').padStart(2, '0')}+05:30`;
+        const ms = Date.parse(iso);
+        if (!Number.isNaN(ms)) return new Date(ms).toISOString();
+      }
+      return undefined;
+    };
+
+    const parsedIsoTimestamp = parseTrackerDatetimeToIso(trimmedDatetime);
 
     return {
       ok: true,

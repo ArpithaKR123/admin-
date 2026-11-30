@@ -1,10 +1,11 @@
+import crypto from 'node:crypto';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express, { type Request, type Response } from 'express';
 import { Server as SocketIOServer } from 'socket.io';
-import { and, desc, eq, inArray, like, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, like, or, sql } from 'drizzle-orm';
 import { closeDb, db, ensureDbReady } from './src/db/index.ts';
 import {
   buses,
@@ -14,6 +15,7 @@ import {
   gpsLocationHistory,
   notifications,
   parents,
+  refreshTokens,
   routes,
   schoolConfig,
   students,
@@ -22,14 +24,24 @@ import {
   users,
 } from './src/db/schema.ts';
 import {
+  ACCESS_COOKIE_NAME,
+  clearAuthCookies,
   constantTimeMatch,
+  extractRefreshCookie,
   hashPassword,
+  hashToken,
   optionalAuth,
+  parseCookieHeader,
+  REFRESH_TOKEN_TTL_SEC,
   requireAdmin,
   requireAuth,
   requireParent,
+  setAuthCookies,
+  signRefreshToken,
   signSessionToken,
+  verifyCookieCsrf,
   verifyPassword,
+  verifyRefreshToken,
   verifySessionToken,
   type SessionUser,
 } from './src/server/auth.ts';
@@ -49,10 +61,13 @@ import {
   ensureTrackerPollingLoop,
   evaluateBusGeofenceAndAlert,
   getSingletonSchool,
+  ingestDeviceTelemetry,
   markDeviceRemoteObserved,
   recordDeviceStatusChange,
   setSocketIO,
   syncDeviceAndEvaluate,
+  triggerAdminGpsOnlineNotification,
+  triggerImmediateTrackerSync,
 } from './src/server/fleetService.ts';
 import { resolveRealTracker } from './src/server/tracker.ts';
 import { getCallServiceStatus } from './src/server/twilio.ts';
@@ -64,12 +79,19 @@ import {
   parseTripProgressNotes,
   serializeTripProgressNotes,
 } from './src/server/combinedRoute.ts';
+import {
+  formatSchoolDate,
+  formatSchoolDateTime,
+  formatSchoolTime,
+  resolveSchoolTimeZone,
+} from './src/server/time.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 async function startServer() {
   const app = express();
+  app.set('trust proxy', 1);
   const httpServer = http.createServer(app);
 
   const extraCorsOrigins = (process.env.ALLOWED_CORS_ORIGINS || '')
@@ -105,6 +127,7 @@ async function startServer() {
         }
       },
       methods: ['GET', 'POST'],
+      credentials: true,
     },
   });
   setSocketIO(io);
@@ -171,8 +194,10 @@ async function startServer() {
 
   // Socket.IO room scoping so parent notifications NEVER leak across accounts
   io.use((socket, next) => {
-    const token =
+    const handshakeToken =
       typeof socket.handshake.auth?.token === 'string' ? socket.handshake.auth.token : '';
+    const cookies = parseCookieHeader(socket.handshake.headers.cookie);
+    const token = handshakeToken || cookies[ACCESS_COOKIE_NAME] || '';
     const user = token ? verifySessionToken(token) : null;
     if (!user) {
       next(new Error('Unauthorized socket connection'));
@@ -186,6 +211,130 @@ async function startServer() {
     const user = socket.data.user as SessionUser;
     if (user.role === 'admin') {
       socket.join('admin');
+
+      socket.on(
+        'driver:location_update',
+        async (
+          payload: Record<string, unknown>,
+          ack?: (res: { ok: boolean; error?: string }) => void
+        ) => {
+          try {
+            const p = payload && typeof payload === 'object' ? payload : {};
+            const lat = typeof p.lat === 'number' ? p.lat : Number(p.lat);
+            const lng = typeof p.lng === 'number' ? p.lng : Number(p.lng);
+            if (!isValidCoordinate(lat, lng)) {
+              ack?.({ ok: false, error: 'Valid lat and lng coordinates are required.' });
+              return;
+            }
+            const deviceIdNum = Number(p.deviceId);
+            const busIdNum = Number(p.busId);
+            let dev: typeof gpsDevices.$inferSelect | undefined;
+            if (Number.isInteger(deviceIdNum) && deviceIdNum > 0) {
+              [dev] = await db
+                .select()
+                .from(gpsDevices)
+                .where(eq(gpsDevices.id, deviceIdNum))
+                .limit(1);
+            } else if (Number.isInteger(busIdNum) && busIdNum > 0) {
+              [dev] = await db
+                .select()
+                .from(gpsDevices)
+                .where(eq(gpsDevices.busId, busIdNum))
+                .limit(1);
+            }
+            if (!dev) {
+              ack?.({ ok: false, error: 'Matching GPS device not found.' });
+              return;
+            }
+
+            const rawSpeed =
+              typeof p.speedKmh === 'number'
+                ? p.speedKmh
+                : typeof p.speed === 'number'
+                ? p.speed
+                : undefined;
+            const speedKmh =
+              rawSpeed !== undefined && Number.isFinite(rawSpeed) && rawSpeed >= 0 && rawSpeed <= 200
+                ? rawSpeed
+                : undefined;
+            const rawHeading = typeof p.heading === 'number' ? p.heading : undefined;
+            const heading =
+              rawHeading !== undefined &&
+              Number.isFinite(rawHeading) &&
+              rawHeading >= 0 &&
+              rawHeading <= 360
+                ? rawHeading
+                : undefined;
+            const rawAcc = typeof p.accuracyMeters === 'number' ? p.accuracyMeters : undefined;
+            const accuracyMeters =
+              rawAcc !== undefined && Number.isFinite(rawAcc) && rawAcc >= 0 && rawAcc <= 5000
+                ? rawAcc
+                : undefined;
+            const battery =
+              typeof p.battery === 'string' && p.battery.trim() ? p.battery.trim().slice(0, 16) : undefined;
+            const isCharging = typeof p.isCharging === 'boolean' ? p.isCharging : undefined;
+
+            const result = await ingestDeviceTelemetry({
+              deviceId: dev.id,
+              lat,
+              lng,
+              speedKmh,
+              heading,
+              accuracyMeters,
+              battery,
+              isCharging,
+            });
+            ack?.({ ok: result.ok, error: result.error });
+          } catch {
+            ack?.({ ok: false, error: 'Failed to process live location update.' });
+          }
+        }
+      );
+
+      socket.on(
+        'driver:heartbeat',
+        async (
+          payload: Record<string, unknown>,
+          ack?: (res: { ok: boolean; error?: string }) => void
+        ) => {
+          try {
+            const p = payload && typeof payload === 'object' ? payload : {};
+            const deviceIdNum = Number(p.deviceId);
+            const busIdNum = Number(p.busId);
+            let dev: typeof gpsDevices.$inferSelect | undefined;
+            if (Number.isInteger(deviceIdNum) && deviceIdNum > 0) {
+              [dev] = await db
+                .select()
+                .from(gpsDevices)
+                .where(eq(gpsDevices.id, deviceIdNum))
+                .limit(1);
+            } else if (Number.isInteger(busIdNum) && busIdNum > 0) {
+              [dev] = await db
+                .select()
+                .from(gpsDevices)
+                .where(eq(gpsDevices.busId, busIdNum))
+                .limit(1);
+            }
+            if (!dev) {
+              ack?.({ ok: false, error: 'Matching GPS device not found.' });
+              return;
+            }
+            const battery =
+              typeof p.battery === 'string' && p.battery.trim() ? p.battery.trim().slice(0, 16) : undefined;
+            const isCharging = typeof p.isCharging === 'boolean' ? p.isCharging : undefined;
+
+            const result = await ingestDeviceTelemetry({
+              deviceId: dev.id,
+              heartbeatOnly: true,
+              battery,
+              isCharging,
+            });
+            ack?.({ ok: result.ok, error: result.error });
+          } catch {
+            ack?.({ ok: false, error: 'Failed to process device heartbeat.' });
+          }
+        }
+      );
     } else if (user.role === 'parent' && user.parentId) {
       socket.join(`parent:${user.parentId}`);
       try {
@@ -206,9 +355,13 @@ async function startServer() {
     const originHeader = req.headers.origin;
     if (typeof originHeader === 'string' && originHeader && isAllowedCorsOrigin(originHeader)) {
       res.setHeader('Access-Control-Allow-Origin', originHeader);
+      res.setHeader('Access-Control-Allow-Credentials', 'true');
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      res.setHeader(
+        'Access-Control-Allow-Headers',
+        'Content-Type, Authorization, X-Requested-With'
+      );
     }
     if (req.method === 'OPTIONS') {
       res.status(204).end();
@@ -219,6 +372,42 @@ async function startServer() {
 
   app.use(express.json({ limit: '2mb' }));
   app.use(optionalAuth);
+
+  const revokeUserRefreshTokens = async (userUid: string) => {
+    await db
+      .update(refreshTokens)
+      .set({ revokedAt: new Date() })
+      .where(and(eq(refreshTokens.userUid, userUid), isNull(refreshTokens.revokedAt)));
+  };
+
+  const revokeRefreshJti = async (jti: string) => {
+    await db
+      .update(refreshTokens)
+      .set({ revokedAt: new Date() })
+      .where(and(eq(refreshTokens.jti, jti), isNull(refreshTokens.revokedAt)));
+  };
+
+  const issuePersistentSession = async (
+    req: Request,
+    res: Response,
+    user: SessionUser
+  ): Promise<string> => {
+    const accessToken = signSessionToken(user);
+    const jti = crypto.randomUUID();
+    const refreshToken = signRefreshToken(user, jti);
+    await db.insert(refreshTokens).values({
+      jti,
+      tokenHash: hashToken(refreshToken),
+      userUid: user.uid,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      parentId: user.parentId ?? null,
+      expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_SEC * 1000),
+    });
+    setAuthCookies(req, res, accessToken, refreshToken);
+    return accessToken;
+  };
 
   app.use('/api', async (req, res, next) => {
     if (req.path === '/health' || req.path === '/tracker/resolve') {
@@ -329,10 +518,21 @@ async function startServer() {
           .where(eq(schoolConfig.id, school.id));
       }
 
+      await revokeUserRefreshTokens('admin-primary');
+      const updatedUser: SessionUser = {
+        uid: 'admin-primary',
+        email: rawEmail,
+        name: displayName,
+        role: 'admin',
+      };
+      const token = await issuePersistentSession(req, res, updatedUser);
+
       res.json({
         ok: true,
         email: rawEmail,
         hasCustomAdminPassword: true,
+        token,
+        user: updatedUser,
       });
     } catch (err) {
       console.error('Admin password update error:', err);
@@ -417,7 +617,7 @@ async function startServer() {
         name: displayName,
         role: 'admin',
       };
-      const token = signSessionToken(user);
+      const token = await issuePersistentSession(req, res, user);
       res.status(201).json({ ok: true, token, user });
     } catch (err) {
       console.error('Admin setup error:', err);
@@ -502,7 +702,7 @@ async function startServer() {
           role: 'parent',
           parentId: parent.id,
         };
-        const token = signSessionToken(user);
+        const token = await issuePersistentSession(req, res, user);
         res.json({ ok: true, token, user });
         return;
       }
@@ -551,7 +751,7 @@ async function startServer() {
         name: adminRow?.name || 'School Administrator',
         role: 'admin',
       };
-      const token = signSessionToken(user);
+      const token = await issuePersistentSession(req, res, user);
       res.json({ ok: true, token, user });
     } catch (err) {
       console.error('Login error:', err);
@@ -654,7 +854,7 @@ async function startServer() {
         role: resolvedRole,
         parentId,
       };
-      const token = signSessionToken(user);
+      const token = await issuePersistentSession(req, res, user);
       res.json({ ok: true, token, user });
     } catch (err) {
       console.error('Google auth verification error:', err);
@@ -677,6 +877,178 @@ async function startServer() {
 
   app.get('/api/auth/me', requireAuth, (req: Request, res: Response) => {
     res.json({ ok: true, user: req.user });
+  });
+
+  // Verify active session from access cookie or Bearer header
+  app.get('/api/auth/session', async (req: Request, res: Response) => {
+    if (!req.user) {
+      res.status(401).json({ ok: false, authenticated: false, error: 'No active session.' });
+      return;
+    }
+    try {
+      await ensureSeeded();
+      let sessionUser = req.user;
+      if (sessionUser.role === 'parent') {
+        if (!sessionUser.parentId) {
+          clearAuthCookies(req, res);
+          res.status(401).json({ ok: false, authenticated: false, error: 'Invalid parent session.' });
+          return;
+        }
+        const [parentRow] = await db
+          .select()
+          .from(parents)
+          .where(eq(parents.id, sessionUser.parentId))
+          .limit(1);
+        if (!parentRow || !parentRow.active) {
+          clearAuthCookies(req, res);
+          res.status(403).json({
+            ok: false,
+            authenticated: false,
+            error: 'Parent account is deactivated or missing.',
+          });
+          return;
+        }
+        sessionUser = {
+          uid: sessionUser.uid,
+          email: parentRow.email,
+          name: parentRow.name,
+          role: 'parent',
+          parentId: parentRow.id,
+        };
+      }
+      const token = signSessionToken(sessionUser);
+      res.json({ ok: true, authenticated: true, token, user: sessionUser });
+    } catch {
+      res.status(500).json({ ok: false, authenticated: false, error: 'Session verification failed.' });
+    }
+  });
+
+  // Rotate HTTP-only refresh token and issue a fresh short-lived access token
+  app.post('/api/auth/refresh', async (req: Request, res: Response) => {
+    if (!verifyCookieCsrf(req)) {
+      res.status(403).json({ ok: false, error: 'Cross-site request blocked.' });
+      return;
+    }
+    try {
+      await ensureSeeded();
+      await ensureTrackerPollingLoop();
+
+      const rawRefresh = extractRefreshCookie(req);
+      if (!rawRefresh) {
+        clearAuthCookies(req, res);
+        res.status(401).json({ ok: false, error: 'Refresh session missing.' });
+        return;
+      }
+
+      const payload = verifyRefreshToken(rawRefresh);
+      if (!payload) {
+        clearAuthCookies(req, res);
+        res.status(401).json({ ok: false, error: 'Invalid or expired refresh session.' });
+        return;
+      }
+
+      const [row] = await db
+        .select()
+        .from(refreshTokens)
+        .where(eq(refreshTokens.jti, payload.jti))
+        .limit(1);
+      if (!row) {
+        clearAuthCookies(req, res);
+        res.status(401).json({ ok: false, error: 'Refresh session not recognized.' });
+        return;
+      }
+
+      if (row.revokedAt) {
+        // Refresh token reuse detection: revoke all sessions for this user
+        await revokeUserRefreshTokens(row.userUid);
+        clearAuthCookies(req, res);
+        res.status(401).json({ ok: false, error: 'Session has been revoked. Please sign in again.' });
+        return;
+      }
+
+      if (row.expiresAt.getTime() <= Date.now() || hashToken(rawRefresh) !== row.tokenHash) {
+        await revokeRefreshJti(row.jti);
+        clearAuthCookies(req, res);
+        res.status(401).json({ ok: false, error: 'Refresh session expired. Please sign in again.' });
+        return;
+      }
+
+      let freshUser: SessionUser;
+      if (row.role === 'parent') {
+        if (!row.parentId) {
+          await revokeRefreshJti(row.jti);
+          clearAuthCookies(req, res);
+          res.status(401).json({ ok: false, error: 'Invalid parent session.' });
+          return;
+        }
+        const [parentRow] = await db
+          .select()
+          .from(parents)
+          .where(eq(parents.id, row.parentId))
+          .limit(1);
+        if (!parentRow || !parentRow.active) {
+          await revokeUserRefreshTokens(row.userUid);
+          clearAuthCookies(req, res);
+          res.status(403).json({
+            ok: false,
+            error: 'This parent account is deactivated. Contact school administration.',
+          });
+          return;
+        }
+        freshUser = {
+          uid: row.userUid,
+          email: parentRow.email,
+          name: parentRow.name,
+          role: 'parent',
+          parentId: parentRow.id,
+        };
+      } else {
+        const [adminRow] = await db
+          .select()
+          .from(users)
+          .where(eq(users.uid, row.userUid))
+          .limit(1);
+        freshUser = {
+          uid: row.userUid,
+          email: adminRow?.email || row.email,
+          name: adminRow?.name || row.name,
+          role: 'admin',
+        };
+      }
+
+      await revokeRefreshJti(row.jti);
+      const token = await issuePersistentSession(req, res, freshUser);
+      res.json({ ok: true, token, user: freshUser });
+    } catch (err) {
+      console.error('Refresh token error:', err);
+      res.status(500).json({ ok: false, error: 'Could not refresh session.' });
+    }
+  });
+
+  // Explicit Logout: revoke refresh token in database and clear HTTP-only cookies
+  app.post('/api/auth/logout', async (req: Request, res: Response) => {
+    if (!verifyCookieCsrf(req) && !req.user) {
+      res.status(403).json({ ok: false, error: 'Cross-site request blocked.' });
+      return;
+    }
+    try {
+      const rawRefresh = extractRefreshCookie(req);
+      if (rawRefresh) {
+        const payload = verifyRefreshToken(rawRefresh);
+        if (payload?.jti) {
+          await revokeRefreshJti(payload.jti);
+        }
+        await db
+          .update(refreshTokens)
+          .set({ revokedAt: new Date() })
+          .where(and(eq(refreshTokens.tokenHash, hashToken(rawRefresh)), isNull(refreshTokens.revokedAt)));
+      }
+    } catch (err) {
+      console.error('Logout revocation error:', err);
+    } finally {
+      clearAuthCookies(req, res);
+    }
+    res.json({ ok: true });
   });
 
   // Scoped Fleet State (Admin sees single-school full fleet; Parent sees ONLY own children & bus)
@@ -756,12 +1128,12 @@ async function startServer() {
         role: 'parent',
         parentId: parent.id,
       };
-      const token = signSessionToken(user);
+      const token = await issuePersistentSession(req, res, user);
       res.json({
         ok: true,
         token,
         tokenType: 'Bearer',
-        expiresIn: '7d',
+        expiresIn: '15m',
         user,
         parent,
       });
@@ -910,9 +1282,9 @@ async function startServer() {
           : null;
         const stop = stu.stopId ? allStops.find((st) => st.id === stu.stopId) || null : null;
         const activeTrip = bus ? activeTrips.find((t) => t.busId === bus.id) || null : null;
-        const pickedUp = activeTrip
-          ? Boolean(parseTripProgressNotes(activeTrip.notes).pickedUp?.[String(stu.id)])
-          : false;
+        const progress = activeTrip ? parseTripProgressNotes(activeTrip.notes) : {};
+        const pickedUp = Boolean(progress.pickedUp?.[String(stu.id)]);
+        const droppedOff = Boolean(progress.droppedOff?.[String(stu.id)]);
 
         return {
           ...stu,
@@ -928,6 +1300,7 @@ async function startServer() {
                 status: activeTrip.status,
                 startedAt: activeTrip.startedAt,
                 pickedUp,
+                droppedOff,
               }
             : null,
         };
@@ -1063,6 +1436,13 @@ async function startServer() {
             name: k.name,
             pickedUpAt: progress.pickedUp?.[String(k.id)]?.pickedUpAt || null,
           }));
+        const droppedOffChildren = myKids
+          .filter((k) => k.busId === t.busId && progress.droppedOff?.[String(k.id)])
+          .map((k) => ({
+            studentId: k.id,
+            name: k.name,
+            droppedOffAt: progress.droppedOff?.[String(k.id)]?.droppedOffAt || null,
+          }));
         return {
           id: t.id,
           tripCode: t.tripCode,
@@ -1080,6 +1460,7 @@ async function startServer() {
               ? { lat: progress.startLat, lng: progress.startLng }
               : null,
           pickedUpChildren,
+          droppedOffChildren,
         };
       });
 
@@ -1213,7 +1594,7 @@ async function startServer() {
           }
           history = [
             {
-              date: new Date().toISOString().slice(0, 10),
+              date: formatSchoolDate(),
               busReg: created.reg,
               note: `Assigned to ${created.name} during bus registration`,
             },
@@ -1244,6 +1625,97 @@ async function startServer() {
       res.json({ ok: true, bus: created });
     } catch (err) {
       console.error('Create bus error:', err);
+      res.status(500).json({ ok: false, error: 'Database query failed (check duplicate plate).' });
+    }
+  });
+
+  // Update Bus (reg, name, capacity, driverId, routeId, gpsDeviceId)
+  app.put('/api/buses/:id', requireAdmin, async (req: Request, res: Response) => {
+    try {
+      await ensureSeeded();
+      const busId = Number(req.params.id);
+      if (!Number.isInteger(busId) || busId <= 0) {
+        res.status(400).json({ ok: false, error: 'Valid bus ID is required.' });
+        return;
+      }
+      const [current] = await db.select().from(buses).where(eq(buses.id, busId)).limit(1);
+      if (!current) {
+        res.status(404).json({ ok: false, error: 'Bus not found.' });
+        return;
+      }
+
+      const b = (req.body || {}) as Record<string, unknown>;
+      const reg =
+        typeof b.reg === 'string' && b.reg.trim() ? b.reg.trim().toUpperCase() : current.reg;
+      const name = typeof b.name === 'string' && b.name.trim() ? b.name.trim() : current.name;
+      const capacity =
+        typeof b.capacity === 'number' && Number.isFinite(b.capacity)
+          ? Math.max(10, Math.min(200, Math.round(b.capacity)))
+          : current.capacity;
+
+      const hasDriverProp = Object.prototype.hasOwnProperty.call(b, 'driverId');
+      const hasRouteProp = Object.prototype.hasOwnProperty.call(b, 'routeId');
+      const hasGpsProp = Object.prototype.hasOwnProperty.call(b, 'gpsDeviceId');
+
+      const driverId = hasDriverProp
+        ? typeof b.driverId === 'number' && b.driverId > 0
+          ? b.driverId
+          : null
+        : current.driverId;
+      const routeId = hasRouteProp
+        ? typeof b.routeId === 'number' && b.routeId > 0
+          ? b.routeId
+          : null
+        : current.routeId;
+      const gpsDeviceId = hasGpsProp
+        ? typeof b.gpsDeviceId === 'number' && b.gpsDeviceId > 0
+          ? b.gpsDeviceId
+          : null
+        : current.gpsDeviceId;
+
+      if (hasDriverProp && current.driverId !== driverId) {
+        await db.update(drivers).set({ assignedBusId: null }).where(eq(drivers.assignedBusId, busId));
+        if (driverId) {
+          await db.update(buses).set({ driverId: null }).where(eq(buses.driverId, driverId));
+        }
+      }
+      if (hasRouteProp && current.routeId !== routeId) {
+        await db.update(routes).set({ busId: null }).where(eq(routes.busId, busId));
+        if (routeId) {
+          await db.update(buses).set({ routeId: null }).where(eq(buses.routeId, routeId));
+        }
+      }
+      if (hasGpsProp && current.gpsDeviceId !== gpsDeviceId) {
+        await db.update(gpsDevices).set({ busId: null }).where(eq(gpsDevices.busId, busId));
+        if (gpsDeviceId) {
+          await db.update(buses).set({ gpsDeviceId: null }).where(eq(buses.gpsDeviceId, gpsDeviceId));
+        }
+      }
+
+      const [updated] = await db
+        .update(buses)
+        .set({ reg, name, capacity, driverId, routeId, gpsDeviceId })
+        .where(eq(buses.id, busId))
+        .returning();
+
+      if (driverId) {
+        await db.update(drivers).set({ assignedBusId: busId }).where(eq(drivers.id, driverId));
+      }
+      if (routeId) {
+        await db.update(routes).set({ busId }).where(eq(routes.id, routeId));
+      }
+      if (gpsDeviceId) {
+        await db
+          .update(gpsDevices)
+          .set({ busId, ...(driverId ? { driverId } : {}) })
+          .where(eq(gpsDevices.id, gpsDeviceId));
+      }
+
+      invalidateCombinedRouteCache(busId);
+      await emitFleetSync({ reason: 'bus_updated', busIds: [busId] });
+      res.json({ ok: true, bus: updated });
+    } catch (err) {
+      console.error('Update bus error:', err);
       res.status(500).json({ ok: false, error: 'Database query failed (check duplicate plate).' });
     }
   });
@@ -1316,7 +1788,7 @@ async function startServer() {
         const [busRow] = await db.select().from(buses).where(eq(buses.id, assignedBusId)).limit(1);
         if (busRow) busReg = busRow.reg;
       }
-      const today = new Date().toISOString().slice(0, 10);
+      const today = formatSchoolDate();
       const history = [{ date: today, busReg, note: 'Initial driver onboarding' }];
 
       if (assignedBusId) {
@@ -1396,7 +1868,7 @@ async function startServer() {
         history = [];
       }
       history = [
-        { date: new Date().toISOString().slice(0, 10), busReg, note },
+        { date: formatSchoolDate(), busReg, note },
         ...history,
       ];
       await db
@@ -1482,7 +1954,7 @@ async function startServer() {
         }
         history = [
           {
-            date: new Date().toISOString().slice(0, 10),
+            date: formatSchoolDate(),
             busReg: targetBusReg,
             note: 'Driver profile & assignment updated',
           },
@@ -1567,8 +2039,23 @@ async function startServer() {
 
       const label = (b.name || resolved.deviceLabel || 'Tracked Phone').trim();
       const androidId = (resolved.androidId || `RT-${Date.now()}`).toUpperCase();
-      const lastUpdate = `${resolved.datetime || 'Live'} (${resolved.accuracy || '±GPS'})`;
-      const nowIso = new Date().toISOString();
+      const schoolRow = await getSingletonSchool();
+      const schoolTz = resolveSchoolTimeZone(schoolRow?.lat, schoolRow?.lng);
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      const remoteFixMs = resolved.isoTimestamp ? Date.parse(resolved.isoTimestamp) : NaN;
+      const fixAgeMs = !Number.isNaN(remoteFixMs) ? Math.max(0, nowMs - remoteFixMs) : null;
+      const isLiveFixFresh = fixAgeMs !== null ? fixAgeMs <= 90 * 1000 : false;
+      const realFixIso = !Number.isNaN(remoteFixMs)
+        ? new Date(remoteFixMs).toISOString()
+        : nowIso;
+      const formattedFix = !Number.isNaN(remoteFixMs)
+        ? formatSchoolDateTime(remoteFixMs, schoolTz)
+        : resolved.datetime || formatSchoolTime(nowMs, schoolTz);
+      const initialStatus = isLiveFixFresh ? 'ONLINE' : 'OFFLINE';
+      const lastUpdate = isLiveFixFresh
+        ? `${formattedFix} (${resolved.accuracy || '±GPS'})`
+        : `Offline (Last fix: ${formattedFix})`;
 
       let targetBusId = b.busId ?? null;
       let existingDevice: typeof gpsDevices.$inferSelect | undefined;
@@ -1623,6 +2110,7 @@ async function startServer() {
         }
       }
 
+      const wasOffline = !existingDevice || existingDevice.status !== 'ONLINE';
       let savedDevice: typeof gpsDevices.$inferSelect;
       if (existingDevice) {
         const [updated] = await db
@@ -1634,9 +2122,9 @@ async function startServer() {
             pin,
             busId: targetBusId,
             driverId: b.driverId ?? existingDevice.driverId,
-            status: 'ONLINE',
+            status: initialStatus,
             lastUpdate,
-            lastGpsTimestamp: nowIso,
+            lastGpsTimestamp: realFixIso,
             lat: resolved.lat,
             lng: resolved.lng,
             battery: resolved.battery ?? null,
@@ -1658,9 +2146,9 @@ async function startServer() {
             pin,
             busId: targetBusId,
             driverId: b.driverId ?? null,
-            status: 'ONLINE',
+            status: initialStatus,
             lastUpdate,
-            lastGpsTimestamp: nowIso,
+            lastGpsTimestamp: realFixIso,
             lat: resolved.lat,
             lng: resolved.lng,
             battery: resolved.battery ?? null,
@@ -1694,15 +2182,15 @@ async function startServer() {
         lng: resolved.lng,
         accuracyMeters: resolved.accuracyMeters ?? null,
         battery: resolved.battery ?? null,
-        recordedAt: nowIso,
+        recordedAt: realFixIso,
       });
 
       const proximity = await evaluateBusGeofenceAndAlert({
         busId: targetBusId,
         lat: resolved.lat,
         lng: resolved.lng,
-        gpsStatus: 'ONLINE',
-        lastGpsTimestamp: nowIso,
+        gpsStatus: initialStatus,
+        lastGpsTimestamp: realFixIso,
       });
 
       markDeviceRemoteObserved(savedDevice.id, {
@@ -1712,8 +2200,12 @@ async function startServer() {
         battery: resolved.battery,
         accuracy: resolved.accuracy,
       });
-      recordDeviceStatusChange(savedDevice.id, 'ONLINE', nowIso);
+      recordDeviceStatusChange(savedDevice.id, initialStatus, realFixIso);
       await ensureTrackerPollingLoop();
+
+      if (isLiveFixFresh && wasOffline) {
+        await triggerAdminGpsOnlineNotification(savedDevice);
+      }
 
       await emitFleetSync({
         reason: 'gps_device_paired',
@@ -1784,6 +2276,103 @@ async function startServer() {
     }
   });
 
+  app.put('/api/gps-devices/:id', requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({ ok: false, error: 'Valid GPS device ID is required.' });
+        return;
+      }
+      const [existing] = await db.select().from(gpsDevices).where(eq(gpsDevices.id, id)).limit(1);
+      if (!existing) {
+        res.status(404).json({ ok: false, error: 'GPS device not found.' });
+        return;
+      }
+
+      const b = (req.body || {}) as Record<string, unknown>;
+      const name = typeof b.name === 'string' && b.name.trim() ? b.name.trim() : existing.name;
+      const androidId =
+        typeof b.androidId === 'string' && b.androidId.trim()
+          ? b.androidId.trim().toUpperCase()
+          : existing.androidId;
+      const trackerLink =
+        typeof b.trackerLink === 'string' ? b.trackerLink.trim() : existing.trackerLink;
+      const pin = typeof b.pin === 'string' ? b.pin.trim() : existing.pin;
+
+      const hasBusProp = Object.prototype.hasOwnProperty.call(b, 'busId');
+      const hasDriverProp = Object.prototype.hasOwnProperty.call(b, 'driverId');
+      const busId = hasBusProp
+        ? typeof b.busId === 'number' && b.busId > 0
+          ? b.busId
+          : null
+        : existing.busId;
+      const driverId = hasDriverProp
+        ? typeof b.driverId === 'number' && b.driverId > 0
+          ? b.driverId
+          : null
+        : existing.driverId;
+
+      if (hasBusProp && existing.busId !== busId) {
+        await db.update(buses).set({ gpsDeviceId: null }).where(eq(buses.gpsDeviceId, id));
+        if (busId) {
+          await db.update(gpsDevices).set({ busId: null }).where(eq(gpsDevices.busId, busId));
+        }
+      }
+
+      const [updated] = await db
+        .update(gpsDevices)
+        .set({ name, androidId, trackerLink, pin, busId, driverId })
+        .where(eq(gpsDevices.id, id))
+        .returning();
+
+      if (busId) {
+        await db
+          .update(buses)
+          .set({ gpsDeviceId: id, ...(driverId ? { driverId } : {}) })
+          .where(eq(buses.id, busId));
+      }
+
+      await emitFleetSync({
+        reason: 'gps_device_updated',
+        busIds: [existing.busId, busId],
+      });
+      res.json({ ok: true, device: updated });
+    } catch (err) {
+      console.error('Update GPS device error:', err);
+      res.status(500).json({ ok: false, error: 'Database query failed while updating GPS device.' });
+    }
+  });
+
+  app.delete('/api/gps-devices/:id', requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({ ok: false, error: 'Valid GPS device ID is required.' });
+        return;
+      }
+      const [existing] = await db.select().from(gpsDevices).where(eq(gpsDevices.id, id)).limit(1);
+      if (!existing) {
+        res.status(404).json({ ok: false, error: 'GPS device not found.' });
+        return;
+      }
+
+      await db.update(buses).set({ gpsDeviceId: null }).where(eq(buses.gpsDeviceId, id));
+      await db.delete(gpsLocationHistory).where(eq(gpsLocationHistory.gpsDeviceId, id));
+      clearDeviceOfflineTracker(id);
+      await db.delete(gpsDevices).where(eq(gpsDevices.id, id));
+
+      if (existing.busId) invalidateCombinedRouteCache(existing.busId);
+      await emitFleetSync({
+        reason: 'gps_device_deleted',
+        busIds: existing.busId ? [existing.busId] : [],
+      });
+      res.json({ ok: true, deletedDeviceId: id });
+    } catch (err) {
+      console.error('Delete GPS device error:', err);
+      res.status(500).json({ ok: false, error: 'Database query failed while deleting GPS device.' });
+    }
+  });
+
   app.patch('/api/gps-devices/:id/status', requireAdmin, async (req: Request, res: Response) => {
     try {
       const id = Number(req.params.id);
@@ -1791,15 +2380,26 @@ async function startServer() {
         res.status(400).json({ ok: false, error: 'Valid GPS device ID is required.' });
         return;
       }
+      const [prevDevice] = await db
+        .select()
+        .from(gpsDevices)
+        .where(eq(gpsDevices.id, id))
+        .limit(1);
+      if (!prevDevice) {
+        res.status(404).json({ ok: false, error: 'GPS device not found.' });
+        return;
+      }
       const rawStatus = String((req.body as { status?: string })?.status || 'OFFLINE');
       const allowedStatuses = new Set(['ONLINE', 'OFFLINE', 'GPS UNAVAILABLE']);
       const status = allowedStatuses.has(rawStatus) ? rawStatus : 'OFFLINE';
+      const schoolRow = await getSingletonSchool();
+      const schoolTz = resolveSchoolTimeZone(schoolRow?.lat, schoolRow?.lng);
       const nowIso = new Date().toISOString();
       const [updated] = await db
         .update(gpsDevices)
         .set({
           status,
-          lastUpdate: status === 'ONLINE' ? 'Just now (±6m)' : `${status} (Manual)`,
+          lastUpdate: status === 'ONLINE' ? `${formatSchoolTime(nowIso, schoolTz)} (±6m)` : `${status} (Manual)`,
           ...(status === 'ONLINE' ? { lastGpsTimestamp: nowIso } : {}),
         })
         .where(eq(gpsDevices.id, id))
@@ -1830,6 +2430,10 @@ async function startServer() {
         io.to(`bus:${updated.busId}`).emit('fleet:gps_update', gpsPayload);
       }
 
+      if (status === 'ONLINE' && prevDevice.status !== 'ONLINE') {
+        await triggerAdminGpsOnlineNotification(updated);
+      }
+
       res.json({ ok: true, device: updated });
     } catch {
       res.status(500).json({ ok: false, error: 'Database query failed.' });
@@ -1850,17 +2454,166 @@ async function startServer() {
     }
   });
 
+  app.post('/api/gps-devices/:id/heartbeat', requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({ ok: false, error: 'Valid GPS device ID is required.' });
+        return;
+      }
+      const b = (req.body || {}) as { battery?: unknown; isCharging?: unknown };
+      const battery =
+        typeof b.battery === 'string' && b.battery.trim() ? b.battery.trim().slice(0, 16) : undefined;
+      const isCharging = typeof b.isCharging === 'boolean' ? b.isCharging : undefined;
+
+      await ensureTrackerPollingLoop();
+      const result = await ingestDeviceTelemetry({
+        deviceId: id,
+        heartbeatOnly: true,
+        battery,
+        isCharging,
+      });
+      if (!result.ok) {
+        res.status(404).json(result);
+        return;
+      }
+      res.json(result);
+    } catch {
+      res.status(500).json({ ok: false, error: 'Database query failed.' });
+    }
+  });
+
+  // Background mobile / driver telemetry & heartbeat ingestion (Admin session OR registered Android ID + matching PIN)
+  app.post('/api/tracker/telemetry', async (req: Request, res: Response) => {
+    try {
+      await ensureSeeded();
+      await ensureTrackerPollingLoop();
+
+      const b = (req.body || {}) as Record<string, unknown>;
+      const isAdmin = req.user?.role === 'admin';
+      const rawAndroidId = typeof b.androidId === 'string' ? b.androidId.trim().toUpperCase() : '';
+      const rawPin = typeof b.pin === 'string' ? b.pin.trim() : '';
+
+      let dev: typeof gpsDevices.$inferSelect | undefined;
+      if (isAdmin) {
+        const deviceIdNum = Number(b.deviceId);
+        const busIdNum = Number(b.busId);
+        if (Number.isInteger(deviceIdNum) && deviceIdNum > 0) {
+          [dev] = await db.select().from(gpsDevices).where(eq(gpsDevices.id, deviceIdNum)).limit(1);
+        } else if (Number.isInteger(busIdNum) && busIdNum > 0) {
+          [dev] = await db.select().from(gpsDevices).where(eq(gpsDevices.busId, busIdNum)).limit(1);
+        } else if (rawAndroidId) {
+          [dev] = await db
+            .select()
+            .from(gpsDevices)
+            .where(sql`upper(${gpsDevices.androidId}) = ${rawAndroidId}`)
+            .limit(1);
+        }
+        if (!dev) {
+          res.status(404).json({ ok: false, error: 'GPS device not found.' });
+          return;
+        }
+      } else {
+        if (!rawAndroidId || !rawPin) {
+          res.status(401).json({ ok: false, error: 'Device authentication failed.' });
+          return;
+        }
+        const [found] = await db
+          .select()
+          .from(gpsDevices)
+          .where(sql`upper(${gpsDevices.androidId}) = ${rawAndroidId}`)
+          .limit(1);
+        const storedPin = found?.pin?.trim() || '';
+        if (!found || !storedPin || !constantTimeMatch(rawPin, storedPin)) {
+          res.status(401).json({ ok: false, error: 'Device authentication failed.' });
+          return;
+        }
+        dev = found;
+      }
+
+      const heartbeatOnly = b.heartbeatOnly === true;
+      const hasLatLng = b.lat !== undefined || b.lng !== undefined;
+      let lat: number | undefined;
+      let lng: number | undefined;
+
+      if (!heartbeatOnly && hasLatLng) {
+        const parsedLat = typeof b.lat === 'number' ? b.lat : Number(b.lat);
+        const parsedLng = typeof b.lng === 'number' ? b.lng : Number(b.lng);
+        if (!isValidCoordinate(parsedLat, parsedLng)) {
+          res.status(400).json({ ok: false, error: 'Valid lat and lng coordinates are required.' });
+          return;
+        }
+        lat = parsedLat;
+        lng = parsedLng;
+      }
+
+      const rawSpeed =
+        typeof b.speedKmh === 'number'
+          ? b.speedKmh
+          : typeof b.speed === 'number'
+          ? b.speed
+          : undefined;
+      const speedKmh =
+        rawSpeed !== undefined && Number.isFinite(rawSpeed) && rawSpeed >= 0 && rawSpeed <= 200
+          ? rawSpeed
+          : undefined;
+      const rawHeading = typeof b.heading === 'number' ? b.heading : undefined;
+      const heading =
+        rawHeading !== undefined &&
+        Number.isFinite(rawHeading) &&
+        rawHeading >= 0 &&
+        rawHeading <= 360
+          ? rawHeading
+          : undefined;
+      const rawAcc = typeof b.accuracyMeters === 'number' ? b.accuracyMeters : undefined;
+      const accuracyMeters =
+        rawAcc !== undefined && Number.isFinite(rawAcc) && rawAcc >= 0 && rawAcc <= 5000
+          ? rawAcc
+          : undefined;
+      const battery =
+        typeof b.battery === 'string' && b.battery.trim() ? b.battery.trim().slice(0, 16) : undefined;
+      const isCharging = typeof b.isCharging === 'boolean' ? b.isCharging : undefined;
+
+      const result = await ingestDeviceTelemetry({
+        deviceId: dev.id,
+        lat,
+        lng,
+        speedKmh,
+        heading,
+        accuracyMeters,
+        battery,
+        isCharging,
+        heartbeatOnly: heartbeatOnly || !hasLatLng,
+      });
+
+      if (!result.ok) {
+        res.status(400).json(result);
+        return;
+      }
+      res.json(result);
+    } catch (err) {
+      console.error('Tracker telemetry endpoint error:', err);
+      res.status(500).json({ ok: false, error: 'Database query failed.' });
+    }
+  });
+
   // Admin GPS Position Update & Geofence Evaluation (for testing/live telemetry ingestion)
   app.post('/api/buses/:id/gps-telemetry', requireAdmin, async (req: Request, res: Response) => {
     try {
       const busId = Number(req.params.id);
+      if (!Number.isInteger(busId) || busId <= 0) {
+        res.status(400).json({ ok: false, error: 'Valid bus ID is required.' });
+        return;
+      }
       const b = (req.body || {}) as {
         lat?: number;
         lng?: number;
+        speedKmh?: number;
+        heading?: number;
         accuracyMeters?: number;
         battery?: string;
       };
-      if (typeof b.lat !== 'number' || typeof b.lng !== 'number') {
+      if (typeof b.lat !== 'number' || typeof b.lng !== 'number' || !isValidCoordinate(b.lat, b.lng)) {
         res.status(400).json({ ok: false, error: 'Valid lat and lng are required.' });
         return;
       }
@@ -1871,63 +2624,35 @@ async function startServer() {
         return;
       }
 
-      const nowIso = new Date().toISOString();
-      const acc = b.accuracyMeters ? `±${Math.round(b.accuracyMeters)}m` : dev.accuracy || '±6m';
-      const [updated] = await db
-        .update(gpsDevices)
-        .set({
-          lat: b.lat,
-          lng: b.lng,
-          status: 'ONLINE',
-          lastGpsTimestamp: nowIso,
-          lastUpdate: `${nowIso.slice(11, 19)} (${acc})`,
-          battery: b.battery || dev.battery,
-          accuracy: acc,
-          accuracyMeters: b.accuracyMeters ?? dev.accuracyMeters ?? 6,
-        })
-        .where(eq(gpsDevices.id, dev.id))
-        .returning();
-
-      recordDeviceStatusChange(dev.id, 'ONLINE', nowIso);
       await ensureTrackerPollingLoop();
-
-      await db.insert(gpsLocationHistory).values({
-        gpsDeviceId: dev.id,
-        busId,
+      const result = await ingestDeviceTelemetry({
+        deviceId: dev.id,
         lat: b.lat,
         lng: b.lng,
-        accuracyMeters: b.accuracyMeters ?? 6,
-        battery: updated.battery,
-        recordedAt: nowIso,
+        speedKmh:
+          typeof b.speedKmh === 'number' && Number.isFinite(b.speedKmh) && b.speedKmh >= 0 && b.speedKmh <= 200
+            ? b.speedKmh
+            : undefined,
+        heading:
+          typeof b.heading === 'number' && Number.isFinite(b.heading) && b.heading >= 0 && b.heading <= 360
+            ? b.heading
+            : undefined,
+        accuracyMeters:
+          typeof b.accuracyMeters === 'number' &&
+          Number.isFinite(b.accuracyMeters) &&
+          b.accuracyMeters >= 0 &&
+          b.accuracyMeters <= 5000
+            ? b.accuracyMeters
+            : undefined,
+        battery: typeof b.battery === 'string' && b.battery.trim() ? b.battery.trim().slice(0, 16) : undefined,
       });
 
-      const proximity = await evaluateBusGeofenceAndAlert({
-        busId,
-        lat: b.lat,
-        lng: b.lng,
-        gpsStatus: 'ONLINE',
-        lastGpsTimestamp: nowIso,
-      });
+      if (!result.ok) {
+        res.status(400).json(result);
+        return;
+      }
 
-      const gpsPayload = {
-        deviceId: updated.id,
-        busId,
-        lat: updated.lat,
-        lng: updated.lng,
-        battery: updated.battery,
-        accuracy: updated.accuracy,
-        status: updated.status,
-        lastUpdate: updated.lastUpdate,
-        lastGpsTimestamp: updated.lastGpsTimestamp,
-        proximityStatus: proximity.proximityStatus,
-        distanceMeters: proximity.distanceMeters,
-        etaMinutes: proximity.etaMinutes,
-      };
-      io.to('admin').emit('fleet:gps_update', gpsPayload);
-      io.to(`bus:${busId}`).emit('fleet:gps_update', gpsPayload);
-      invalidateCombinedRouteCache(busId);
-
-      res.json({ ok: true, device: updated, proximity });
+      res.json({ ok: true, device: result.device, proximity: result.proximity });
     } catch (err) {
       console.error('GPS telemetry update error:', err);
       res.status(500).json({ ok: false, error: 'Database query failed.' });
@@ -1948,6 +2673,10 @@ async function startServer() {
         return;
       }
 
+      const rawMode = typeof req.query.mode === 'string' ? req.query.mode.toLowerCase() : undefined;
+      const modeOverride =
+        rawMode === 'pickup' || rawMode === 'dropoff' ? rawMode : undefined;
+
       const result = await buildCombinedBusRoute({
         busId,
         school: {
@@ -1958,6 +2687,7 @@ async function startServer() {
           osrmUrl: school.osrmUrl,
         },
         user: req.user!,
+        modeOverride,
       });
 
       if (!result.ok) {
@@ -1967,7 +2697,7 @@ async function startServer() {
       res.json({ ok: true, route: result.route });
     } catch (err) {
       console.error('Combined route generation error:', err);
-      res.status(500).json({ ok: false, error: 'Could not generate combined pickup route.' });
+      res.status(500).json({ ok: false, error: 'Could not generate combined route.' });
     }
   });
 
@@ -2114,15 +2844,23 @@ async function startServer() {
       }
       const existing = await db.select().from(busStops).where(eq(busStops.routeId, routeId));
       const school = await getSingletonSchool();
+      const dropOffTime =
+        typeof b.dropOffTime === 'string' && b.dropOffTime.trim()
+          ? b.dropOffTime.trim()
+          : null;
       const [created] = await db
         .insert(busStops)
         .values({
           name,
           routeId,
-          pickupTime: typeof b.pickupTime === 'string' ? b.pickupTime.trim() : '07:00 AM',
+          pickupTime: typeof b.pickupTime === 'string' && b.pickupTime.trim() ? b.pickupTime.trim() : '07:00 AM',
+          dropOffTime,
           lat: typeof b.lat === 'number' && Number.isFinite(b.lat) ? b.lat : (school?.lat ?? 0),
           lng: typeof b.lng === 'number' && Number.isFinite(b.lng) ? b.lng : (school?.lng ?? 0),
-          stopOrder: existing.length + 1,
+          stopOrder:
+            typeof b.stopOrder === 'number' && Number.isInteger(b.stopOrder) && b.stopOrder > 0
+              ? b.stopOrder
+              : existing.length + 1,
         })
         .returning();
       invalidateCombinedRouteCache();
@@ -2134,6 +2872,95 @@ async function startServer() {
       res.json({ ok: true, stop: created });
     } catch {
       res.status(500).json({ ok: false, error: 'Database query failed.' });
+    }
+  });
+
+  app.put('/api/bus-stops/:id', requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({ ok: false, error: 'Valid stop ID required.' });
+        return;
+      }
+      const [current] = await db.select().from(busStops).where(eq(busStops.id, id)).limit(1);
+      if (!current) {
+        res.status(404).json({ ok: false, error: 'Bus stop not found.' });
+        return;
+      }
+      const b = (req.body || {}) as Record<string, unknown>;
+      const name = typeof b.name === 'string' && b.name.trim() ? b.name.trim() : current.name;
+      const routeId =
+        typeof b.routeId === 'number' && Number.isInteger(b.routeId) && b.routeId > 0
+          ? b.routeId
+          : current.routeId;
+      const pickupTime =
+        typeof b.pickupTime === 'string' && b.pickupTime.trim()
+          ? b.pickupTime.trim()
+          : current.pickupTime;
+      const dropOffTime = Object.prototype.hasOwnProperty.call(b, 'dropOffTime')
+        ? typeof b.dropOffTime === 'string' && b.dropOffTime.trim()
+          ? b.dropOffTime.trim()
+          : null
+        : current.dropOffTime;
+      const lat = typeof b.lat === 'number' && Number.isFinite(b.lat) ? b.lat : current.lat;
+      const lng = typeof b.lng === 'number' && Number.isFinite(b.lng) ? b.lng : current.lng;
+      const stopOrder =
+        typeof b.stopOrder === 'number' && Number.isInteger(b.stopOrder) && b.stopOrder > 0
+          ? b.stopOrder
+          : current.stopOrder;
+
+      const [updated] = await db
+        .update(busStops)
+        .set({ name, routeId, pickupTime, dropOffTime, lat, lng, stopOrder })
+        .where(eq(busStops.id, id))
+        .returning();
+
+      invalidateCombinedRouteCache();
+      const [oldRoute] = await db.select().from(routes).where(eq(routes.id, current.routeId)).limit(1);
+      const [newRoute] =
+        routeId !== current.routeId
+          ? await db.select().from(routes).where(eq(routes.id, routeId)).limit(1)
+          : [oldRoute];
+      await emitFleetSync({
+        reason: 'stop_updated',
+        busIds: [oldRoute?.busId, newRoute?.busId],
+      });
+      res.json({ ok: true, stop: updated });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Database query failed while updating stop.' });
+    }
+  });
+
+  app.delete('/api/bus-stops/:id', requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({ ok: false, error: 'Valid stop ID required.' });
+        return;
+      }
+      const [current] = await db.select().from(busStops).where(eq(busStops.id, id)).limit(1);
+      if (!current) {
+        res.status(404).json({ ok: false, error: 'Bus stop not found.' });
+        return;
+      }
+
+      await db.update(students).set({ stopId: null }).where(eq(students.stopId, id));
+      await db.update(tripStopAlerts).set({ stopId: null }).where(eq(tripStopAlerts.stopId, id));
+      await db.delete(busStops).where(eq(busStops.id, id));
+
+      invalidateCombinedRouteCache();
+      const [parentRoute] = await db
+        .select()
+        .from(routes)
+        .where(eq(routes.id, current.routeId))
+        .limit(1);
+      await emitFleetSync({
+        reason: 'stop_deleted',
+        busIds: parentRoute?.busId ? [parentRoute.busId] : [],
+      });
+      res.json({ ok: true, deletedStopId: id });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Database query failed while deleting stop.' });
     }
   });
 
@@ -2534,10 +3361,9 @@ async function startServer() {
       const all = await db.select().from(trips);
       const tripCode = `TR-${412 + all.length}`;
       const status = b.status === 'ACTIVE' ? 'ACTIVE' : 'SCHEDULED';
-      const now = new Date();
-      const startedAt = `${String(now.getHours()).padStart(2, '0')}:${String(
-        now.getMinutes()
-      ).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+      const schoolRow = await getSingletonSchool();
+      const schoolTz = resolveSchoolTimeZone(schoolRow?.lat, schoolRow?.lng);
+      const startedAt = formatSchoolTime(new Date(), schoolTz);
 
       let startLat: number | undefined;
       let startLng: number | undefined;
@@ -2555,6 +3381,7 @@ async function startServer() {
         startLat,
         startLng,
         pickedUp: {},
+        droppedOff: {},
       });
 
       const [created] = await db
@@ -2624,12 +3451,14 @@ async function startServer() {
         }
       }
 
+      const schoolRow = await getSingletonSchool();
+      const schoolTz = resolveSchoolTimeZone(schoolRow?.lat, schoolRow?.lng);
       const [updated] = await db
         .update(trips)
         .set({
           status,
           arrivalAlertSent: status === 'ACTIVE' ? false : undefined,
-          endedAt: status === 'COMPLETED' ? new Date().toTimeString().slice(0, 8) : undefined,
+          endedAt: status === 'COMPLETED' ? formatSchoolTime(new Date(), schoolTz) : undefined,
           notes: nextNotes,
         })
         .where(eq(trips.id, id))
@@ -2710,10 +3539,9 @@ async function startServer() {
         }
       }
       const pickedUp = { ...(progress.pickedUp || {}) };
-      const now = new Date();
-      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(
-        now.getMinutes()
-      ).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+      const schoolRow = await getSingletonSchool();
+      const schoolTz = resolveSchoolTimeZone(schoolRow?.lat, schoolRow?.lng);
+      const timeStr = formatSchoolTime(new Date(), schoolTz);
 
       for (const stu of busStudents) {
         if (collected) {
@@ -2800,6 +3628,250 @@ async function startServer() {
     }
   });
 
+  // Update Trip details (shift, bus, driver, route, status, tripCode)
+  app.put('/api/trips/:id', requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({ ok: false, error: 'Valid trip ID required.' });
+        return;
+      }
+      const [current] = await db.select().from(trips).where(eq(trips.id, id)).limit(1);
+      if (!current) {
+        res.status(404).json({ ok: false, error: 'Trip not found.' });
+        return;
+      }
+
+      const b = (req.body || {}) as Record<string, unknown>;
+      const tripCode =
+        typeof b.tripCode === 'string' && b.tripCode.trim()
+          ? b.tripCode.trim().toUpperCase()
+          : current.tripCode;
+      const shift =
+        b.shift === 'Morning' || b.shift === 'Afternoon' ? b.shift : current.shift;
+      const busId =
+        typeof b.busId === 'number' && Number.isInteger(b.busId) && b.busId > 0
+          ? b.busId
+          : current.busId;
+      const [busRow] = await db.select().from(buses).where(eq(buses.id, busId)).limit(1);
+      if (!busRow) {
+        res.status(400).json({ ok: false, error: 'Target bus not found.' });
+        return;
+      }
+      const driverId = Object.prototype.hasOwnProperty.call(b, 'driverId')
+        ? typeof b.driverId === 'number' && b.driverId > 0
+          ? b.driverId
+          : null
+        : busId !== current.busId
+        ? busRow.driverId
+        : current.driverId;
+      const routeId = Object.prototype.hasOwnProperty.call(b, 'routeId')
+        ? typeof b.routeId === 'number' && b.routeId > 0
+          ? b.routeId
+          : null
+        : busId !== current.busId
+        ? busRow.routeId
+        : current.routeId;
+
+      const allowedStatuses = new Set(['ACTIVE', 'SCHEDULED', 'COMPLETED', 'CANCELLED']);
+      const status =
+        typeof b.status === 'string' && allowedStatuses.has(b.status)
+          ? b.status
+          : current.status;
+
+      const schoolRow = await getSingletonSchool();
+      const schoolTz = resolveSchoolTimeZone(schoolRow?.lat, schoolRow?.lng);
+
+      const [updated] = await db
+        .update(trips)
+        .set({
+          tripCode,
+          shift,
+          busId,
+          driverId,
+          routeId,
+          status,
+          arrivalAlertSent: status === 'ACTIVE' && current.status !== 'ACTIVE' ? false : current.arrivalAlertSent,
+          endedAt:
+            status === 'COMPLETED' && current.status !== 'COMPLETED'
+              ? formatSchoolTime(new Date(), schoolTz)
+              : status === 'ACTIVE'
+              ? null
+              : current.endedAt,
+        })
+        .where(eq(trips.id, id))
+        .returning();
+
+      invalidateCombinedRouteCache(current.busId);
+      invalidateCombinedRouteCache(busId);
+      await emitFleetSync({
+        reason: 'trip_updated',
+        busIds: [current.busId, busId],
+      });
+      res.json({ ok: true, trip: updated });
+    } catch (err) {
+      console.error('Update trip error:', err);
+      res.status(500).json({ ok: false, error: 'Database query failed while updating trip.' });
+    }
+  });
+
+  // Delete Trip
+  app.delete('/api/trips/:id', requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({ ok: false, error: 'Valid trip ID required.' });
+        return;
+      }
+      const [current] = await db.select().from(trips).where(eq(trips.id, id)).limit(1);
+      if (!current) {
+        res.status(404).json({ ok: false, error: 'Trip not found.' });
+        return;
+      }
+
+      await db.delete(tripStopAlerts).where(eq(tripStopAlerts.tripId, id));
+      await db.update(notifications).set({ tripId: null }).where(eq(notifications.tripId, id));
+      await db.delete(trips).where(eq(trips.id, id));
+
+      invalidateCombinedRouteCache(current.busId);
+      await emitFleetSync({
+        reason: 'trip_deleted',
+        busIds: [current.busId],
+      });
+      res.json({ ok: true, deletedTripId: id });
+    } catch (err) {
+      console.error('Delete trip error:', err);
+      res.status(500).json({ ok: false, error: 'Database query failed while deleting trip.' });
+    }
+  });
+
+  // Confirm or undo student drop-off on a trip
+  app.post('/api/trips/:id/dropoff-confirm', requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const tripId = Number(req.params.id);
+      if (!Number.isInteger(tripId) || tripId <= 0) {
+        res.status(400).json({ ok: false, error: 'Valid trip ID required.' });
+        return;
+      }
+      const [trip] = await db.select().from(trips).where(eq(trips.id, tripId)).limit(1);
+      if (!trip) {
+        res.status(404).json({ ok: false, error: 'Trip not found.' });
+        return;
+      }
+
+      const b = (req.body || {}) as { studentIds?: unknown; droppedOff?: unknown };
+      const rawIds = Array.isArray(b.studentIds) ? b.studentIds : [];
+      const studentIds = rawIds
+        .map((n) => Number(n))
+        .filter((n) => Number.isInteger(n) && n > 0);
+      if (studentIds.length === 0) {
+        res.status(400).json({ ok: false, error: 'At least one valid studentId is required.' });
+        return;
+      }
+      const isDropped = b.droppedOff !== false;
+
+      const busStudents = await db
+        .select()
+        .from(students)
+        .where(and(eq(students.busId, trip.busId), inArray(students.id, studentIds)));
+      if (busStudents.length === 0) {
+        res.status(400).json({
+          ok: false,
+          error: 'No matching students assigned to this trip bus.',
+        });
+        return;
+      }
+
+      const progress = parseTripProgressNotes(trip.notes);
+      const droppedOff = { ...(progress.droppedOff || {}) };
+      const schoolRow = await getSingletonSchool();
+      const schoolTz = resolveSchoolTimeZone(schoolRow?.lat, schoolRow?.lng);
+      const timeStr = formatSchoolTime(new Date(), schoolTz);
+
+      for (const stu of busStudents) {
+        if (isDropped) {
+          droppedOff[String(stu.id)] = {
+            droppedOffAt: timeStr,
+            confirmedBy: req.user?.name || 'Driver / Dispatch',
+          };
+        } else {
+          delete droppedOff[String(stu.id)];
+        }
+      }
+      progress.droppedOff = droppedOff;
+
+      await db
+        .update(trips)
+        .set({ notes: serializeTripProgressNotes(progress) })
+        .where(eq(trips.id, tripId));
+
+      invalidateCombinedRouteCache(trip.busId);
+
+      const droppedOffIds = Object.keys(droppedOff)
+        .map((k) => Number(k))
+        .filter((n) => Number.isInteger(n) && n > 0);
+
+      io.to('admin').emit('trip:dropoff_updated', {
+        tripId,
+        busId: trip.busId,
+        droppedOffStudentIds: droppedOffIds,
+      });
+      io.to(`bus:${trip.busId}`).emit('trip:dropoff_updated', {
+        tripId,
+        busId: trip.busId,
+        droppedOffStudentIds: droppedOffIds,
+      });
+
+      if (isDropped) {
+        const [busRow] = await db.select().from(buses).where(eq(buses.id, trip.busId)).limit(1);
+        const busReg = busRow?.reg || `Bus #${trip.busId}`;
+        const parentIds = Array.from(new Set(busStudents.map((s) => s.parentId)));
+        const targetParents =
+          parentIds.length > 0
+            ? await db
+                .select()
+                .from(parents)
+                .where(and(inArray(parents.id, parentIds), eq(parents.active, true)))
+            : [];
+
+        for (const parent of targetParents) {
+          if (!parent.inAppAlertsEnabled && !parent.pushAlertsEnabled) continue;
+          const ownKids = busStudents.filter((s) => s.parentId === parent.id);
+          const ownNames = ownKids.map((s) => s.name).join(', ');
+          if (!ownNames) continue;
+          const dropAddr = ownKids[0]?.homeAddress || ownKids[0]?.pickupAddress || 'drop-off point';
+          const [notif] = await db
+            .insert(notifications)
+            .values({
+              audience: 'parent',
+              parentId: parent.id,
+              studentId: ownKids[0]?.id ?? null,
+              tripId,
+              busId: trip.busId,
+              type: 'stop',
+              title: `Student Dropped Off — ${busReg}`,
+              message: `NEXVIA UPDATE: ${ownNames} safely dropped off at ${dropAddr} from bus ${busReg} at ${timeStr}.`,
+              busReg,
+              channelInApp: parent.inAppAlertsEnabled,
+              channelPush: parent.pushAlertsEnabled,
+              channelCall: false,
+              timestamp: timeStr,
+              read: false,
+            })
+            .returning();
+          if (notif) {
+            io.to(`parent:${parent.id}`).emit('notification:new', notif);
+          }
+        }
+      }
+
+      res.json({ ok: true, tripId, busId: trip.busId, droppedOffStudentIds: droppedOffIds });
+    } catch (err) {
+      console.error('Drop-off confirmation error:', err);
+      res.status(500).json({ ok: false, error: 'Database query failed confirming drop-off.' });
+    }
+  });
+
   // Notifications (scoped by role & parentId!)
   app.patch('/api/notifications/:id/read', requireAuth, async (req: Request, res: Response) => {
     try {
@@ -2841,6 +3913,59 @@ async function startServer() {
       res.json({ ok: true });
     } catch {
       res.status(500).json({ ok: false, error: 'Database query failed.' });
+    }
+  });
+
+  app.delete('/api/notifications/:id', requireAuth, async (req: Request, res: Response) => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({ ok: false, error: 'Valid notification ID required.' });
+        return;
+      }
+      const user = req.user!;
+      if (user.role === 'parent') {
+        await db
+          .delete(notifications)
+          .where(
+            and(
+              eq(notifications.id, id),
+              eq(notifications.audience, 'parent'),
+              eq(notifications.parentId, user.parentId!)
+            )
+          );
+      } else {
+        await db
+          .delete(notifications)
+          .where(and(eq(notifications.id, id), eq(notifications.audience, 'admin')));
+      }
+      res.json({ ok: true, deletedId: id });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Database query failed deleting notification.' });
+    }
+  });
+
+  app.delete('/api/notifications', requireAuth, async (req: Request, res: Response) => {
+    try {
+      const user = req.user!;
+      const readOnly = req.query.readOnly === 'true';
+      if (user.role === 'parent') {
+        const conds = [
+          eq(notifications.audience, 'parent'),
+          eq(notifications.parentId, user.parentId!),
+          ...(readOnly ? [eq(notifications.read, true)] : []),
+        ];
+        await db.delete(notifications).where(and(...conds));
+      } else {
+        const conds = [
+          eq(notifications.audience, 'admin'),
+          ...(readOnly ? [eq(notifications.read, true)] : []),
+        ];
+        await db.delete(notifications).where(and(...conds));
+      }
+      res.json({ ok: true, readOnly });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Database query failed clearing notifications.' });
     }
   });
 
@@ -3053,6 +4178,7 @@ async function startServer() {
           name: string;
           routeId: number;
           pickupTime: string;
+          dropOffTime?: string | null;
           lat: number;
           lng: number;
           stopOrder?: number;
@@ -3098,6 +4224,7 @@ async function startServer() {
           lastDistanceMeters?: number | null;
           startLocation?: { lat: number; lng: number } | null;
           pickedUpStudentIds?: number[];
+          droppedOffStudentIds?: number[];
         }>;
         notifications?: Array<{
           id: number;
@@ -3233,6 +4360,7 @@ async function startServer() {
             name: st.name,
             routeId: st.routeId,
             pickupTime: st.pickupTime || '07:00 AM',
+            dropOffTime: st.dropOffTime ?? null,
             lat: st.lat,
             lng: st.lng,
             stopOrder: st.stopOrder ?? idx + 1,
@@ -3288,6 +4416,15 @@ async function startServer() {
                 };
               }
             }
+            const droppedOff: Record<string, { droppedOffAt: string; confirmedBy?: string }> = {};
+            if (Array.isArray(t.droppedOffStudentIds)) {
+              for (const sid of t.droppedOffStudentIds) {
+                droppedOff[String(sid)] = {
+                  droppedOffAt: t.endedAt || t.startedAt || '00:00:00',
+                  confirmedBy: 'Cloud Sync',
+                };
+              }
+            }
             return {
               id: t.id,
               tripCode: t.tripCode,
@@ -3305,6 +4442,7 @@ async function startServer() {
                 startLat: t.startLocation?.lat,
                 startLng: t.startLocation?.lng,
                 pickedUp,
+                droppedOff,
               }),
             };
           })
@@ -3359,6 +4497,7 @@ async function startServer() {
 
       invalidateCombinedRouteCache();
       await ensureTrackerPollingLoop();
+      void triggerImmediateTrackerSync();
       await emitFleetSync({ reason: 'cloud_hydrated', syncRooms: true });
 
       res.json({ ok: true });
@@ -3441,7 +4580,11 @@ async function startServer() {
   const port = Number(process.env.PORT || 3000);
   httpServer.listen(port, '0.0.0.0', () => {
     console.log(`NEXVIA Single-School Fleet Command listening on http://0.0.0.0:${port}`);
-    ensureTrackerPollingLoop().catch(() => {});
+    ensureSeeded()
+      .then(() => ensureTrackerPollingLoop())
+      .catch((err) => {
+        console.error('Startup initialization error:', err);
+      });
   });
 
   const shutdown = async () => {

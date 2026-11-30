@@ -18,6 +18,7 @@ import {
   Phone,
   School as SchoolIcon,
   ShieldCheck,
+  Trash2,
   Users,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
@@ -45,6 +46,8 @@ interface ParentNotificationsViewProps {
   students: Student[];
   onMarkRead: (id: number) => Promise<void>;
   onMarkAllRead: () => Promise<void>;
+  onDeleteNotification: (id: number) => Promise<boolean | void>;
+  onClearNotifications: (readOnly?: boolean) => Promise<boolean | void>;
   onRequestPush: () => Promise<void>;
   onBack: () => void;
 }
@@ -55,6 +58,8 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
   students,
   onMarkRead,
   onMarkAllRead,
+  onDeleteNotification,
+  onClearNotifications,
   onRequestPush,
   onBack,
 }) => {
@@ -62,6 +67,7 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
   const [filter, setFilter] = useState<'all' | 'unread' | 'emergencies'>('all');
 
   const unreadCount = notifications.filter((n) => !n.read).length;
+  const readCount = notifications.filter((n) => n.read).length;
 
   const filtered = useMemo(() => {
     if (filter === 'unread') return notifications.filter((n) => !n.read);
@@ -90,7 +96,7 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={onRequestPush}
@@ -106,6 +112,16 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
               className="min-h-[42px] px-3.5 rounded-xl bg-[#002550] hover:bg-[#123B70] text-white text-[12px] font-bold"
             >
               {t('parent.alerts.markAllRead')} ({unreadCount})
+            </button>
+          )}
+          {readCount > 0 && (
+            <button
+              type="button"
+              onClick={() => onClearNotifications(true)}
+              className="min-h-[42px] px-3.5 rounded-xl bg-[#FEF2F2] hover:bg-[#FEE2E2] border border-[#FECACA] text-[#BA1A1A] text-[12px] font-bold inline-flex items-center gap-1.5"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Clear Read ({readCount})</span>
             </button>
           )}
         </div>
@@ -155,7 +171,7 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
           <div className="text-[15px] font-bold text-[#0B1C30]">{t('parent.alerts.empty')}</div>
           <p className="text-[13px] max-w-md">
             You will automatically receive real-time alerts here when your child&apos;s bus is
-            within 5 minutes of their pickup location, boards your child, or enters{' '}
+            within 5 minutes of their stop, picks up or drops off your child, or enters{' '}
             {school.alertRadiusMeters}m of {school.name}.
           </p>
         </div>
@@ -235,16 +251,27 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
                     )}
                   </div>
 
-                  {!n.read && (
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    {!n.read && (
+                      <button
+                        type="button"
+                        onClick={() => onMarkRead(n.id)}
+                        className="min-h-[38px] px-3 rounded-lg bg-[#EFF4FF] hover:bg-[#DBEAFE] text-[#002550] text-[12px] font-bold inline-flex items-center gap-1.5"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        <span>{t('parent.alerts.acknowledge')}</span>
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => onMarkRead(n.id)}
-                      className="mt-2.5 min-h-[38px] px-3 rounded-lg bg-[#EFF4FF] hover:bg-[#DBEAFE] text-[#002550] text-[12px] font-bold inline-flex items-center gap-1.5"
+                      aria-label={`Delete alert: ${n.title}`}
+                      onClick={() => onDeleteNotification(n.id)}
+                      className="min-h-[38px] px-3 rounded-lg bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#BA1A1A] text-[12px] font-bold inline-flex items-center gap-1.5"
                     >
-                      <Check className="w-3.5 h-3.5" />
-                      <span>{t('parent.alerts.acknowledge')}</span>
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete</span>
                     </button>
-                  )}
+                  </div>
                 </div>
               </article>
             );

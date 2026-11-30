@@ -25,6 +25,7 @@ import {
   Compass,
   Cloud,
   CloudOff,
+  Wifi,
   WifiOff,
 } from 'lucide-react';
 
@@ -52,6 +53,9 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
     dismissToast,
     urgentAlert,
     dismissUrgentAlert,
+    onlineAlert,
+    dismissOnlineAlert,
+    setSelectedBusId,
   } = useFleet();
   const { t } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -250,14 +254,14 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
 
             <span
               className={`hidden sm:inline-flex items-center gap-1.5 text-[12px] font-semibold ${
-                socketConnected ? 'text-success' : 'text-warning'
+                socketConnected ? 'text-success' : 'text-light-error'
               }`}
             >
               <span
-                className={`w-2 h-2 rounded-full ${socketConnected ? 'bg-success' : 'bg-warning'}`}
+                className={`w-2 h-2 rounded-full ${socketConnected ? 'bg-success' : 'bg-light-error'}`}
                 aria-hidden="true"
               />
-              <span>{socketConnected ? t('admin.socketConnected') : t('admin.socketConnecting')}</span>
+              <span>{socketConnected ? t('admin.socketConnected') : 'Server Disconnected'}</span>
             </span>
 
             <div className="flex items-center gap-2.5 pl-3 sm:pl-4 border-l border-light-outline-variant">
@@ -450,7 +454,60 @@ export const AdminLayout: React.FC<{ children: React.ReactNode }> = ({ children 
         </div>
       )}
 
-      {toastMessage && !urgentAlert && (
+      {onlineAlert && !urgentAlert && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 lg:bottom-5 right-4 sm:right-5 z-50 bg-emerald-50 text-emerald-950 px-4 py-3.5 rounded-lg shadow-xl border-2 border-success max-w-md w-[calc(100vw-2rem)] sm:w-auto flex items-start gap-3"
+        >
+          <div className="w-8 h-8 rounded-md bg-success/15 text-success flex items-center justify-center shrink-0 mt-0.5">
+            <Wifi className="w-4 h-4" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-start justify-between gap-2">
+              <p className="font-title text-[13px] font-bold text-emerald-950 leading-snug">
+                {onlineAlert.title}
+              </p>
+              <button
+                type="button"
+                onClick={dismissOnlineAlert}
+                aria-label="Dismiss online location notification"
+                className="p-0.5 rounded text-emerald-800 hover:bg-emerald-100 shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-[12.5px] text-emerald-900 mt-1 leading-relaxed">
+              {onlineAlert.message}
+            </p>
+            <div className="mt-2.5 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (onlineAlert.busId) setSelectedBusId(onlineAlert.busId);
+                  handleNavigate('live-tracking');
+                  dismissOnlineAlert();
+                }}
+                className="px-2.5 py-1 rounded bg-success text-white text-[12px] font-semibold hover:opacity-95"
+              >
+                Live Map
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  handleNavigate('notifications');
+                  dismissOnlineAlert();
+                }}
+                className="px-2.5 py-1 rounded border border-emerald-300 bg-white text-emerald-950 text-[12px] font-medium hover:bg-emerald-100/60"
+              >
+                Open Alerts
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toastMessage && !urgentAlert && !onlineAlert && (
         <div
           role="status"
           aria-live="polite"

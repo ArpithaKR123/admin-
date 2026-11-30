@@ -419,6 +419,8 @@ export const GpsDeviceManagementPage: React.FC = () => {
   const {
     state,
     updateGpsStatus,
+    updateGpsDevice,
+    deleteGpsDevice,
     assignGpsDevice,
     resolveTrackerLink,
     trackPhoneLive,
@@ -447,6 +449,19 @@ export const GpsDeviceManagementPage: React.FC = () => {
   const [assignBusId, setAssignBusId] = useState<string>('');
   const [assignDriverId, setAssignDriverId] = useState<string>('');
   const [savingAssign, setSavingAssign] = useState(false);
+
+  const [editTarget, setEditTarget] = useState<GpsDevice | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editAndroidId, setEditAndroidId] = useState('');
+  const [editTrackerLink, setEditTrackerLink] = useState('');
+  const [editPin, setEditPin] = useState('');
+  const [editStatus, setEditStatus] = useState<GpsConnectionStatus>('ONLINE');
+  const [editBusId, setEditBusId] = useState('');
+  const [editDriverId, setEditDriverId] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const [deleteTarget, setDeleteTarget] = useState<GpsDevice | null>(null);
+  const [deletingDevice, setDeletingDevice] = useState(false);
 
   useEffect(() => {
     if (modalOpen) {
@@ -757,6 +772,33 @@ export const GpsDeviceManagementPage: React.FC = () => {
                           <Link2 className="w-3 h-3" />
                           <span>Assign Bus / Driver</span>
                         </button>
+                        <div className="flex items-center gap-2 pt-0.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditTarget(dev);
+                              setEditName(dev.name);
+                              setEditAndroidId(dev.androidId || '');
+                              setEditTrackerLink(dev.trackerLink || '');
+                              setEditPin(dev.pin || '');
+                              setEditStatus(dev.status);
+                              setEditBusId(String(dev.busId || ''));
+                              setEditDriverId(String(dev.driverId || ''));
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-light-outline-variant text-[11px] font-semibold text-light-on-surface hover:bg-light-surface-container"
+                          >
+                            <Pencil className="w-3 h-3" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(dev)}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-light-error/40 text-[11px] font-semibold text-light-error hover:bg-light-error-container/50"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>Delete</span>
+                          </button>
+                        </div>
                       </div>
                     </td>
                   </tr>
@@ -985,6 +1027,184 @@ export const GpsDeviceManagementPage: React.FC = () => {
               </button>
             </footer>
           </form>
+        )}
+      </Modal>
+
+      <Modal
+        open={Boolean(editTarget)}
+        title={editTarget ? `Edit GPS Device — ${editTarget.name}` : 'Edit GPS Device'}
+        onClose={() => {
+          if (!savingEdit) setEditTarget(null);
+        }}
+      >
+        {editTarget && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!editName.trim()) return;
+              setSavingEdit(true);
+              const ok = await updateGpsDevice(editTarget.id, {
+                name: editName.trim(),
+                androidId: editAndroidId.trim(),
+                trackerLink: editTrackerLink.trim() || undefined,
+                pin: editPin.trim() || undefined,
+                busId: editBusId ? Number(editBusId) : null,
+                driverId: editDriverId ? Number(editDriverId) : null,
+              });
+              if (ok && editStatus !== editTarget.status) {
+                await updateGpsStatus(editTarget.id, editStatus);
+              }
+              setSavingEdit(false);
+              if (ok) setEditTarget(null);
+            }}
+            className="flex flex-col gap-4"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1">
+                <span className="text-[12px] font-semibold">Device Name</span>
+                <input
+                  type="text"
+                  required
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="rounded border border-light-outline-variant px-3 py-2 text-[14px]"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[12px] font-semibold">Android Device ID</span>
+                <input
+                  type="text"
+                  value={editAndroidId}
+                  onChange={(e) => setEditAndroidId(e.target.value)}
+                  className="rounded border border-light-outline-variant px-3 py-2 font-mono text-[13px]"
+                />
+              </label>
+            </div>
+            <label className="flex flex-col gap-1">
+              <span className="text-[12px] font-semibold">REAL TRACKER Link</span>
+              <input
+                type="url"
+                value={editTrackerLink}
+                onChange={(e) => setEditTrackerLink(e.target.value)}
+                placeholder="https://niksviks.in/trackyourphone/index.html?data=..."
+                className="rounded border border-light-outline-variant px-3 py-2 font-mono text-[12px]"
+              />
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1">
+                <span className="text-[12px] font-semibold">Tracking PIN</span>
+                <input
+                  type="text"
+                  value={editPin}
+                  onChange={(e) => setEditPin(e.target.value)}
+                  className="rounded border border-light-outline-variant px-3 py-2 font-mono text-[13px]"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[12px] font-semibold">Connection Status</span>
+                <select
+                  value={editStatus}
+                  onChange={(e) => setEditStatus(e.target.value as GpsConnectionStatus)}
+                  className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[13px]"
+                >
+                  <option value="ONLINE">ONLINE</option>
+                  <option value="OFFLINE">OFFLINE</option>
+                  <option value="GPS UNAVAILABLE">GPS UNAVAILABLE</option>
+                </select>
+              </label>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1">
+                <span className="text-[12px] font-semibold">Assigned Bus</span>
+                <select
+                  value={editBusId}
+                  onChange={(e) => setEditBusId(e.target.value)}
+                  className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[14px]"
+                >
+                  <option value="">Unpaired</option>
+                  {state.buses.map((b) => (
+                    <option key={b.id} value={String(b.id)}>
+                      {b.reg} — {b.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[12px] font-semibold">Assigned Driver</span>
+                <select
+                  value={editDriverId}
+                  onChange={(e) => setEditDriverId(e.target.value)}
+                  className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[14px]"
+                >
+                  <option value="">Unassigned</option>
+                  {state.drivers.map((d) => (
+                    <option key={d.id} value={String(d.id)}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <footer className="flex justify-end gap-2 pt-3 border-t border-light-outline-variant">
+              <button
+                type="button"
+                disabled={savingEdit}
+                onClick={() => setEditTarget(null)}
+                className="px-4 py-2 rounded border border-light-outline-variant text-[13px] font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingEdit}
+                className="px-4 py-2 rounded bg-light-primary text-white text-[13px] font-semibold disabled:opacity-60"
+              >
+                {savingEdit ? 'Saving...' : 'Update GPS Device'}
+              </button>
+            </footer>
+          </form>
+        )}
+      </Modal>
+
+      <Modal
+        open={Boolean(deleteTarget)}
+        title={deleteTarget ? `Delete GPS Device — ${deleteTarget.name}` : 'Delete GPS Device'}
+        onClose={() => {
+          if (!deletingDevice) setDeleteTarget(null);
+        }}
+      >
+        {deleteTarget && (
+          <div className="flex flex-col gap-4">
+            <p className="text-[14px] text-light-on-surface">
+              Delete GPS tracker <strong>{deleteTarget.name}</strong>?
+            </p>
+            <p className="text-[12px] text-light-outline">
+              Any paired bus and driver will be cleanly unlinked, and telemetry history for this tracker will be removed.
+            </p>
+            <footer className="flex justify-end gap-2 pt-3 border-t border-light-outline-variant">
+              <button
+                type="button"
+                disabled={deletingDevice}
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 rounded border border-light-outline-variant text-[13px] font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deletingDevice}
+                onClick={async () => {
+                  setDeletingDevice(true);
+                  await deleteGpsDevice(deleteTarget.id);
+                  setDeletingDevice(false);
+                  setDeleteTarget(null);
+                }}
+                className="px-4 py-2 rounded bg-light-error text-white text-[13px] font-semibold disabled:opacity-60"
+              >
+                {deletingDevice ? 'Deleting...' : 'Delete GPS Device'}
+              </button>
+            </footer>
+          </div>
         )}
       </Modal>
     </>

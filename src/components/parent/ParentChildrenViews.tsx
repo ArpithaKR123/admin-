@@ -23,7 +23,12 @@ import type {
   Student,
   Trip,
 } from '../../types/fleet';
-import { getInitials, isChildPickedUpInTrip, type ParentScreenId } from './parentTypes';
+import {
+  getInitials,
+  isChildDroppedOffInTrip,
+  isChildPickedUpInTrip,
+  type ParentScreenId,
+} from './parentTypes';
 
 interface ParentChildrenListViewProps {
   school: SchoolConfig;
@@ -92,6 +97,11 @@ export const ParentChildrenListView: React.FC<ParentChildrenListViewProps> = ({
               trip,
               combinedRoute?.busId === stu.busId ? combinedRoute : null
             );
+            const dropOffState = isChildDroppedOffInTrip(
+              stu.id,
+              trip,
+              combinedRoute?.busId === stu.busId ? combinedRoute : null
+            );
 
             return (
               <article
@@ -138,24 +148,38 @@ export const ParentChildrenListView: React.FC<ParentChildrenListViewProps> = ({
                       <span>Pickup Stop</span>
                     </span>
                     <span className="font-semibold text-[#0B1C30] text-right truncate max-w-[60%]">
-                      {stop?.name || stu.pickupAddress || 'Configured Home Stop'}
+                      {stop?.name || stu.pickupAddress || 'Configured Pickup Stop'}
+                      {stop?.pickupTime ? ` · ${stop.pickupTime}` : ''}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-3">
                     <span className="inline-flex items-center gap-1.5 text-[#64748B]">
                       <SchoolIcon className="w-4 h-4 text-[#F59E0B]" />
-                      <span>Drop-off Stop</span>
+                      <span>Drop-off Stop (Home)</span>
                     </span>
                     <span className="font-semibold text-[#0B1C30] text-right truncate max-w-[60%]">
-                      {school.name}
+                      {stu.homeAddress || stop?.name || 'Configured Home Drop-Off'}
+                      {stop?.dropOffTime ? ` · ${stop.dropOffTime}` : ''}
                     </span>
                   </div>
-                  {pickupState.pickedUp && (
-                    <div className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ECFDF5] text-[#047857] text-[11.5px] font-bold self-start">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>
-                        Picked Up{pickupState.pickedUpAt ? ` · ${pickupState.pickedUpAt}` : ''}
-                      </span>
+                  {(pickupState.pickedUp || dropOffState.droppedOff) && (
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      {pickupState.pickedUp && (
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ECFDF5] text-[#047857] text-[11.5px] font-bold">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>
+                            Picked Up{pickupState.pickedUpAt ? ` · ${pickupState.pickedUpAt}` : ''}
+                          </span>
+                        </div>
+                      )}
+                      {dropOffState.droppedOff && (
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EFF6FF] text-[#1D4ED8] text-[11.5px] font-bold">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>
+                            Dropped Off{dropOffState.droppedOffAt ? ` · ${dropOffState.droppedOffAt}` : ''}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -220,6 +244,7 @@ export const ParentChildProfileView: React.FC<ParentChildProfileViewProps> = ({
   }
 
   const pickupState = isChildPickedUpInTrip(student.id, trip, combinedRoute);
+  const dropOffState = isChildDroppedOffInTrip(student.id, trip, combinedRoute);
 
   return (
     <div className="flex flex-col gap-5">
@@ -266,13 +291,23 @@ export const ParentChildProfileView: React.FC<ParentChildProfileViewProps> = ({
           </div>
         </div>
 
-        <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/15 border border-white/20 text-[12.5px] font-bold">
-          <UserCheck className="w-4 h-4 text-[#FBBF24]" />
-          <span>
-            {pickupState.pickedUp
-              ? `Boarded Today${pickupState.pickedUpAt ? ` (${pickupState.pickedUpAt})` : ''}`
-              : 'Scheduled for Pickup'}
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/15 border border-white/20 text-[12.5px] font-bold">
+            <UserCheck className="w-4 h-4 text-[#FBBF24]" />
+            <span>
+              {pickupState.pickedUp
+                ? `Picked Up${pickupState.pickedUpAt ? ` (${pickupState.pickedUpAt})` : ''}`
+                : 'Scheduled for Pickup'}
+            </span>
+          </div>
+          <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/15 border border-white/20 text-[12.5px] font-bold">
+            <CheckCircle2 className="w-4 h-4 text-[#93C5FD]" />
+            <span>
+              {dropOffState.droppedOff
+                ? `Dropped Off${dropOffState.droppedOffAt ? ` (${dropOffState.droppedOffAt})` : ''}`
+                : 'Drop-Off Pending'}
+            </span>
+          </div>
         </div>
       </section>
 
@@ -280,7 +315,7 @@ export const ParentChildProfileView: React.FC<ParentChildProfileViewProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <section className="bg-white rounded-2xl border border-[#E2E8F0] p-5 flex flex-col gap-3">
           <h3 className="text-[14px] font-bold uppercase tracking-wider text-[#64748B]">
-            Pickup &amp; Residential Details
+            Pickup &amp; Drop-Off Details
           </h3>
           <div className="flex flex-col gap-2.5 text-[13px]">
             <div className="flex items-start gap-2.5">
@@ -302,9 +337,10 @@ export const ParentChildProfileView: React.FC<ParentChildProfileViewProps> = ({
             <div className="flex items-start gap-2.5 pt-2 border-t border-[#F1F5F9]">
               <Clock className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
               <div>
-                <div className="font-semibold text-[#0B1C30]">Scheduled Stop Time</div>
+                <div className="font-semibold text-[#0B1C30]">Scheduled Stop Times</div>
                 <div className="text-[#43474F] tabular-nums">
-                  {stop?.pickupTime || 'Follows live bus route schedule'}
+                  Pickup: {stop?.pickupTime || 'Route schedule'} · Drop-Off:{' '}
+                  {stop?.dropOffTime || 'Afternoon schedule'}
                 </div>
               </div>
             </div>
@@ -312,8 +348,15 @@ export const ParentChildProfileView: React.FC<ParentChildProfileViewProps> = ({
             <div className="flex items-start gap-2.5 pt-2 border-t border-[#F1F5F9]">
               <ShieldCheck className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
               <div>
-                <div className="font-semibold text-[#0B1C30]">Home Address</div>
+                <div className="font-semibold text-[#0B1C30]">Drop-Off / Home Address</div>
                 <div className="text-[#43474F]">{student.homeAddress || 'On file with school'}</div>
+                {Number.isFinite(student.homeLat) &&
+                  Number.isFinite(student.homeLng) &&
+                  student.homeLat !== 0 && (
+                    <div className="font-mono text-[11.5px] text-[#64748B] mt-0.5 tabular-nums">
+                      {student.homeLat.toFixed(5)}, {student.homeLng.toFixed(5)}
+                    </div>
+                  )}
               </div>
             </div>
           </div>

@@ -44,6 +44,20 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TIMESTAMP DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS refresh_tokens (
+  id SERIAL PRIMARY KEY,
+  jti TEXT NOT NULL UNIQUE,
+  token_hash TEXT NOT NULL,
+  user_uid TEXT NOT NULL,
+  email TEXT NOT NULL,
+  name TEXT NOT NULL,
+  role TEXT NOT NULL,
+  parent_id INTEGER,
+  expires_at TIMESTAMP NOT NULL,
+  revoked_at TIMESTAMP,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS school_config (
   id SERIAL PRIMARY KEY,
   singleton_key TEXT NOT NULL UNIQUE DEFAULT 'primary',
@@ -131,6 +145,7 @@ CREATE TABLE IF NOT EXISTS bus_stops (
   name TEXT NOT NULL,
   route_id INTEGER NOT NULL,
   pickup_time TEXT NOT NULL,
+  drop_off_time TEXT,
   lat DOUBLE PRECISION NOT NULL,
   lng DOUBLE PRECISION NOT NULL,
   stop_order INTEGER NOT NULL DEFAULT 1,
@@ -252,6 +267,24 @@ async function initDatabase(): Promise<void> {
     await pool
       .query('ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT')
       .catch(() => {});
+    await pool
+      .query(`CREATE TABLE IF NOT EXISTS refresh_tokens (
+        id SERIAL PRIMARY KEY,
+        jti TEXT NOT NULL UNIQUE,
+        token_hash TEXT NOT NULL,
+        user_uid TEXT NOT NULL,
+        email TEXT NOT NULL,
+        name TEXT NOT NULL,
+        role TEXT NOT NULL,
+        parent_id INTEGER,
+        expires_at TIMESTAMP NOT NULL,
+        revoked_at TIMESTAMP,
+        created_at TIMESTAMP DEFAULT NOW()
+      )`)
+      .catch(() => {});
+    await pool
+      .query('ALTER TABLE bus_stops ADD COLUMN IF NOT EXISTS drop_off_time TEXT')
+      .catch(() => {});
     global._activeDb = drizzle(pool, { schema });
     return;
   }
@@ -285,6 +318,9 @@ async function initDatabase(): Promise<void> {
   await pglite.exec(PGLITE_SCHEMA_SQL);
   await pglite
     .exec('ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT')
+    .catch(() => {});
+  await pglite
+    .exec('ALTER TABLE bus_stops ADD COLUMN IF NOT EXISTS drop_off_time TEXT')
     .catch(() => {});
   global._activeDb = drizzlePglite(pglite, { schema });
 }

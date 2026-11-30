@@ -8,6 +8,7 @@ import {
   Route as RouteIcon,
   MapPin,
   Satellite,
+  Wifi,
   WifiOff,
   Map as MapIcon,
   ExternalLink,
@@ -15,6 +16,9 @@ import {
   Navigation,
   CheckCircle2,
   Bell,
+  ArrowUpRight,
+  ArrowDownLeft,
+  FileBarChart,
 } from 'lucide-react';
 import type { CombinedBusRouteData } from '../types/fleet';
 
@@ -29,15 +33,18 @@ export const AdminDashboardPage: React.FC = () => {
   } = useFleet();
   const { t } = useLanguage();
   const [combinedRoute, setCombinedRoute] = useState<CombinedBusRouteData | null>(null);
+  const [routeMode, setRouteMode] = useState<'pickup' | 'dropoff'>('pickup');
 
   const school = state?.school!;
   const buses = state?.buses || [];
   const drivers = state?.drivers || [];
+  const routes = state?.routes || [];
   const gpsDevices = state?.gpsDevices || [];
   const trips = state?.trips || [];
   const notifications = state?.notifications || [];
   const busStops = state?.busStops || [];
   const students = state?.students || [];
+  const parents = state?.parents || [];
 
   const activeTrips = trips.filter((t) => t.status === 'ACTIVE');
   const approachingCount = buses.filter((b) => b.proximityStatus === 'APPROACHING SCHOOL').length;
@@ -48,6 +55,28 @@ export const AdminDashboardPage: React.FC = () => {
   ).length;
   const onlineDevices = gpsDevices.filter((d) => d.status === 'ONLINE').length;
   const unreadCount = notifications.filter((n) => !n.read).length;
+
+  const busOpRows = buses.map((bus) => {
+    const driver = drivers.find((d) => d.id === bus.driverId);
+    const gps = gpsDevices.find((d) => d.busId === bus.id || d.id === bus.gpsDeviceId);
+    const busTrip =
+      trips.find((t) => t.busId === bus.id && t.status === 'ACTIVE') ||
+      trips.find((t) => t.busId === bus.id);
+    const busStudents = students.filter((s) => s.busId === bus.id);
+    const pickedUp = busStudents.filter((s) => busTrip?.pickedUpStudentIds?.includes(s.id)).length;
+    const droppedOff = busStudents.filter((s) =>
+      busTrip?.droppedOffStudentIds?.includes(s.id)
+    ).length;
+    return { bus, driver, gps, busTrip, studentCount: busStudents.length, pickedUp, droppedOff };
+  });
+
+  const totalAssignedStudents = busOpRows.reduce((sum, r) => sum + r.studentCount, 0);
+  const totalPickedUp = busOpRows.reduce((sum, r) => sum + r.pickedUp, 0);
+  const totalDroppedOff = busOpRows.reduce((sum, r) => sum + r.droppedOff, 0);
+  const pickupPct =
+    totalAssignedStudents > 0 ? Math.round((totalPickedUp / totalAssignedStudents) * 100) : 0;
+  const dropOffPct =
+    totalAssignedStudents > 0 ? Math.round((totalDroppedOff / totalAssignedStudents) * 100) : 0;
 
   const mapBuses = buses
     .map((bus) => ({
@@ -73,13 +102,21 @@ export const AdminDashboardPage: React.FC = () => {
     : null;
 
   useEffect(() => {
+    if (inspectedTrip?.shift === 'Afternoon') {
+      setRouteMode('dropoff');
+    } else if (inspectedTrip?.shift === 'Morning') {
+      setRouteMode('pickup');
+    }
+  }, [inspected?.bus.id, inspectedTrip?.id, inspectedTrip?.shift]);
+
+  useEffect(() => {
     const busId = inspected?.bus.id;
     if (!busId) {
       setCombinedRoute(null);
       return;
     }
     let cancelled = false;
-    getCombinedBusRoute(busId).then((r) => {
+    getCombinedBusRoute(busId, routeMode).then((r) => {
       if (!cancelled) setCombinedRoute(r);
     });
     return () => {
@@ -91,6 +128,8 @@ export const AdminDashboardPage: React.FC = () => {
     inspected?.device.lng,
     inspectedTrip?.status,
     inspectedTrip?.pickedUpStudentIds?.length,
+    inspectedTrip?.droppedOffStudentIds?.length,
+    routeMode,
     state?.students.length,
     state?.school.lat,
     state?.school.lng,
@@ -220,15 +259,127 @@ export const AdminDashboardPage: React.FC = () => {
         <article className="bg-white border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
           <header className="flex items-center justify-between">
             <span className="text-[12px] font-semibold text-light-outline">{t('admin.dash.gpsDevices')}</span>
-            <WifiOff className="w-4 h-4 text-light-error" />
+            {offlineDevices > 0 ? (
+              <WifiOff className="w-4 h-4 text-light-error" />
+            ) : onlineDevices > 0 ? (
+              <Wifi className="w-4 h-4 text-success" />
+            ) : (
+              <WifiOff className="w-4 h-4 text-light-outline" />
+            )}
           </header>
           <div className="flex items-baseline justify-between gap-1">
-            <span className="font-headline text-[24px] font-bold text-light-on-surface tabular-nums">
+            <span
+              className={`font-headline text-[24px] font-bold tabular-nums ${
+                onlineDevices > 0 && offlineDevices === 0
+                  ? 'text-success'
+                  : offlineDevices > 0
+                  ? 'text-light-error'
+                  : 'text-light-on-surface'
+              }`}
+            >
               {onlineDevices}
             </span>
-            <span className="text-[11px] text-light-outline text-right">
-              {gpsDevices.length === 0 ? t('admin.dash.noGpsDevices') : `${offlineDevices} offline`}
+            <span
+              className={`text-[11px] text-right font-medium ${
+                offlineDevices > 0
+                  ? 'text-light-error'
+                  : onlineDevices > 0
+                  ? 'text-success'
+                  : 'text-light-outline'
+              }`}
+            >
+              {gpsDevices.length === 0
+                ? t('admin.dash.noGpsDevices')
+                : offlineDevices > 0
+                ? `${onlineDevices} online · ${offlineDevices} offline`
+                : `${onlineDevices} online`}
             </span>
+          </div>
+        </article>
+      </section>
+
+      {/* Pickup, Drop-Off & Whole Operations Summary */}
+      <section
+        aria-label="Pickup Drop-Off and Fleet Summary"
+        className="grid grid-cols-1 lg:grid-cols-12 gap-4"
+      >
+        <article className="lg:col-span-4 bg-white border border-light-outline-variant rounded-lg p-5 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ArrowUpRight className="w-4 h-4 text-success" />
+              <h2 className="font-title text-[15px] font-semibold text-light-on-surface">
+                Pickup Summary
+              </h2>
+            </div>
+            <span className="font-mono text-[13px] font-bold text-success tabular-nums">
+              {totalPickedUp} / {totalAssignedStudents} ({pickupPct}%)
+            </span>
+          </div>
+          <div className="h-2 rounded-full bg-light-surface-container overflow-hidden">
+            <div
+              className="h-full bg-success transition-all"
+              style={{ width: `${pickupPct}%` }}
+            />
+          </div>
+          <p className="text-[12px] text-light-outline tabular-nums">
+            Morning Bus → Student Stops → {school.name} ·{' '}
+            {trips.filter((tr) => tr.shift === 'Morning').length} morning trip(s)
+          </p>
+        </article>
+
+        <article className="lg:col-span-4 bg-white border border-light-outline-variant rounded-lg p-5 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ArrowDownLeft className="w-4 h-4 text-light-secondary" />
+              <h2 className="font-title text-[15px] font-semibold text-light-on-surface">
+                Drop-Off Summary
+              </h2>
+            </div>
+            <span className="font-mono text-[13px] font-bold text-light-secondary tabular-nums">
+              {totalDroppedOff} / {totalAssignedStudents} ({dropOffPct}%)
+            </span>
+          </div>
+          <div className="h-2 rounded-full bg-light-surface-container overflow-hidden">
+            <div
+              className="h-full bg-light-secondary transition-all"
+              style={{ width: `${dropOffPct}%` }}
+            />
+          </div>
+          <p className="text-[12px] text-light-outline tabular-nums">
+            Afternoon {school.name} → Home Drop-Off ·{' '}
+            {trips.filter((tr) => tr.shift === 'Afternoon').length} afternoon trip(s)
+          </p>
+        </article>
+
+        <article className="lg:col-span-4 bg-white border border-light-outline-variant rounded-lg p-5 flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-title text-[15px] font-semibold text-light-on-surface">
+              Whole Operations Overview
+            </h2>
+            <button
+              type="button"
+              onClick={() => setCurrentPage('reports')}
+              className="inline-flex items-center gap-1 text-[12px] font-semibold text-light-secondary hover:underline"
+            >
+              <FileBarChart className="w-3.5 h-3.5" />
+              <span>Full Report</span>
+            </button>
+          </div>
+          <div className="grid grid-cols-3 gap-2 text-[12px] tabular-nums">
+            <div className="rounded bg-light-surface-container-low px-2.5 py-1.5">
+              <div className="text-light-outline text-[11px]">Drivers</div>
+              <div className="font-bold text-light-on-surface">{drivers.length}</div>
+            </div>
+            <div className="rounded bg-light-surface-container-low px-2.5 py-1.5">
+              <div className="text-light-outline text-[11px]">Routes / Stops</div>
+              <div className="font-bold text-light-on-surface">
+                {routes.length} / {busStops.length}
+              </div>
+            </div>
+            <div className="rounded bg-light-surface-container-low px-2.5 py-1.5">
+              <div className="text-light-outline text-[11px]">Parents</div>
+              <div className="font-bold text-light-on-surface">{parents.length}</div>
+            </div>
           </div>
         </article>
       </section>
@@ -239,20 +390,46 @@ export const AdminDashboardPage: React.FC = () => {
           <header className="px-6 py-4 border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-title text-[17px] font-semibold text-light-on-surface">
-                Live Fleet Map &amp; Blue OSRM Road Route to {school.name}
+                Live Fleet Map &amp; Blue OSRM Road Route ({routeMode === 'dropoff' ? 'Drop-Off' : 'Pickup'})
               </h2>
               <p className="text-[12px] text-light-outline">
                 Click any bus marker to view distance to school, battery, accuracy, and live blue road path
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setCurrentPage('live-tracking')}
-              className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-light-secondary hover:underline"
-            >
-              <span>{t('admin.dash.fullScreenMap')}</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </button>
+            <div className="flex items-center gap-2">
+              <div className="inline-flex rounded border border-light-outline-variant bg-white p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setRouteMode('pickup')}
+                  className={`px-2.5 py-1 rounded-sm text-[11px] font-semibold transition-colors ${
+                    routeMode === 'pickup'
+                      ? 'bg-light-primary text-white'
+                      : 'text-light-on-surface-variant hover:bg-light-surface-container'
+                  }`}
+                >
+                  Pickup
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRouteMode('dropoff')}
+                  className={`px-2.5 py-1 rounded-sm text-[11px] font-semibold transition-colors ${
+                    routeMode === 'dropoff'
+                      ? 'bg-light-secondary text-white'
+                      : 'text-light-on-surface-variant hover:bg-light-surface-container'
+                  }`}
+                >
+                  Drop-Off
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCurrentPage('live-tracking')}
+                className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-light-secondary hover:underline"
+              >
+                <span>{t('admin.dash.fullScreenMap')}</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </header>
 
           <div className="relative flex-1 min-h-[380px]">
@@ -280,6 +457,9 @@ export const AdminDashboardPage: React.FC = () => {
                 <div className="text-[11px] font-semibold text-light-outline">Selected Bus</div>
                 <div className="font-mono font-semibold text-light-on-surface">{inspected.bus.reg}</div>
                 <div className="text-[11px] text-light-outline">{inspectedDriver?.name || 'Driver'}</div>
+                <div className="mt-1">
+                  <GpsStatusBadge status={inspected.device.status} />
+                </div>
               </div>
               <div>
                 <div className="text-[11px] font-semibold text-light-outline">Distance to School</div>
@@ -358,6 +538,8 @@ export const AdminDashboardPage: React.FC = () => {
                       <WifiOff className="w-4 h-4 text-light-error" />
                     ) : n.type === 'licence' ? (
                       <AlertTriangle className="w-4 h-4 text-warning" />
+                    ) : n.type === 'trip' && n.title.startsWith('GPS Location Online') ? (
+                      <Wifi className="w-4 h-4 text-success" />
                     ) : (
                       <BusIcon className="w-4 h-4 text-light-secondary" />
                     )}
@@ -378,15 +560,15 @@ export const AdminDashboardPage: React.FC = () => {
         </article>
       </section>
 
-      {/* Active Trips & Proximity Table */}
+      {/* Active Trips & Pickup/Drop-Off Summary Table */}
       <section className="bg-white border border-light-outline-variant rounded-lg overflow-hidden">
         <header className="px-6 py-4 border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-title text-[17px] font-semibold text-light-on-surface">
-              Active &amp; Recent Trips to {school.name}
+              Active &amp; Recent Trips — Pickup &amp; Drop-Off Summary
             </h2>
             <p className="text-[12px] text-light-outline">
-              Automatic arrival alert triggers once when a bus enters within {school.alertRadiusMeters}m of the school
+              Automatic arrival alert triggers once when a bus enters within {school.alertRadiusMeters}m of {school.name}
             </p>
           </div>
           <button
@@ -402,8 +584,10 @@ export const AdminDashboardPage: React.FC = () => {
             <thead>
               <tr className="bg-light-surface-container border-b border-light-outline-variant text-[12px] font-semibold text-light-on-surface-variant">
                 <th className="px-4 py-2.5">Trip Code</th>
+                <th className="px-4 py-2.5">Shift</th>
                 <th className="px-4 py-2.5">Bus Reg</th>
                 <th className="px-4 py-2.5">Driver</th>
+                <th className="px-4 py-2.5">Pickup / Drop-Off</th>
                 <th className="px-4 py-2.5">Distance to School</th>
                 <th className="px-4 py-2.5">Proximity</th>
                 <th className="px-4 py-2.5">GPS</th>
@@ -413,7 +597,7 @@ export const AdminDashboardPage: React.FC = () => {
             <tbody className="divide-y divide-light-outline-variant text-[14px]">
               {trips.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-[13px] text-light-outline">
+                  <td colSpan={9} className="px-4 py-8 text-center text-[13px] text-light-outline">
                     No active trips
                   </td>
                 </tr>
@@ -422,6 +606,9 @@ export const AdminDashboardPage: React.FC = () => {
                   const bus = buses.find((b) => b.id === trip.busId);
                   const driver = drivers.find((d) => d.id === trip.driverId);
                   const gps = gpsDevices.find((g) => g.busId === trip.busId);
+                  const busStudentCount = students.filter((s) => s.busId === trip.busId).length;
+                  const pickedCount = trip.pickedUpStudentIds?.length ?? 0;
+                  const droppedCount = trip.droppedOffStudentIds?.length ?? 0;
                   return (
                     <tr
                       key={trip.id}
@@ -434,10 +621,22 @@ export const AdminDashboardPage: React.FC = () => {
                       <td className="px-4 py-2.5 font-mono text-[13px] tabular-nums">
                         {trip.tripCode}
                       </td>
+                      <td className="px-4 py-2.5 text-[13px]">
+                        <span className="font-semibold">{trip.shift}</span>
+                      </td>
                       <td className="px-4 py-2.5 font-mono text-[13px] font-semibold tabular-nums">
                         {bus?.reg}
                       </td>
                       <td className="px-4 py-2.5">{driver?.name || 'Assigned'}</td>
+                      <td className="px-4 py-2.5 font-mono text-[11px] tabular-nums">
+                        <span className="text-success font-semibold">
+                          In: {pickedCount}/{busStudentCount}
+                        </span>
+                        <span className="mx-1 text-light-outline">·</span>
+                        <span className="text-light-secondary font-semibold">
+                          Out: {droppedCount}/{busStudentCount}
+                        </span>
+                      </td>
                       <td className="px-4 py-2.5 font-mono text-[12px] tabular-nums">
                         {bus?.distanceMeters !== null && bus?.distanceMeters !== undefined
                           ? `${bus.distanceMeters} m`

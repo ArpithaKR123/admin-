@@ -16,6 +16,7 @@ import {
   ArrowRight,
   FileText,
   Radio,
+  Wifi,
 } from 'lucide-react';
 import type {
   AlertNotification,
@@ -28,6 +29,7 @@ import type {
 import {
   getInitials,
   getTimeGreeting,
+  isChildDroppedOffInTrip,
   isChildPickedUpInTrip,
   type ActiveChildContext,
   type ParentScreenId,
@@ -164,6 +166,8 @@ interface ParentHomeDashboardProps {
   students: Student[];
   activeContext: ActiveChildContext | null;
   combinedRoute: CombinedBusRouteData | null;
+  routeMode: 'pickup' | 'dropoff';
+  onChangeRouteMode: (mode: 'pickup' | 'dropoff') => void;
   notifications: AlertNotification[];
   socketConnected: boolean;
   onSelectChild: (student: Student) => void;
@@ -177,13 +181,15 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
   students,
   activeContext,
   combinedRoute,
+  routeMode,
+  onChangeRouteMode,
   notifications,
   socketConnected,
   onSelectChild,
   onNavigate,
 }) => {
   const { t } = useLanguage();
-  const [shiftFilter, setShiftFilter] = useState<'Morning' | 'Afternoon'>('Morning');
+  const shiftFilter: 'Morning' | 'Afternoon' = routeMode === 'dropoff' ? 'Afternoon' : 'Morning';
 
   const guardianName = parent?.name || user.name;
   const unreadCount = notifications.filter((n) => !n.read).length;
@@ -206,6 +212,10 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
   const pickupState = activeChild
     ? isChildPickedUpInTrip(activeChild.id, activeTrip, combinedRoute)
     : { pickedUp: false, pickedUpAt: null };
+
+  const dropOffState = activeChild
+    ? isChildDroppedOffInTrip(activeChild.id, activeTrip, combinedRoute)
+    : { droppedOff: false, droppedOffAt: null };
 
   const contactPhone = activeDriver?.phone || school.phone || '';
   const contactLabel = activeDriver?.phone ? t('parent.home.callDriver') : t('parent.home.callSchoolDesk');
@@ -244,7 +254,7 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                   {guardianName}
                 </h1>
                 <div className="text-[11.5px] text-[#D6E3FF]/85 truncate">
-                  {school.name} · {socketConnected ? t('parent.home.liveAlertsConnected') : t('parent.home.syncingLink')}
+                  {school.name} · {socketConnected ? t('parent.home.liveAlertsConnected') : 'Server Disconnected'}
                 </div>
               </div>
             </div>
@@ -364,12 +374,36 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                   </button>
                 </div>
 
-                {/* 3-Column Metrics Strip */}
-                <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[#F1F5F9] text-center">
+                {/* Pickup & Drop-Off Summary Metrics Strip */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-[#F1F5F9] text-center">
                   <div className="rounded-xl bg-[#F8FAFF] p-2.5">
-                    <div className="text-[11px] font-medium text-[#64748B]">{t('parent.home.nextPickup')}</div>
-                    <div className="mt-0.5 text-[13.5px] font-bold text-[#0B1C30] tabular-nums">
+                    <div className="text-[11px] font-medium text-[#64748B]">Pickup</div>
+                    <div className="mt-0.5 text-[13px] font-bold text-[#0B1C30] tabular-nums">
                       {activeStop?.pickupTime || t('parent.home.scheduled')}
+                    </div>
+                    <div
+                      className={`mt-0.5 text-[11px] font-bold ${
+                        pickupState.pickedUp ? 'text-[#15803D]' : 'text-[#64748B]'
+                      }`}
+                    >
+                      {pickupState.pickedUp
+                        ? `Picked Up${pickupState.pickedUpAt ? ` · ${pickupState.pickedUpAt}` : ''}`
+                        : t('parent.home.awaitingPickup')}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[#F8FAFF] p-2.5">
+                    <div className="text-[11px] font-medium text-[#64748B]">Drop-Off</div>
+                    <div className="mt-0.5 text-[13px] font-bold text-[#0B1C30] tabular-nums">
+                      {activeStop?.dropOffTime || 'Afternoon'}
+                    </div>
+                    <div
+                      className={`mt-0.5 text-[11px] font-bold ${
+                        dropOffState.droppedOff ? 'text-[#15803D]' : 'text-[#64748B]'
+                      }`}
+                    >
+                      {dropOffState.droppedOff
+                        ? `Dropped Off${dropOffState.droppedOffAt ? ` · ${dropOffState.droppedOffAt}` : ''}`
+                        : 'Pending Drop-Off'}
                     </div>
                   </div>
                   <div className="rounded-xl bg-[#F8FAFF] p-2.5">
@@ -381,19 +415,29 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                         ? `${activeBus.etaMinutes} min`
                         : t('parent.home.unavailable')}
                     </div>
+                    <div className="mt-0.5 text-[11px] text-[#64748B]">
+                      {routeMode === 'dropoff' ? 'To Drop-Off' : 'To Campus'}
+                    </div>
                   </div>
                   <div className="rounded-xl bg-[#F8FAFF] p-2.5">
                     <div className="text-[11px] font-medium text-[#64748B]">{t('parent.home.today')}</div>
                     <div
                       className={`mt-0.5 text-[12.5px] font-bold ${
-                        pickupState.pickedUp ? 'text-[#15803D]' : 'text-[#059669]'
+                        dropOffState.droppedOff || pickupState.pickedUp
+                          ? 'text-[#15803D]'
+                          : 'text-[#0B1C30]'
                       }`}
                     >
-                      {pickupState.pickedUp
-                        ? `${t('parent.home.pickedUp')}${pickupState.pickedUpAt ? ` · ${pickupState.pickedUpAt}` : ''}`
+                      {dropOffState.droppedOff
+                        ? 'Dropped Off'
+                        : pickupState.pickedUp
+                        ? t('parent.home.pickedUp')
                         : activeTrip?.status === 'COMPLETED'
                         ? t('parent.home.tripCompleted')
                         : t('parent.home.awaitingPickup')}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-[#64748B] truncate">
+                      {activeChild.homeAddress || activeChild.pickupAddress || 'Assigned Stop'}
                     </div>
                   </div>
                 </div>
@@ -402,11 +446,11 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
               {/* Active Journey Card */}
               <section className="xl:col-span-6 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(18,59,112,0.04)] p-5 flex flex-col justify-between gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  {/* Shift Toggle */}
+                  {/* Shift / Mode Toggle */}
                   <div className="inline-flex rounded-full bg-[#F1F5F9] p-1">
                     <button
                       type="button"
-                      onClick={() => setShiftFilter('Morning')}
+                      onClick={() => onChangeRouteMode('pickup')}
                       className={`px-3 py-1 rounded-full text-[11.5px] font-semibold inline-flex items-center gap-1 transition-colors ${
                         shiftFilter === 'Morning'
                           ? 'bg-white text-[#002550] shadow-xs'
@@ -414,11 +458,11 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                       }`}
                     >
                       <Sun className="w-3.5 h-3.5 text-[#F59E0B]" />
-                      <span>{t('parent.home.morning')}</span>
+                      <span>{t('parent.home.morning')} · Pickup</span>
                     </button>
                     <button
                       type="button"
-                      onClick={() => setShiftFilter('Afternoon')}
+                      onClick={() => onChangeRouteMode('dropoff')}
                       className={`px-3 py-1 rounded-full text-[11.5px] font-semibold inline-flex items-center gap-1 transition-colors ${
                         shiftFilter === 'Afternoon'
                           ? 'bg-white text-[#002550] shadow-xs'
@@ -426,7 +470,7 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                       }`}
                     >
                       <Moon className="w-3.5 h-3.5 text-[#2563EB]" />
-                      <span>{t('parent.home.afternoon')}</span>
+                      <span>{t('parent.home.afternoon')} · Drop-Off</span>
                     </button>
                   </div>
 
@@ -443,8 +487,8 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                 <div>
                   <div className="text-[12.5px] font-semibold text-[#2563EB]">
                     {activeTrip
-                      ? `${activeTrip.shift} Pickup Journey (${activeTrip.tripCode})`
-                      : `${shiftFilter} Pickup Journey`}
+                      ? `${activeTrip.shift} ${routeMode === 'dropoff' ? 'Drop-Off' : 'Pickup'} Journey (${activeTrip.tripCode})`
+                      : `${shiftFilter} ${routeMode === 'dropoff' ? 'Drop-Off' : 'Pickup'} Journey`}
                   </div>
                   <div className="mt-0.5 text-[16px] font-bold">
                     {activeTrip?.status === 'ACTIVE' ? (
@@ -619,7 +663,11 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                             : 'bg-[#ECFDF5] text-[#10B981]'
                         }`}
                       >
-                        <CheckCircle2 className="w-4 h-4" />
+                        {item.type === 'trip' && item.title.startsWith('GPS Location Online') ? (
+                          <Wifi className="w-4 h-4" />
+                        ) : (
+                          <CheckCircle2 className="w-4 h-4" />
+                        )}
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">

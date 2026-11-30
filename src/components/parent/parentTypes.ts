@@ -84,7 +84,9 @@ export function getNotificationCategoryLabel(n: AlertNotification): string {
     case 'licence':
       return 'SAFETY NOTICE';
     case 'stop':
-      return 'CHILD BOARDED';
+      return n.title.toLowerCase().includes('dropped off')
+        ? 'CHILD DROPPED OFF'
+        : 'CHILD BOARDED';
     case 'trip':
       return 'TRIP UPDATE';
     default:
@@ -109,4 +111,23 @@ export function isChildPickedUpInTrip(
     return { pickedUp: true, pickedUpAt: null };
   }
   return { pickedUp: false, pickedUpAt: null };
+}
+
+export function isChildDroppedOffInTrip(
+  studentId: number,
+  trip: Trip | null,
+  combinedRoute: CombinedBusRouteData | null
+): { droppedOff: boolean; droppedOffAt: string | null } {
+  if (combinedRoute) {
+    for (const stop of combinedRoute.orderedStops) {
+      const match = stop.students.find((s) => s.id === studentId);
+      if (match) {
+        return { droppedOff: Boolean(match.droppedOff), droppedOffAt: match.droppedOffAt ?? null };
+      }
+    }
+  }
+  if (trip?.droppedOffStudentIds?.includes(studentId)) {
+    return { droppedOff: true, droppedOffAt: null };
+  }
+  return { droppedOff: false, droppedOffAt: null };
 }

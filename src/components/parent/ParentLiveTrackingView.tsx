@@ -31,6 +31,8 @@ interface ParentLiveTrackingViewProps {
   students: Student[];
   activeContext: ActiveChildContext | null;
   combinedRoute: CombinedBusRouteData | null;
+  routeMode: 'pickup' | 'dropoff';
+  onChangeRouteMode: (mode: 'pickup' | 'dropoff') => void;
   socketConnected: boolean;
   liveSpeedKmh: number | null;
   onSelectChild: (student: Student) => void;
@@ -43,6 +45,8 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
   students,
   activeContext,
   combinedRoute,
+  routeMode,
+  onChangeRouteMode,
   socketConnected,
   liveSpeedKmh,
   onSelectChild,
@@ -60,6 +64,7 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
   const activeDriver = activeContext?.driver || null;
   const activeDevice = activeContext?.device || null;
   const activeRoute = activeContext?.route || null;
+  const isDropOff = (combinedRoute?.tripMode ?? routeMode) === 'dropoff';
 
   const isLiveGpsOnline = Boolean(
     activeDevice &&
@@ -98,17 +103,29 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
       ? `${(combinedRoute.totalDistanceMeters / 1000).toFixed(2)} km route`
       : 'Unavailable';
 
+  const effectiveSpeed =
+    activeDevice?.speedKmh !== null && activeDevice?.speedKmh !== undefined
+      ? activeDevice.speedKmh
+      : liveSpeedKmh;
+
   const speedDisplay =
-    isLiveGpsOnline && liveSpeedKmh !== null
-      ? `${Math.round(liveSpeedKmh)} km/h`
+    isLiveGpsOnline && effectiveSpeed !== null
+      ? `${Math.round(effectiveSpeed)} km/h`
       : 'Unavailable';
 
   const updatedDisplay = lastTimestamp || 'Unavailable';
 
-  const startLabel =
-    combinedRoute?.orderedStops[0]?.label ||
-    activeChild?.pickupAddress ||
-    'Assigned Pickup Stop';
+  const startLabel = isDropOff
+    ? school.name
+    : combinedRoute?.orderedStops[0]?.label ||
+      activeChild?.pickupAddress ||
+      'Assigned Pickup Stop';
+
+  const endLabel = isDropOff
+    ? combinedRoute?.orderedStops[combinedRoute.orderedStops.length - 1]?.label ||
+      activeChild?.homeAddress ||
+      'Home Drop-Off Stop'
+    : school.name;
 
   return (
     <div className="flex flex-col gap-4">
@@ -125,17 +142,42 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
           </button>
           <div className="min-w-0">
             <h1 className="text-[17px] font-bold text-[#0B1C30] truncate leading-tight">
-              Live Bus Tracking
+              Live Bus Tracking ({isDropOff ? 'Drop-Off' : 'Pickup'})
             </h1>
             <p className="text-[12px] text-[#64748B] truncate">
               {activeChild ? activeChild.name.split(' ')[0] : 'Student'} ·{' '}
               {activeBus ? activeBus.reg : 'No Bus Assigned'} ·{' '}
-              {socketConnected ? 'Live Socket' : 'Reconnecting'}
+              {socketConnected ? 'Live Socket' : 'Server Disconnected'}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center gap-1 bg-[#F4F7FC] p-1 rounded-full border border-[#E2E8F0]">
+            <button
+              type="button"
+              onClick={() => onChangeRouteMode('pickup')}
+              className={`px-3 py-1 rounded-full text-[11.5px] font-semibold transition-colors ${
+                routeMode === 'pickup'
+                  ? 'bg-[#002550] text-white'
+                  : 'text-[#43474F] hover:bg-[#DCE9FF]'
+              }`}
+            >
+              Pickup
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeRouteMode('dropoff')}
+              className={`px-3 py-1 rounded-full text-[11.5px] font-semibold transition-colors ${
+                routeMode === 'dropoff'
+                  ? 'bg-[#002550] text-white'
+                  : 'text-[#43474F] hover:bg-[#DCE9FF]'
+              }`}
+            >
+              Drop-Off
+            </button>
+          </div>
+
           {students.length > 1 && (
             <div className="hidden sm:flex items-center gap-1 bg-[#F4F7FC] p-1 rounded-full">
               {students.map((stu) => {
@@ -174,6 +216,16 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
           </span>
         </div>
       </div>
+
+      {!socketConnected && (
+        <div
+          role="status"
+          className="rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] px-4 py-2.5 flex items-center gap-2.5 text-[12.5px] font-semibold text-[#92400E]"
+        >
+          <WifiOff className="w-4 h-4 shrink-0 text-[#D97706]" />
+          <span>Server disconnected — reconnecting automatically to resume live bus updates.</span>
+        </div>
+      )}
 
       {/* Offline / Waiting Banner */}
       {!isLiveGpsOnline && (
@@ -401,7 +453,10 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
                 <div className="flex items-center gap-2 text-[#0B1C30] truncate">
                   <span className="w-2 h-2 rounded-full bg-[#BA1A1A] shrink-0" />
                   <span className="truncate">
-                    <strong className="text-[#43474F]">School:</strong> {school.name}
+                    <strong className="text-[#43474F]">
+                      {isDropOff ? 'Destination:' : 'School:'}
+                    </strong>{' '}
+                    {endLabel}
                   </span>
                 </div>
               </div>
@@ -419,30 +474,49 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
 
             {stopsExpanded && (
               <div className="border-t border-[#E2E8F0] bg-white px-4 py-3 flex flex-col gap-3">
+                {isDropOff && (
+                  <div className="flex items-start gap-3 pb-1 border-b border-[#F1F5F9]">
+                    <div className="w-6 h-6 rounded-full bg-[#002550] text-white flex items-center justify-center shrink-0 mt-0.5">
+                      <SchoolIcon className="w-3.5 h-3.5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13px] font-bold text-[#0B1C30] truncate">
+                        {school.name}
+                      </div>
+                      <div className="text-[11.5px] text-[#64748B] truncate">
+                        Departure Campus · {school.address}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {combinedRoute && combinedRoute.orderedStops.length > 0 ? (
                   combinedRoute.orderedStops.map((stop) => {
                     const isOwnStop = activeChild
                       ? stop.students.some((s) => s.id === activeChild.id)
                       : stop.students.some((s) => s.isOwnChild);
-                    const isNext = combinedRoute.nextStop?.stopKey === stop.stopKey;
+                    const isDone = isDropOff ? stop.allDroppedOff : stop.allPickedUp;
+                    const isNext = isDropOff
+                      ? combinedRoute.nextDropOffStop?.stopKey === stop.stopKey
+                      : combinedRoute.nextStop?.stopKey === stop.stopKey;
                     return (
                       <div key={stop.stopKey} className="flex items-start gap-3">
                         <div
                           className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5 ${
-                            stop.allPickedUp
+                            isDone
                               ? 'bg-[#10B981] text-white'
                               : isOwnStop || isNext
                               ? 'bg-[#2563EB] text-white'
                               : 'bg-[#F59E0B] text-white'
                           }`}
                         >
-                          {stop.allPickedUp ? <Check className="w-3.5 h-3.5" /> : stop.order}
+                          {isDone ? <Check className="w-3.5 h-3.5" /> : stop.order}
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
                             <span
                               className={`text-[13px] font-bold truncate ${
-                                stop.allPickedUp
+                                isDone
                                   ? 'text-[#64748B] line-through'
                                   : isOwnStop
                                   ? 'text-[#002550]'
@@ -453,8 +527,10 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
                               {isOwnStop ? ' (Your Child’s Stop)' : ''}
                             </span>
                             <span className="text-[11px] font-semibold text-[#64748B] shrink-0">
-                              {stop.allPickedUp
-                                ? 'Picked Up'
+                              {isDone
+                                ? isDropOff
+                                  ? 'Dropped Off'
+                                  : 'Picked Up'
                                 : isNext
                                 ? 'Next Stop'
                                 : 'Pending'}
@@ -475,24 +551,27 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
                   })
                 ) : (
                   <p className="text-[12.5px] text-[#64748B]">
-                    No numbered intermediate pickup stops loaded yet for this route.
+                    No numbered intermediate {isDropOff ? 'drop-off' : 'pickup'} stops loaded yet for
+                    this route.
                   </p>
                 )}
 
-                {/* Final School Destination Step */}
-                <div className="flex items-start gap-3 pt-1 border-t border-[#F1F5F9]">
-                  <div className="w-6 h-6 rounded-full bg-[#002550] text-white flex items-center justify-center shrink-0 mt-0.5">
-                    <SchoolIcon className="w-3.5 h-3.5" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[13px] font-bold text-[#0B1C30] truncate">
-                      {school.name}
+                {/* Final School Destination Step (Pickup mode) */}
+                {!isDropOff && (
+                  <div className="flex items-start gap-3 pt-1 border-t border-[#F1F5F9]">
+                    <div className="w-6 h-6 rounded-full bg-[#002550] text-white flex items-center justify-center shrink-0 mt-0.5">
+                      <SchoolIcon className="w-3.5 h-3.5" />
                     </div>
-                    <div className="text-[11.5px] text-[#64748B] truncate">
-                      Final Destination · {school.address}
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13px] font-bold text-[#0B1C30] truncate">
+                        {school.name}
+                      </div>
+                      <div className="text-[11.5px] text-[#64748B] truncate">
+                        Final Destination · {school.address}
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
               </div>
             )}
           </div>

@@ -34,6 +34,7 @@ export const LiveTrackingPage: React.FC = () => {
     deleteBus,
     getCombinedBusRoute,
     confirmStudentPickup,
+    confirmStudentDropOff,
     addTrip,
     updateTripStatus,
     fleetRevision,
@@ -97,18 +98,34 @@ export const LiveTrackingPage: React.FC = () => {
     filteredFleet.find((f) => f.bus.id === selectedBusId) || filteredFleet[0] || null;
 
   const [combinedRoute, setCombinedRoute] = useState<CombinedBusRouteData | null>(null);
+  const [routeMode, setRouteMode] = useState<'pickup' | 'dropoff'>('pickup');
   const [loadingRoute, setLoadingRoute] = useState(false);
   const [confirmingKey, setConfirmingKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (activeSelection?.trip?.shift === 'Afternoon') {
+      setRouteMode('dropoff');
+    } else if (activeSelection?.trip?.shift === 'Morning') {
+      setRouteMode('pickup');
+    }
+  }, [activeSelection?.bus.id, activeSelection?.trip?.id, activeSelection?.trip?.shift]);
 
   const pickedUpSignature = useMemo(() => {
     return (activeSelection?.trip?.pickedUpStudentIds || []).join(',');
   }, [activeSelection?.trip?.pickedUpStudentIds]);
 
+  const droppedOffSignature = useMemo(() => {
+    return (activeSelection?.trip?.droppedOffStudentIds || []).join(',');
+  }, [activeSelection?.trip?.droppedOffStudentIds]);
+
   const studentsSignature = useMemo(() => {
     if (!activeSelection) return '';
     return state.students
       .filter((s) => s.busId === activeSelection.bus.id)
-      .map((s) => `${s.id}:${s.pickupLat}:${s.pickupLng}:${s.stopId ?? ''}`)
+      .map(
+        (s) =>
+          `${s.id}:${s.pickupLat}:${s.pickupLng}:${s.homeLat}:${s.homeLng}:${s.stopId ?? ''}`
+      )
       .join('|');
   }, [state.students, activeSelection?.bus.id]);
 
@@ -120,7 +137,7 @@ export const LiveTrackingPage: React.FC = () => {
     }
     let cancelled = false;
     setLoadingRoute(true);
-    getCombinedBusRoute(busId).then((routeData) => {
+    getCombinedBusRoute(busId, routeMode).then((routeData) => {
       if (!cancelled) {
         setCombinedRoute(routeData);
         setLoadingRoute(false);
@@ -136,6 +153,8 @@ export const LiveTrackingPage: React.FC = () => {
     activeSelection?.trip?.id,
     activeSelection?.trip?.status,
     pickedUpSignature,
+    droppedOffSignature,
+    routeMode,
     studentsSignature,
     state.school.lat,
     state.school.lng,
@@ -157,6 +176,30 @@ export const LiveTrackingPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded border border-light-outline-variant bg-white p-0.5">
+            <button
+              type="button"
+              onClick={() => setRouteMode('pickup')}
+              className={`px-3 py-1 rounded-sm text-[12px] font-semibold transition-colors ${
+                routeMode === 'pickup'
+                  ? 'bg-light-primary text-white'
+                  : 'text-light-on-surface-variant hover:bg-light-surface-container'
+              }`}
+            >
+              Pickup Route
+            </button>
+            <button
+              type="button"
+              onClick={() => setRouteMode('dropoff')}
+              className={`px-3 py-1 rounded-sm text-[12px] font-semibold transition-colors ${
+                routeMode === 'dropoff'
+                  ? 'bg-light-secondary text-white'
+                  : 'text-light-on-surface-variant hover:bg-light-surface-container'
+              }`}
+            >
+              Drop-Off Route
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => {
@@ -299,15 +342,21 @@ export const LiveTrackingPage: React.FC = () => {
             <div className="flex flex-wrap items-center gap-4">
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-success" />
-                <span>GPS Online / Collected</span>
+                <span>GPS Online / {routeMode === 'dropoff' ? 'Dropped Off' : 'Collected'}</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-accent" />
-                <span>Numbered Pickup Stops</span>
+                <span>
+                  {routeMode === 'dropoff' ? 'Numbered Drop-Off Stops' : 'Numbered Pickup Stops'}
+                </span>
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-4 h-1 bg-route-blue rounded" />
-                <span>Combined Blue Road Route (Bus → Stops → School)</span>
+                <span>
+                  {routeMode === 'dropoff'
+                    ? 'Combined Drop-Off Route (Bus → Student Homes)'
+                    : 'Combined Pickup Route (Bus → Stops → School)'}
+                </span>
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-navy-sidebar" />
@@ -488,18 +537,21 @@ export const LiveTrackingPage: React.FC = () => {
                 )}
               </dl>
 
-              {/* Single Combined Pickup Route & Live Collection */}
+              {/* Single Combined Pickup / Drop-Off Route & Live Confirmation */}
               <div className="flex flex-col gap-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-[13px] font-semibold text-light-on-surface">
-                      Combined Pickup Route ({combinedRoute?.orderedStops.length ?? 0} Stops)
+                      {routeMode === 'dropoff' ? 'Combined Drop-Off Route' : 'Combined Pickup Route'} (
+                      {combinedRoute?.orderedStops.length ?? 0} Stops)
                     </h3>
-                    <p className="text-[11px] text-light-outline">
+                    <p className="text-[11px] text-light-outline tabular-nums">
                       {combinedRoute
-                        ? `${combinedRoute.pickedUpStudentCount} / ${combinedRoute.validAssignedStudents} students picked up`
+                        ? routeMode === 'dropoff'
+                          ? `${combinedRoute.droppedOffStudentCount ?? 0} / ${combinedRoute.validAssignedStudents} dropped off`
+                          : `${combinedRoute.pickedUpStudentCount} / ${combinedRoute.validAssignedStudents} picked up`
                         : loadingRoute
-                        ? 'Optimizing pickup order...'
+                        ? 'Optimizing stop order...'
                         : 'Route summary'}
                     </p>
                   </div>
@@ -511,7 +563,7 @@ export const LiveTrackingPage: React.FC = () => {
                           await updateTripStatus(activeSelection.trip.id, 'ACTIVE');
                         } else {
                           await addTrip({
-                            shift: 'Morning',
+                            shift: routeMode === 'dropoff' ? 'Afternoon' : 'Morning',
                             busId: activeSelection.bus.id,
                             status: 'ACTIVE',
                           });
@@ -520,10 +572,45 @@ export const LiveTrackingPage: React.FC = () => {
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-light-primary text-white text-[11px] font-semibold"
                     >
                       <Play className="w-3 h-3" />
-                      <span>Start Active Trip</span>
+                      <span>
+                        {routeMode === 'dropoff' ? 'Start Drop-Off Trip' : 'Start Pickup Trip'}
+                      </span>
                     </button>
                   )}
                 </div>
+
+                {combinedRoute && (
+                  <div className="grid grid-cols-2 gap-2 text-[11px] tabular-nums">
+                    <button
+                      type="button"
+                      onClick={() => setRouteMode('pickup')}
+                      className={`p-2 rounded border text-left transition-colors ${
+                        routeMode === 'pickup'
+                          ? 'border-success bg-success/10'
+                          : 'border-light-outline-variant bg-light-surface-container-low'
+                      }`}
+                    >
+                      <div className="font-semibold text-light-outline">Pickup Summary</div>
+                      <div className="font-mono font-bold text-success">
+                        {combinedRoute.pickedUpStudentCount} / {combinedRoute.validAssignedStudents} Picked Up
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRouteMode('dropoff')}
+                      className={`p-2 rounded border text-left transition-colors ${
+                        routeMode === 'dropoff'
+                          ? 'border-light-secondary bg-light-secondary-container/30'
+                          : 'border-light-outline-variant bg-light-surface-container-low'
+                      }`}
+                    >
+                      <div className="font-semibold text-light-outline">Drop-Off Summary</div>
+                      <div className="font-mono font-bold text-light-secondary">
+                        {combinedRoute.droppedOffStudentCount ?? 0} / {combinedRoute.validAssignedStudents} Dropped Off
+                      </div>
+                    </button>
+                  </div>
+                )}
 
                 {combinedRoute?.optimizationMessage && (
                   <div className="rounded border border-warning/40 bg-warning-container/60 text-on-warning-container p-2.5 flex items-start gap-2 text-[11px]">
@@ -538,7 +625,7 @@ export const LiveTrackingPage: React.FC = () => {
                       <span className="inline-flex items-center gap-1">
                         <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                         <span>
-                          {combinedRoute.excludedStudents.length} student(s) excluded (invalid pickup coordinates)
+                          {combinedRoute.excludedStudents.length} student(s) excluded (invalid coordinates)
                         </span>
                       </span>
                       <button
@@ -564,7 +651,13 @@ export const LiveTrackingPage: React.FC = () => {
                     <span className="inline-flex items-center gap-1.5 font-semibold text-light-on-surface">
                       <Navigation className="w-3.5 h-3.5 text-light-secondary shrink-0" />
                       <span>
-                        {combinedRoute.allStudentsCollected
+                        {routeMode === 'dropoff'
+                          ? combinedRoute.allStudentsDroppedOff
+                            ? 'All students dropped off — Route complete'
+                            : combinedRoute.nextDropOffStop
+                            ? `Next Drop-Off: Stop #${combinedRoute.nextDropOffStop.order} (${combinedRoute.nextDropOffStop.label})`
+                            : `Proceeding from ${state.school.name}`
+                          : combinedRoute.allStudentsCollected
                           ? 'All students collected — Continuing to school'
                           : combinedRoute.nextStop
                           ? `Next Pickup: Stop #${combinedRoute.nextStop.order} (${combinedRoute.nextStop.label})`
@@ -601,13 +694,18 @@ export const LiveTrackingPage: React.FC = () => {
 
                   {combinedRoute && combinedRoute.orderedStops.length > 0 ? (
                     combinedRoute.orderedStops.map((stop) => {
-                      const isNext = combinedRoute.nextStop?.stopKey === stop.stopKey;
+                      const isDropOff = routeMode === 'dropoff';
+                      const isDone = isDropOff ? Boolean(stop.allDroppedOff) : stop.allPickedUp;
+                      const isNext =
+                        (isDropOff
+                          ? combinedRoute.nextDropOffStop?.stopKey
+                          : combinedRoute.nextStop?.stopKey) === stop.stopKey;
                       const isActiveTrip = activeSelection.trip?.status === 'ACTIVE';
                       return (
                         <li
                           key={stop.stopKey}
                           className={`p-2.5 rounded border flex flex-col gap-2 ${
-                            stop.allPickedUp
+                            isDone
                               ? 'border-success/40 bg-success/5'
                               : isNext
                               ? 'border-light-secondary bg-light-secondary-container/20'
@@ -618,21 +716,26 @@ export const LiveTrackingPage: React.FC = () => {
                             <div className="flex items-center gap-2 min-w-0">
                               <span
                                 className={`w-5 h-5 rounded-full text-white text-[11px] font-mono font-bold inline-flex items-center justify-center shrink-0 ${
-                                  stop.allPickedUp
+                                  isDone
                                     ? 'bg-success'
                                     : isNext
                                     ? 'bg-route-blue'
                                     : 'bg-amber-accent'
                                 }`}
                               >
-                                {stop.allPickedUp ? '✓' : stop.order}
+                                {isDone ? '✓' : stop.order}
                               </span>
                               <div className="min-w-0">
                                 <div className="font-semibold text-light-on-surface truncate">
-                                  Stop #{stop.order}: {stop.label}
+                                  {isDropOff ? 'Drop-Off' : 'Pickup'} #{stop.order}: {stop.label}
                                 </div>
                                 <div className="font-mono text-[10px] text-light-outline tabular-nums">
                                   {stop.lat.toFixed(5)}, {stop.lng.toFixed(5)}
+                                  {isDropOff && stop.dropOffTime
+                                    ? ` · ${stop.dropOffTime}`
+                                    : !isDropOff && stop.pickupTime
+                                    ? ` · ${stop.pickupTime}`
+                                    : ''}
                                   {stop.distanceFromPrevMeters !== null &&
                                   stop.distanceFromPrevMeters !== undefined
                                     ? ` · ${(stop.distanceFromPrevMeters / 1000).toFixed(2)} km`
@@ -647,83 +750,117 @@ export const LiveTrackingPage: React.FC = () => {
                                 disabled={confirmingKey === stop.stopKey}
                                 onClick={async () => {
                                   setConfirmingKey(stop.stopKey);
-                                  await confirmStudentPickup(
-                                    activeSelection.trip!.id,
-                                    stop.students.map((s) => s.id),
-                                    !stop.allPickedUp
-                                  );
+                                  if (isDropOff) {
+                                    await confirmStudentDropOff(
+                                      activeSelection.trip!.id,
+                                      stop.students.map((s) => s.id),
+                                      !isDone
+                                    );
+                                  } else {
+                                    await confirmStudentPickup(
+                                      activeSelection.trip!.id,
+                                      stop.students.map((s) => s.id),
+                                      !isDone
+                                    );
+                                  }
                                   setConfirmingKey(null);
                                 }}
                                 className={`px-2 py-1 rounded text-[11px] font-semibold shrink-0 disabled:opacity-50 ${
-                                  stop.allPickedUp
+                                  isDone
                                     ? 'border border-light-outline-variant bg-white text-light-outline hover:bg-light-surface-container'
                                     : 'bg-success text-white hover:opacity-90'
                                 }`}
                               >
                                 {confirmingKey === stop.stopKey
                                   ? '...'
-                                  : stop.allPickedUp
+                                  : isDone
                                   ? 'Undo Stop'
+                                  : isDropOff
+                                  ? 'Confirm Drop-Off'
                                   : 'Confirm Stop'}
                               </button>
                             )}
                           </div>
 
                           <ul className="flex flex-col gap-1 pl-7">
-                            {stop.students.map((stu) => (
-                              <li
-                                key={stu.id}
-                                className="flex items-center justify-between gap-2 text-[11px]"
-                              >
-                                <span
-                                  className={`truncate ${
-                                    stu.pickedUp
-                                      ? 'text-success font-semibold'
-                                      : 'text-light-on-surface-variant'
-                                  }`}
+                            {stop.students.map((stu) => {
+                              const stuDone = isDropOff ? Boolean(stu.droppedOff) : stu.pickedUp;
+                              const stuAt = isDropOff ? stu.droppedOffAt : stu.pickedUpAt;
+                              return (
+                                <li
+                                  key={stu.id}
+                                  className="flex items-center justify-between gap-2 text-[11px]"
                                 >
-                                  {stu.pickedUp ? '✓ ' : '• '}
-                                  {stu.name}
-                                  {stu.pickedUpAt ? ` (${stu.pickedUpAt})` : ''}
-                                </span>
-                                {isActiveTrip && activeSelection.trip && (
-                                  <button
-                                    type="button"
-                                    disabled={confirmingKey === `stu-${stu.id}`}
-                                    onClick={async () => {
-                                      setConfirmingKey(`stu-${stu.id}`);
-                                      await confirmStudentPickup(
-                                        activeSelection.trip!.id,
-                                        [stu.id],
-                                        !stu.pickedUp
-                                      );
-                                      setConfirmingKey(null);
-                                    }}
-                                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${
-                                      stu.pickedUp
-                                        ? 'text-light-outline hover:underline'
-                                        : 'text-light-secondary border border-light-secondary/40 hover:bg-light-secondary-container/30'
+                                  <span
+                                    className={`truncate ${
+                                      stuDone
+                                        ? 'text-success font-semibold'
+                                        : 'text-light-on-surface-variant'
                                     }`}
                                   >
-                                    <CheckCircle2 className="w-3 h-3" />
-                                    <span>{stu.pickedUp ? 'Picked Up' : 'Collect'}</span>
-                                  </button>
-                                )}
-                              </li>
-                            ))}
+                                    {stuDone ? '✓ ' : '• '}
+                                    {stu.name}
+                                    {stuAt ? ` (${stuAt})` : ''}
+                                  </span>
+                                  {isActiveTrip && activeSelection.trip && (
+                                    <button
+                                      type="button"
+                                      disabled={confirmingKey === `stu-${stu.id}`}
+                                      onClick={async () => {
+                                        setConfirmingKey(`stu-${stu.id}`);
+                                        if (isDropOff) {
+                                          await confirmStudentDropOff(
+                                            activeSelection.trip!.id,
+                                            [stu.id],
+                                            !stuDone
+                                          );
+                                        } else {
+                                          await confirmStudentPickup(
+                                            activeSelection.trip!.id,
+                                            [stu.id],
+                                            !stuDone
+                                          );
+                                        }
+                                        setConfirmingKey(null);
+                                      }}
+                                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold shrink-0 ${
+                                        stuDone
+                                          ? 'text-light-outline hover:underline'
+                                          : 'text-light-secondary border border-light-secondary/40 hover:bg-light-secondary-container/30'
+                                      }`}
+                                    >
+                                      <CheckCircle2 className="w-3 h-3" />
+                                      <span>
+                                        {stuDone
+                                          ? isDropOff
+                                            ? 'Dropped Off'
+                                            : 'Picked Up'
+                                          : isDropOff
+                                          ? 'Drop Off'
+                                          : 'Collect'}
+                                      </span>
+                                    </button>
+                                  )}
+                                </li>
+                              );
+                            })}
                           </ul>
                         </li>
                       );
                     })
                   ) : (
                     <li className="p-2.5 rounded border border-light-outline-variant text-[12px] text-light-outline">
-                      No valid student pickup stops assigned to this bus yet.
+                      No valid student {routeMode === 'dropoff' ? 'drop-off' : 'pickup'} stops assigned to this bus yet.
                     </li>
                   )}
 
                   <li className="p-2 rounded border border-light-primary/30 bg-light-primary/5 flex items-center gap-2 font-semibold text-light-primary">
                     <SchoolIcon className="w-4 h-4 shrink-0" />
-                    <span className="truncate">Final Destination: {state.school.name}</span>
+                    <span className="truncate">
+                      {routeMode === 'dropoff'
+                        ? `Origin / Campus: ${state.school.name}`
+                        : `Final Destination: ${state.school.name}`}
+                    </span>
                   </li>
                 </ol>
               </div>

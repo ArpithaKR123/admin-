@@ -137,13 +137,14 @@
     },
     "BusStop": {
       "title": "BusStop",
-      "description": "Ordered pickup point belonging to a route.",
+      "description": "Ordered pickup and drop-off point belonging to a route.",
       "type": "object",
       "properties": {
         "id": { "type": "integer" },
         "name": { "type": "string" },
         "routeId": { "type": "integer" },
         "pickupTime": { "type": "string" },
+        "dropOffTime": { "type": ["string", "null"] },
         "lat": { "type": "number" },
         "lng": { "type": "number" },
         "stopOrder": { "type": "integer" },
@@ -151,7 +152,7 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "name", "routeId", "pickupTime", "lat", "lng", "stopOrder", "authorizedParentEmails", "createdAt", "updatedAt"]
+      "required": ["id", "name", "routeId", "pickupTime", "dropOffTime", "lat", "lng", "stopOrder", "authorizedParentEmails", "createdAt", "updatedAt"]
     },
     "Parent": {
       "title": "Parent",
@@ -198,7 +199,7 @@
     },
     "Trip": {
       "title": "Trip",
-      "description": "Scheduled or active bus trip with structured startLocation and pickedUpStudentIds.",
+      "description": "Scheduled or active bus trip with structured startLocation, pickedUpStudentIds, and droppedOffStudentIds.",
       "type": "object",
       "properties": {
         "id": { "type": "integer" },
@@ -215,11 +216,12 @@
         "lastDistanceMeters": { "type": ["integer", "null"] },
         "startLocation": { "type": ["object", "null"] },
         "pickedUpStudentIds": { "type": "array", "items": { "type": "integer" } },
+        "droppedOffStudentIds": { "type": "array", "items": { "type": "integer" } },
         "authorizedParentEmails": { "type": "array", "items": { "type": "string" } },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "tripCode", "shift", "busId", "status", "startedAt", "arrivalAlertSent", "lastProximityStatus", "pickedUpStudentIds", "authorizedParentEmails", "createdAt", "updatedAt"]
+      "required": ["id", "tripCode", "shift", "busId", "status", "startedAt", "arrivalAlertSent", "lastProximityStatus", "pickedUpStudentIds", "droppedOffStudentIds", "authorizedParentEmails", "createdAt", "updatedAt"]
     },
     "AlertNotification": {
       "title": "AlertNotification",

@@ -34,6 +34,8 @@ export const ParentPortalPage: React.FC = () => {
     refreshState,
     markNotificationRead,
     markAllNotificationsRead,
+    deleteNotification,
+    clearNotifications,
     logout,
     toastMessage,
     showToast,
@@ -42,6 +44,7 @@ export const ParentPortalPage: React.FC = () => {
 
   const [activeScreen, setActiveScreen] = useState<ParentScreenId>('dashboard');
   const [activeChildId, setActiveChildId] = useState<number | null>(null);
+  const [routeMode, setRouteMode] = useState<'pickup' | 'dropoff'>('pickup');
   const [combinedRoute, setCombinedRoute] = useState<CombinedBusRouteData | null>(null);
   const [liveSpeedKmh, setLiveSpeedKmh] = useState<number | null>(null);
 
@@ -128,6 +131,14 @@ export const ParentPortalPage: React.FC = () => {
   const activeDevice = activeContext?.device || null;
   const activeTrip = activeContext?.activeTrip || activeContext?.latestTrip || null;
 
+  useEffect(() => {
+    if (activeTrip?.shift === 'Afternoon') {
+      setRouteMode('dropoff');
+    } else if (activeTrip?.shift === 'Morning') {
+      setRouteMode('pickup');
+    }
+  }, [activeTrip?.id, activeTrip?.shift]);
+
   // Compute genuine instantaneous speed only when consecutive live GPS coordinates arrive
   useEffect(() => {
     if (
@@ -188,7 +199,12 @@ export const ParentPortalPage: React.FC = () => {
     [activeTrip?.pickedUpStudentIds]
   );
 
-  // Load combined OSRM student pickup route for the selected child's bus
+  const droppedOffKey = useMemo(
+    () => (activeTrip?.droppedOffStudentIds || []).join(','),
+    [activeTrip?.droppedOffStudentIds]
+  );
+
+  // Load combined OSRM student pickup/dropoff route for the selected child's bus
   useEffect(() => {
     const busId = activeBus?.id;
     if (!busId || !state || !user || user.role !== 'parent') {
@@ -196,7 +212,7 @@ export const ParentPortalPage: React.FC = () => {
       return;
     }
     let cancelled = false;
-    getCombinedBusRoute(busId).then((routeData) => {
+    getCombinedBusRoute(busId, routeMode).then((routeData) => {
       if (!cancelled) setCombinedRoute(routeData);
     });
     return () => {
@@ -209,6 +225,8 @@ export const ParentPortalPage: React.FC = () => {
     activeTrip?.id,
     activeTrip?.status,
     pickedUpKey,
+    droppedOffKey,
+    routeMode,
     state?.school.lat,
     state?.school.lng,
     user?.role,
@@ -294,6 +312,8 @@ export const ParentPortalPage: React.FC = () => {
               students={state.students}
               activeContext={activeContext}
               combinedRoute={combinedRoute}
+              routeMode={routeMode}
+              onChangeRouteMode={setRouteMode}
               notifications={state.notifications}
               socketConnected={socketConnected}
               onSelectChild={handleSelectChild}
@@ -307,6 +327,8 @@ export const ParentPortalPage: React.FC = () => {
               students={state.students}
               activeContext={activeContext}
               combinedRoute={combinedRoute}
+              routeMode={routeMode}
+              onChangeRouteMode={setRouteMode}
               socketConnected={socketConnected}
               liveSpeedKmh={liveSpeedKmh}
               onSelectChild={handleSelectChild}
@@ -356,6 +378,8 @@ export const ParentPortalPage: React.FC = () => {
               school={state.school}
               activeContext={activeContext}
               combinedRoute={combinedRoute}
+              routeMode={routeMode}
+              onChangeRouteMode={setRouteMode}
               busStops={state.busStops}
               onBack={() => setActiveScreen('dashboard')}
               onNavigate={setActiveScreen}
@@ -378,6 +402,8 @@ export const ParentPortalPage: React.FC = () => {
               students={state.students}
               onMarkRead={markNotificationRead}
               onMarkAllRead={markAllNotificationsRead}
+              onDeleteNotification={deleteNotification}
+              onClearNotifications={clearNotifications}
               onRequestPush={requestPushPermission}
               onBack={() => setActiveScreen('dashboard')}
             />

@@ -194,13 +194,15 @@ export const StudentManagementPage: React.FC = () => {
 
       <section className="bg-white border border-light-outline-variant rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[920px] text-left border-collapse">
+          <table className="w-full min-w-[1060px] text-left border-collapse">
             <thead>
               <tr className="bg-light-surface-container border-b border-light-outline-variant text-[12px] font-semibold text-light-on-surface-variant">
                 <th className="px-4 py-2.5">Admission</th>
                 <th className="px-4 py-2.5">Student</th>
                 <th className="px-4 py-2.5">Class</th>
-                <th className="px-4 py-2.5">Pickup Lat / Lng</th>
+                <th className="px-4 py-2.5">Pickup Location</th>
+                <th className="px-4 py-2.5">Drop-Off (Home)</th>
+                <th className="px-4 py-2.5">Trip Status</th>
                 <th className="px-4 py-2.5">Parent</th>
                 <th className="px-4 py-2.5">Bus &amp; Stop</th>
                 <th className="px-4 py-2.5">Actions</th>
@@ -209,7 +211,7 @@ export const StudentManagementPage: React.FC = () => {
             <tbody className="divide-y divide-light-outline-variant text-[14px]">
               {students.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-[13px] text-light-outline">
+                  <td colSpan={9} className="px-4 py-8 text-center text-[13px] text-light-outline">
                     {state.students.length === 0
                       ? 'No students registered yet'
                       : 'No students match your search.'}
@@ -220,6 +222,11 @@ export const StudentManagementPage: React.FC = () => {
                   const parent = state.parents.find((p) => p.id === st.parentId);
                   const bus = state.buses.find((b) => b.id === st.busId);
                   const stop = state.busStops.find((sp) => sp.id === st.stopId);
+                  const busTrip =
+                    state.trips.find((tr) => tr.busId === st.busId && tr.status === 'ACTIVE') ||
+                    state.trips.find((tr) => tr.busId === st.busId);
+                  const pickedUp = Boolean(busTrip?.pickedUpStudentIds?.includes(st.id));
+                  const droppedOff = Boolean(busTrip?.droppedOffStudentIds?.includes(st.id));
                   return (
                     <tr key={st.id} className="hover:bg-light-surface-container-low">
                       <td className="px-4 py-2.5 font-mono text-[12px] text-light-outline tabular-nums">
@@ -227,8 +234,43 @@ export const StudentManagementPage: React.FC = () => {
                       </td>
                       <td className="px-4 py-2.5 font-semibold text-light-on-surface">{st.name}</td>
                       <td className="px-4 py-2.5">{st.className}</td>
-                      <td className="px-4 py-2.5 font-mono text-[12px] text-light-outline tabular-nums">
-                        {st.pickupLat.toFixed(5)}, {st.pickupLng.toFixed(5)}
+                      <td className="px-4 py-2.5 text-[12px]">
+                        <div className="font-medium text-light-on-surface truncate max-w-[170px]">
+                          {st.pickupAddress || stop?.name || 'Stop'}
+                        </div>
+                        <div className="font-mono text-[11px] text-light-outline tabular-nums">
+                          {st.pickupLat.toFixed(5)}, {st.pickupLng.toFixed(5)}
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5 text-[12px]">
+                        <div className="font-medium text-light-on-surface truncate max-w-[170px]">
+                          {st.homeAddress || st.pickupAddress || stop?.name || 'Home'}
+                        </div>
+                        <div className="font-mono text-[11px] text-light-outline tabular-nums">
+                          {st.homeLat.toFixed(5)}, {st.homeLng.toFixed(5)}
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <div className="flex flex-col gap-1 items-start text-[11px] font-semibold">
+                          <span
+                            className={`px-2 py-0.5 rounded-full ${
+                              pickedUp
+                                ? 'bg-success-container text-on-success-container'
+                                : 'bg-light-surface-container text-light-outline'
+                            }`}
+                          >
+                            Pickup: {pickedUp ? 'Picked Up' : 'Pending'}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 rounded-full ${
+                              droppedOff
+                                ? 'bg-light-secondary-container text-light-on-secondary-container'
+                                : 'bg-light-surface-container text-light-outline'
+                            }`}
+                          >
+                            Drop-Off: {droppedOff ? 'Dropped Off' : 'Pending'}
+                          </span>
+                        </div>
                       </td>
                       <td className="px-4 py-2.5">{parent?.name || 'Unlinked'}</td>
                       <td className="px-4 py-2.5 font-mono text-[12px]">
@@ -340,13 +382,29 @@ export const StudentManagementPage: React.FC = () => {
               )}
             </select>
           </label>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12px] font-semibold text-light-on-surface">
+              Pickup &amp; Drop-Off (Home) Coordinates
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setHomeAddress(pickupAddress || homeAddress);
+                setHomeLat(pickupLat || homeLat);
+                setHomeLng(pickupLng || homeLng);
+              }}
+              className="text-[11px] font-semibold text-light-secondary hover:underline"
+            >
+              Copy Pickup to Drop-Off
+            </button>
+          </div>
           <label className="flex flex-col gap-1">
-            <span className="text-[12px] font-semibold">Home Address</span>
+            <span className="text-[12px] font-semibold">Drop-Off / Home Address</span>
             <input
               type="text"
               value={homeAddress}
               onChange={(e) => setHomeAddress(e.target.value)}
-              placeholder="Enter home address"
+              placeholder="Enter home / drop-off address"
               className="rounded border border-light-outline-variant px-3 py-2 text-[14px]"
             />
           </label>
@@ -376,7 +434,7 @@ export const StudentManagementPage: React.FC = () => {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1">
-              <span className="text-[12px] font-semibold">Home Latitude</span>
+              <span className="text-[12px] font-semibold">Drop-Off (Home) Latitude</span>
               <input
                 type="number"
                 step="any"
@@ -387,7 +445,7 @@ export const StudentManagementPage: React.FC = () => {
               />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-[12px] font-semibold">Home Longitude</span>
+              <span className="text-[12px] font-semibold">Drop-Off (Home) Longitude</span>
               <input
                 type="number"
                 step="any"

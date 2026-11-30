@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useFleet } from '../context/FleetContext';
 import {
+  Wifi,
   WifiOff,
   AlertTriangle,
   Bus as BusIcon,
@@ -14,13 +15,48 @@ import {
   EyeOff,
   CheckCircle2,
   AlertCircle,
+  Bell,
+  Trash2,
+  ArrowUpRight,
+  ArrowDownLeft,
+  Users,
+  Route as RouteIcon,
 } from 'lucide-react';
+import { Modal } from '../components/Modal';
 
 export const NotificationsPage: React.FC = () => {
-  const { state, markNotificationRead, markAllNotificationsRead } = useFleet();
+  const {
+    state,
+    markNotificationRead,
+    markAllNotificationsRead,
+    deleteNotification,
+    clearNotifications,
+    showToast,
+  } = useFleet();
   if (!state) return null;
 
   const [filterUnread, setFilterUnread] = useState(false);
+  const [confirmClearAllOpen, setConfirmClearAllOpen] = useState(false);
+  const [clearingAll, setClearingAll] = useState(false);
+  const [pushPerm, setPushPerm] = useState<string>(() =>
+    typeof window !== 'undefined' && 'Notification' in window
+      ? window.Notification.permission
+      : 'unsupported'
+  );
+
+  const handleEnableBrowserAlerts = async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      showToast('Browser notifications are not supported in this browser.');
+      return;
+    }
+    const perm = await window.Notification.requestPermission();
+    setPushPerm(perm);
+    showToast(
+      perm === 'granted'
+        ? 'Browser GPS Online & Offline alerts enabled.'
+        : 'Browser notifications blocked; in-app alerts remain active.'
+    );
+  };
 
   const items = state.notifications.filter((n) => {
     if (filterUnread && n.read) return false;
@@ -39,7 +75,17 @@ export const NotificationsPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {pushPerm !== 'unsupported' && pushPerm !== 'granted' && (
+            <button
+              type="button"
+              onClick={() => void handleEnableBrowserAlerts()}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-light-secondary bg-light-secondary-container/30 hover:bg-light-secondary-container/50 text-[12px] font-semibold text-light-primary transition-colors"
+            >
+              <Bell className="w-3.5 h-3.5" />
+              <span>Enable Browser Alerts</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setFilterUnread((v) => !v)}
@@ -58,6 +104,23 @@ export const NotificationsPage: React.FC = () => {
           >
             Mark All Read
           </button>
+          <button
+            type="button"
+            onClick={() => void clearNotifications(true)}
+            className="px-3 py-2 rounded border border-light-outline-variant bg-white hover:bg-light-surface-container text-[12px] font-semibold text-light-outline hover:text-light-on-surface"
+          >
+            Clear Read
+          </button>
+          {state.notifications.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setConfirmClearAllOpen(true)}
+              className="inline-flex items-center gap-1 px-3 py-2 rounded border border-light-error/40 bg-white hover:bg-light-error-container/40 text-[12px] font-semibold text-light-error"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Clear All</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -84,6 +147,8 @@ export const NotificationsPage: React.FC = () => {
                     <WifiOff className="w-5 h-5 text-light-error" />
                   ) : n.type === 'licence' ? (
                     <AlertTriangle className="w-5 h-5 text-warning" />
+                  ) : n.type === 'trip' && n.title.startsWith('GPS Location Online') ? (
+                    <Wifi className="w-5 h-5 text-success" />
                   ) : n.type === 'trip' ? (
                     <BusIcon className="w-5 h-5 text-success" />
                   ) : (
@@ -113,21 +178,69 @@ export const NotificationsPage: React.FC = () => {
                 <span className="font-mono text-[12px] text-light-outline tabular-nums">
                   {n.timestamp}
                 </span>
-                {!n.read && (
+                <div className="flex items-center gap-3">
+                  {!n.read && (
+                    <button
+                      type="button"
+                      onClick={() => markNotificationRead(n.id)}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-light-secondary hover:underline"
+                    >
+                      <Check className="w-3 h-3" />
+                      <span>Mark Read</span>
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => markNotificationRead(n.id)}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-light-secondary hover:underline"
+                    onClick={() => void deleteNotification(n.id)}
+                    aria-label="Delete notification"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-light-error hover:underline"
                   >
-                    <Check className="w-3 h-3" />
-                    <span>Mark Read</span>
+                    <Trash2 className="w-3 h-3" />
+                    <span>Delete</span>
                   </button>
-                )}
+                </div>
               </div>
             </div>
           ))
         )}
       </section>
+
+      <Modal
+        open={confirmClearAllOpen}
+        title="Clear All Notifications"
+        onClose={() => {
+          if (!clearingAll) setConfirmClearAllOpen(false);
+        }}
+      >
+        <div className="flex flex-col gap-4">
+          <p className="text-[14px] text-light-on-surface">
+            Delete all {state.notifications.length} notifications from the log?
+          </p>
+          <footer className="flex justify-end gap-2 pt-3 border-t border-light-outline-variant">
+            <button
+              type="button"
+              disabled={clearingAll}
+              onClick={() => setConfirmClearAllOpen(false)}
+              className="px-4 py-2 rounded border border-light-outline-variant text-[13px] font-semibold"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={clearingAll}
+              onClick={async () => {
+                setClearingAll(true);
+                await clearNotifications(false);
+                setClearingAll(false);
+                setConfirmClearAllOpen(false);
+              }}
+              className="px-4 py-2 rounded bg-light-error text-white text-[13px] font-semibold disabled:opacity-60"
+            >
+              {clearingAll ? 'Clearing...' : 'Delete All Notifications'}
+            </button>
+          </footer>
+        </div>
+      </Modal>
     </div>
   );
 };
@@ -137,32 +250,87 @@ export const ReportsPage: React.FC = () => {
   if (!state) return null;
 
   const onlineCount = state.gpsDevices.filter((d) => d.status === 'ONLINE').length;
+  const activeTrips = state.trips.filter((t) => t.status === 'ACTIVE');
+  const completedTrips = state.trips.filter((t) => t.status === 'COMPLETED');
+
+  const getBusTrip = (busId: number) =>
+    state.trips.find((t) => t.busId === busId && t.status === 'ACTIVE') ||
+    state.trips.find((t) => t.busId === busId);
+
+  const busSummaryRows = state.buses.map((bus) => {
+    const drv = state.drivers.find((d) => d.id === bus.driverId);
+    const route = state.routes.find((r) => r.id === bus.routeId || r.busId === bus.id);
+    const stops = route ? state.busStops.filter((s) => s.routeId === route.id) : [];
+    const gps = state.gpsDevices.find((g) => g.busId === bus.id || g.id === bus.gpsDeviceId);
+    const assignedStudents = state.students.filter((st) => st.busId === bus.id);
+    const trip = getBusTrip(bus.id);
+    const pickedCount = assignedStudents.filter((st) =>
+      trip?.pickedUpStudentIds?.includes(st.id)
+    ).length;
+    const droppedCount = assignedStudents.filter((st) =>
+      trip?.droppedOffStudentIds?.includes(st.id)
+    ).length;
+    return {
+      bus,
+      drv,
+      route,
+      stopCount: stops.length,
+      gps,
+      trip,
+      studentCount: assignedStudents.length,
+      pickedCount,
+      droppedCount,
+    };
+  });
+
+  const totalAssignedStudents = busSummaryRows.reduce((sum, r) => sum + r.studentCount, 0);
+  const totalPickedUp = busSummaryRows.reduce((sum, r) => sum + r.pickedCount, 0);
+  const totalDroppedOff = busSummaryRows.reduce((sum, r) => sum + r.droppedCount, 0);
 
   const exportFleetCsv = () => {
-    const header = ['Bus Reg', 'Bus Name', 'Driver', 'Students', 'Distance (m)', 'Proximity', 'GPS Status'];
-    const rows = state.buses.map((bus) => {
-      const driver = state.drivers.find((d) => d.id === bus.driverId);
-      const gps = state.gpsDevices.find((g) => g.busId === bus.id);
-      const stuCount = state.students.filter((st) => st.busId === bus.id).length;
-      return [
-        bus.reg,
-        `"${bus.name}"`,
-        `"${driver?.name || 'Unassigned'}"`,
-        stuCount,
-        bus.distanceMeters ?? '',
-        bus.proximityStatus ?? '',
-        gps?.status ?? 'OFFLINE',
-      ].join(',');
-    });
+    const header = [
+      'Bus Reg',
+      'Bus Name',
+      'Driver',
+      'Route',
+      'Stops',
+      'Students',
+      'Picked Up',
+      'Dropped Off',
+      'Trip Code',
+      'Trip Shift',
+      'Trip Status',
+      'Distance (m)',
+      'Proximity',
+      'GPS Status',
+    ];
+    const rows = busSummaryRows.map((row) =>
+      [
+        row.bus.reg,
+        `"${row.bus.name}"`,
+        `"${row.drv?.name || 'Unassigned'}"`,
+        `"${row.route?.shortName || 'Direct'}"`,
+        row.stopCount,
+        row.studentCount,
+        row.pickedCount,
+        row.droppedCount,
+        row.trip?.tripCode ?? '',
+        row.trip?.shift ?? '',
+        row.trip?.status ?? '',
+        row.bus.distanceMeters ?? '',
+        row.bus.proximityStatus ?? '',
+        row.gps?.status ?? 'OFFLINE',
+      ].join(',')
+    );
     const csvContent = [header.join(','), ...rows].join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'nexvia-single-school-fleet-report.csv';
+    link.download = 'nexvia-pickup-dropoff-fleet-summary.csv';
     link.click();
     URL.revokeObjectURL(url);
-    showToast('Downloaded nexvia-single-school-fleet-report.csv');
+    showToast('Downloaded nexvia-pickup-dropoff-fleet-summary.csv');
   };
 
   return (
@@ -170,10 +338,10 @@ export const ReportsPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-headline text-[24px] font-bold text-light-on-surface">
-            Fleet Reports — {state.school.name}
+            Pickup, Drop-Off &amp; Fleet Summary — {state.school.name}
           </h1>
           <p className="text-[14px] text-light-outline">
-            Bus-wise utilization, proximity telemetry, and REAL TRACKER uptime
+            Whole fleet overview covering buses, drivers, stops, pickup &amp; drop-off progress, and live GPS telemetry
           </p>
         </div>
         <button
@@ -182,75 +350,230 @@ export const ReportsPage: React.FC = () => {
           className="inline-flex items-center gap-2 px-4 py-2 rounded bg-light-primary text-white hover:bg-light-primary-container text-[13px] font-semibold"
         >
           <Download className="w-4 h-4" />
-          <span>Download CSV</span>
+          <span>Download Summary CSV</span>
         </button>
       </div>
 
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <article className="bg-white border border-light-outline-variant rounded-lg p-6 flex flex-col gap-2">
-          <h2 className="font-title text-[17px] font-semibold text-light-on-surface">
-            Single-School Destination Coverage
-          </h2>
-          <p className="text-[14px] text-light-outline">
-            All {state.buses.length} buses and {state.students.length} students are routed to {state.school.name} ({state.school.alertRadiusMeters}m arrival alert radius).
+      {/* Whole Operations Summary KPIs */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <article className="bg-white border border-light-outline-variant rounded-lg p-5 flex flex-col gap-1.5">
+          <div className="flex items-center justify-between text-[12px] font-semibold text-light-outline">
+            <span>Whole Fleet &amp; GPS</span>
+            <BusIcon className="w-4 h-4 text-light-primary" />
+          </div>
+          <div className="font-headline text-[24px] font-bold text-light-on-surface tabular-nums">
+            {state.buses.length} Buses · {onlineCount}/{state.gpsDevices.length} GPS Online
+          </div>
+          <p className="text-[12px] text-light-outline tabular-nums">
+            {state.drivers.length} Drivers · {state.routes.length} Routes · {state.busStops.length} Stops
           </p>
         </article>
 
-        <article className="bg-white border border-light-outline-variant rounded-lg p-6 flex flex-col gap-2">
-          <h2 className="font-title text-[17px] font-semibold text-light-on-surface">
-            REAL TRACKER GPS Uptime
-          </h2>
-          <p className="text-[14px] text-light-outline tabular-nums">
-            {onlineCount} of {state.gpsDevices.length} paired Android devices are reporting live telemetry.
+        <article className="bg-white border border-light-outline-variant rounded-lg p-5 flex flex-col gap-1.5">
+          <div className="flex items-center justify-between text-[12px] font-semibold text-light-outline">
+            <span>Morning Pickup Summary</span>
+            <ArrowUpRight className="w-4 h-4 text-success" />
+          </div>
+          <div className="font-headline text-[24px] font-bold text-success tabular-nums">
+            {totalPickedUp} / {totalAssignedStudents || state.students.length} Picked Up
+          </div>
+          <p className="text-[12px] text-light-outline tabular-nums">
+            {state.trips.filter((t) => t.shift === 'Morning').length} Morning trip(s) logged
+          </p>
+        </article>
+
+        <article className="bg-white border border-light-outline-variant rounded-lg p-5 flex flex-col gap-1.5">
+          <div className="flex items-center justify-between text-[12px] font-semibold text-light-outline">
+            <span>Afternoon Drop-Off Summary</span>
+            <ArrowDownLeft className="w-4 h-4 text-light-secondary" />
+          </div>
+          <div className="font-headline text-[24px] font-bold text-light-secondary tabular-nums">
+            {totalDroppedOff} / {totalAssignedStudents || state.students.length} Dropped Off
+          </div>
+          <p className="text-[12px] text-light-outline tabular-nums">
+            {state.trips.filter((t) => t.shift === 'Afternoon').length} Afternoon trip(s) logged
+          </p>
+        </article>
+
+        <article className="bg-white border border-light-outline-variant rounded-lg p-5 flex flex-col gap-1.5">
+          <div className="flex items-center justify-between text-[12px] font-semibold text-light-outline">
+            <span>Students, Parents &amp; Trips</span>
+            <Users className="w-4 h-4 text-amber-accent" />
+          </div>
+          <div className="font-headline text-[24px] font-bold text-light-on-surface tabular-nums">
+            {state.students.length} Students · {state.parents.length} Parents
+          </div>
+          <p className="text-[12px] text-light-outline tabular-nums">
+            {activeTrips.length} Active Trip(s) · {completedTrips.length} Completed
           </p>
         </article>
       </section>
 
+      {/* Bus-Wise Pickup & Drop-Off Operations Summary */}
       <section className="bg-white border border-light-outline-variant rounded-lg overflow-hidden">
-        <header className="px-6 py-4 border-b border-light-outline-variant">
-          <h2 className="font-title text-[16px] font-semibold text-light-on-surface">
-            Bus-Wise Fleet Utilization
-          </h2>
+        <header className="px-6 py-4 border-b border-light-outline-variant flex items-center justify-between gap-2">
+          <div>
+            <h2 className="font-title text-[16px] font-semibold text-light-on-surface">
+              Bus-Wise Pickup &amp; Drop-Off Summary
+            </h2>
+            <p className="text-[12px] text-light-outline">
+              Live collection &amp; home drop-off counts per bus across {state.school.name}
+            </p>
+          </div>
+          <RouteIcon className="w-4 h-4 text-light-secondary" />
         </header>
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full min-w-[960px] text-left border-collapse">
             <thead>
               <tr className="bg-light-surface-container border-b border-light-outline-variant text-[12px] font-semibold text-light-on-surface-variant">
                 <th className="px-4 py-2.5">Bus Reg</th>
-                <th className="px-4 py-2.5">Bus Name</th>
                 <th className="px-4 py-2.5">Driver</th>
+                <th className="px-4 py-2.5">Route &amp; Stops</th>
                 <th className="px-4 py-2.5">Students</th>
+                <th className="px-4 py-2.5">Pickup Summary</th>
+                <th className="px-4 py-2.5">Drop-Off Summary</th>
                 <th className="px-4 py-2.5">Distance to School</th>
                 <th className="px-4 py-2.5">GPS Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-light-outline-variant text-[14px]">
-              {state.buses.length === 0 ? (
+              {busSummaryRows.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-[13px] text-light-outline">
+                  <td colSpan={8} className="px-4 py-8 text-center text-[13px] text-light-outline">
                     No buses registered yet
                   </td>
                 </tr>
               ) : (
-                state.buses.map((bus) => {
-                  const drv = state.drivers.find((d) => d.id === bus.driverId);
-                  const gps = state.gpsDevices.find((g) => g.busId === bus.id);
-                  const stuCount = state.students.filter((st) => st.busId === bus.id).length;
+                busSummaryRows.map((row) => (
+                  <tr key={row.bus.id} className="hover:bg-light-surface-container-low">
+                    <td className="px-4 py-2.5">
+                      <div className="font-mono text-[12px] font-semibold text-light-secondary">
+                        {row.bus.reg}
+                      </div>
+                      <div className="text-[12px] text-light-outline">{row.bus.name}</div>
+                    </td>
+                    <td className="px-4 py-2.5">{row.drv?.name || 'Unassigned'}</td>
+                    <td className="px-4 py-2.5 text-[12px]">
+                      <div className="font-medium text-light-on-surface">
+                        {row.route?.shortName || 'Direct'}
+                      </div>
+                      <div className="text-light-outline tabular-nums">{row.stopCount} stop(s)</div>
+                    </td>
+                    <td className="px-4 py-2.5 font-mono text-[13px] tabular-nums">
+                      {row.studentCount}
+                    </td>
+                    <td className="px-4 py-2.5 font-mono text-[12px] tabular-nums">
+                      <span className="px-2 py-0.5 rounded-full bg-success-container text-on-success-container font-semibold">
+                        {row.pickedCount} / {row.studentCount} Picked Up
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5 font-mono text-[12px] tabular-nums">
+                      <span className="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-semibold">
+                        {row.droppedCount} / {row.studentCount} Dropped Off
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5 font-mono text-[13px] tabular-nums">
+                      {row.bus.distanceMeters !== null && row.bus.distanceMeters !== undefined
+                        ? `${row.bus.distanceMeters} m`
+                        : '—'}
+                    </td>
+                    <td className="px-4 py-2.5 font-mono text-[12px] tabular-nums">
+                      {row.gps?.status || 'OFFLINE'}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Student-Wise Pickup & Drop-Off Status Log */}
+      <section className="bg-white border border-light-outline-variant rounded-lg overflow-hidden">
+        <header className="px-6 py-4 border-b border-light-outline-variant">
+          <h2 className="font-title text-[16px] font-semibold text-light-on-surface">
+            Student-Wise Pickup &amp; Drop-Off Summary
+          </h2>
+          <p className="text-[12px] text-light-outline">
+            Individual pickup point, home drop-off address, and boarding / drop-off status for all students
+          </p>
+        </header>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[960px] text-left border-collapse">
+            <thead>
+              <tr className="bg-light-surface-container border-b border-light-outline-variant text-[12px] font-semibold text-light-on-surface-variant">
+                <th className="px-4 py-2.5">Student</th>
+                <th className="px-4 py-2.5">Bus</th>
+                <th className="px-4 py-2.5">Pickup Stop / Address</th>
+                <th className="px-4 py-2.5">Drop-Off (Home) Address</th>
+                <th className="px-4 py-2.5">Pickup Status</th>
+                <th className="px-4 py-2.5">Drop-Off Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-light-outline-variant text-[13px]">
+              {state.students.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8 text-center text-[13px] text-light-outline">
+                    No students enrolled yet
+                  </td>
+                </tr>
+              ) : (
+                state.students.map((st) => {
+                  const bus = state.buses.find((b) => b.id === st.busId);
+                  const stop = state.busStops.find((sp) => sp.id === st.stopId);
+                  const trip = st.busId ? getBusTrip(st.busId) : undefined;
+                  const pickedUp = Boolean(trip?.pickedUpStudentIds?.includes(st.id));
+                  const droppedOff = Boolean(trip?.droppedOffStudentIds?.includes(st.id));
                   return (
-                    <tr key={bus.id} className="hover:bg-light-surface-container-low">
-                      <td className="px-4 py-2.5 font-mono text-[12px] text-light-secondary">
-                        {bus.reg}
+                    <tr key={st.id} className="hover:bg-light-surface-container-low">
+                      <td className="px-4 py-2.5">
+                        <div className="font-semibold text-light-on-surface">{st.name}</div>
+                        <div className="font-mono text-[11px] text-light-outline">
+                          {st.admissionNo} · {st.className}
+                        </div>
                       </td>
-                      <td className="px-4 py-2.5 font-medium">{bus.name}</td>
-                      <td className="px-4 py-2.5">{drv?.name || 'Unassigned'}</td>
-                      <td className="px-4 py-2.5 font-mono text-[13px] tabular-nums">{stuCount}</td>
-                      <td className="px-4 py-2.5 font-mono text-[13px] tabular-nums">
-                        {bus.distanceMeters !== null && bus.distanceMeters !== undefined
-                          ? `${bus.distanceMeters} m`
-                          : '—'}
+                      <td className="px-4 py-2.5 font-mono text-[12px]">
+                        {bus?.reg || 'Unassigned'}
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-[12px] tabular-nums">
-                        {gps?.status || 'OFFLINE'}
+                      <td className="px-4 py-2.5 text-[12px]">
+                        <div className="font-medium text-light-on-surface">
+                          {st.pickupAddress || stop?.name || 'Stop'}
+                          {stop?.pickupTime ? ` (${stop.pickupTime})` : ''}
+                        </div>
+                        <div className="font-mono text-[11px] text-light-outline tabular-nums">
+                          {st.pickupLat.toFixed(5)}, {st.pickupLng.toFixed(5)}
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5 text-[12px]">
+                        <div className="font-medium text-light-on-surface">
+                          {st.homeAddress || st.pickupAddress || stop?.name || 'Home'}
+                          {stop?.dropOffTime ? ` (${stop.dropOffTime})` : ''}
+                        </div>
+                        <div className="font-mono text-[11px] text-light-outline tabular-nums">
+                          {st.homeLat.toFixed(5)}, {st.homeLng.toFixed(5)}
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <span
+                          className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                            pickedUp
+                              ? 'bg-success-container text-on-success-container'
+                              : 'bg-light-surface-container text-light-outline'
+                          }`}
+                        >
+                          {pickedUp ? 'Picked Up' : 'Pending Pickup'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <span
+                          className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                            droppedOff
+                              ? 'bg-light-secondary-container text-light-on-secondary-container'
+                              : 'bg-light-surface-container text-light-outline'
+                          }`}
+                        >
+                          {droppedOff ? 'Dropped Off' : 'Pending Drop-Off'}
+                        </span>
                       </td>
                     </tr>
                   );

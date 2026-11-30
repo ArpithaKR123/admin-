@@ -36,8 +36,11 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
   activeRoute,
   school,
 }) => {
+  const isDropOff = combinedRoute?.tripMode === 'dropoff';
   const orderedStops = combinedRoute?.orderedStops || [];
-  const nextStopKey = combinedRoute?.nextStop?.stopKey ?? null;
+  const nextStopKey = isDropOff
+    ? combinedRoute?.nextDropOffStop?.stopKey ?? null
+    : combinedRoute?.nextStop?.stopKey ?? null;
 
   if (orderedStops.length === 0 && fallbackStops.length === 0) {
     return (
@@ -92,11 +95,11 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
         </div>
       )}
 
-      {/* Combined Route Ordered Stops (Real Pickup Sequence) */}
+      {/* Combined Route Ordered Stops (Real Pickup / Drop-Off Sequence) */}
       {orderedStops.length > 0
         ? orderedStops.map((stop, idx) => {
             const isNext = nextStopKey === stop.stopKey;
-            const isDone = stop.allPickedUp;
+            const isDone = isDropOff ? stop.allDroppedOff : stop.allPickedUp;
             const containsOwnChild = stop.students.some(
               (s) => s.isOwnChild || (selectedStudent && s.id === selectedStudent.id)
             );
@@ -104,10 +107,13 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
               stop.students.find((s) => selectedStudent && s.id === selectedStudent.id) ||
               stop.students.find((s) => s.isOwnChild);
 
+            const allCompleted = isDropOff
+              ? combinedRoute?.allStudentsDroppedOff
+              : combinedRoute?.allStudentsCollected;
             const showBusEnRouteBeforeThisStop =
               Boolean(activeBus && activeDevice) &&
               ((nextStopIdx >= 0 && idx === nextStopIdx) ||
-                (nextStopIdx === -1 && idx === 0 && !combinedRoute?.allStudentsCollected));
+                (nextStopIdx === -1 && idx === 0 && !allCompleted));
 
             return (
               <React.Fragment key={stop.stopKey}>
@@ -192,7 +198,15 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
                         <p className="text-[12px] text-[#43474f] mt-0.5">
                           {containsOwnChild && ownChildEntry
                             ? `${ownChildEntry.name}${
-                                ownChildEntry.pickedUp
+                                isDropOff
+                                  ? ownChildEntry.droppedOff
+                                    ? ` · Dropped off${
+                                        ownChildEntry.droppedOffAt
+                                          ? ` at ${ownChildEntry.droppedOffAt}`
+                                          : ''
+                                      }`
+                                    : ' · Awaiting drop-off'
+                                  : ownChildEntry.pickedUp
                                   ? ` · Picked up${
                                       ownChildEntry.pickedUpAt
                                         ? ` at ${ownChildEntry.pickedUpAt}`
@@ -200,6 +214,10 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
                                     }`
                                   : ' · Awaiting pickup'
                               }`
+                            : isDropOff
+                            ? `${stop.droppedOffCount}/${stop.totalStudents} student${
+                                stop.totalStudents === 1 ? '' : 's'
+                              } dropped off`
                             : `${stop.pickedUpCount}/${stop.totalStudents} student${
                                 stop.totalStudents === 1 ? '' : 's'
                               } picked up`}
@@ -273,8 +291,8 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
             );
           })}
 
-      {/* Live Bus Heading To School Banner when all stops are complete */}
-      {combinedRoute?.allStudentsCollected && activeBus && (
+      {/* Live Bus Completion Banner */}
+      {!isDropOff && combinedRoute?.allStudentsCollected && activeBus && (
         <div className="ml-11 mb-4 rounded-xl bg-[#DCFCE7] border border-[#86EFAC] px-3.5 py-2.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-7 h-7 rounded-full bg-[#15803D] text-white flex items-center justify-center shrink-0">
@@ -292,7 +310,25 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
         </div>
       )}
 
-      {/* Final Destination: School Node */}
+      {isDropOff && combinedRoute?.allStudentsDroppedOff && activeBus && (
+        <div className="ml-11 mb-4 rounded-xl bg-[#DCFCE7] border border-[#86EFAC] px-3.5 py-2.5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-7 h-7 rounded-full bg-[#15803D] text-white flex items-center justify-center shrink-0">
+              <Check className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[12px] font-bold text-[#14532D] truncate">
+                {activeBus.reg} · All Drop-Offs Completed
+              </div>
+              <div className="text-[11px] text-[#166534] truncate">
+                All assigned students safely dropped off along the route.
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Campus Node */}
       <div className="flex gap-3.5 relative pt-0.5">
         <div className="relative z-10 w-8 h-8 rounded-full bg-[#002550] text-white flex items-center justify-center shrink-0">
           <SchoolIcon className="w-4 h-4" />
@@ -303,7 +339,8 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
               {school.name}
             </div>
             <div className="text-[12px] text-[#43474f] truncate">
-              Final Destination · Geofence Alert Zone {school.alertRadiusMeters}m
+              {isDropOff ? 'Departure Campus' : 'Final Destination'} · Geofence Alert Zone{' '}
+              {school.alertRadiusMeters}m
             </div>
           </div>
           {activeBus?.etaMinutes != null && (
