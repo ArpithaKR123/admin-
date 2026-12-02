@@ -62,6 +62,7 @@ export async function seedSingleSchoolDatabase(forceClearOperational = false): P
         lat: 12.9716,
         lng: 77.5946,
         alertRadiusMeters: 500,
+        stopGeofenceRadiusMeters: 50,
         pollingIntervalSec: 10,
         osrmUrl: 'https://router.project-osrm.org',
         livePollingEnabled: true,

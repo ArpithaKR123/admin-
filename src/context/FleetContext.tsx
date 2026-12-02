@@ -1332,6 +1332,38 @@ useEffect(() => {
       }
     );
 
+    socket.on(
+      'trip:stop_status_updated',
+      (payload: {
+        tripId: number;
+        busId: number;
+        mode: 'pickup' | 'dropoff';
+        tripStatus: 'ACTIVE' | 'SCHEDULED' | 'COMPLETED' | 'CANCELLED';
+        endedAt: string | null;
+        destinationArrivedAt: string | null;
+        stopStates: NonNullable<import('../types/fleet').Trip['stopStates']>;
+      }) => {
+        setState((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            trips: prev.trips.map((t) =>
+              t.id === payload.tripId
+                ? {
+                    ...t,
+                    status: payload.tripStatus,
+                    endedAt: payload.endedAt,
+                    destinationArrivedAt: payload.destinationArrivedAt,
+                    stopStates: payload.stopStates,
+                  }
+                : t
+            ),
+          };
+        });
+        setFleetRevision((v) => v + 1);
+      }
+    );
+
     socket.on('fleet:bus_deleted', (payload: { busId: number }) => {
       setState((prev) => {
         if (!prev) return prev;

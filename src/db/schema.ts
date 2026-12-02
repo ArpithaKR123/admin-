@@ -44,6 +44,7 @@ export const schoolConfig = pgTable('school_config', {
   lat: doublePrecision('lat').notNull(),
   lng: doublePrecision('lng').notNull(),
   alertRadiusMeters: integer('alert_radius_meters').notNull().default(500),
+  stopGeofenceRadiusMeters: integer('stop_geofence_radius_meters').notNull().default(50),
   pollingIntervalSec: integer('polling_interval_sec').notNull().default(10),
   osrmUrl: text('osrm_url').notNull().default('https://router.project-osrm.org'),
   livePollingEnabled: boolean('live_polling_enabled').notNull().default(true),

@@ -226,6 +226,7 @@ export const ParentLiveMap: React.FC<ParentLiveMapProps> = ({
 
     // 4. Numbered Student Pickup / Drop-Off Stops
     const isDropOffMode = combinedRoute?.tripMode === 'dropoff';
+    const stopRadius = Math.max(20, combinedRoute?.stopGeofenceRadiusMeters || 50);
     if (combinedRoute && combinedRoute.orderedStops.length > 0) {
       combinedRoute.orderedStops.forEach((stop) => {
         const pt: L.LatLngTuple = [stop.lat, stop.lng];
@@ -234,44 +235,64 @@ export const ParentLiveMap: React.FC<ParentLiveMapProps> = ({
         const isNext = isDropOffMode
           ? combinedRoute.nextDropOffStop?.stopKey === stop.stopKey
           : combinedRoute.nextStop?.stopKey === stop.stopKey;
-        const isDone = isDropOffMode ? stop.allDroppedOff : stop.allPickedUp;
+        const stopStatus = stop.stopStatus;
+        const isCompleted = stopStatus === 'COMPLETED';
+        const isArrived = stopStatus === 'ARRIVED';
+        const isApproaching = stopStatus === 'APPROACHING';
         const containsActiveChild = activeChild
           ? stop.students.some((s) => s.id === activeChild.id)
           : stop.students.some((s) => s.isOwnChild);
 
-        const circleBg = isDone
+        if (isArrived || containsActiveChild || isNext) {
+          L.circle(pt, {
+            radius: stopRadius,
+            color: isArrived ? '#15803D' : '#2563EB',
+            weight: 1.5,
+            dashArray: '4 4',
+            fillColor: isArrived ? '#15803D' : '#2563EB',
+            fillOpacity: isArrived ? 0.16 : 0.08,
+          }).addTo(overlayGroup);
+        }
+
+        const circleBg = isCompleted
           ? '#10B981'
+          : isArrived
+          ? '#15803D'
           : containsActiveChild
           ? '#2563EB'
-          : isNext
+          : isNext || isApproaching
           ? '#0284C7'
           : '#F59E0B';
 
         const ownNames = stop.students.filter((s) => s.isOwnChild).map((s) => s.name);
-        const label =
+        const labelBase =
           ownNames.length > 0
             ? `${ownNames.join(', ')} ${isDropOffMode ? 'Drop-Off' : 'Pickup'}`
             : stop.label;
+        const label =
+          isArrived || isCompleted || isApproaching ? `${labelBase} · ${stopStatus}` : labelBase;
 
         const icon = L.divIcon({
           className: 'nexvia-parent-stop-marker',
           html: `
             <div style="display:flex;align-items:center;gap:5px;transform:translate(-11px,-11px);">
               <span style="width:22px;height:22px;border-radius:9999px;background:${circleBg};border:2px solid #FFFFFF;box-shadow:${
-                containsActiveChild
+                isArrived
+                  ? '0 0 0 4px rgba(21,128,61,0.32), 0 2px 6px rgba(0,0,0,0.35)'
+                  : containsActiveChild
                   ? '0 0 0 4px rgba(37,99,235,0.28), 0 2px 6px rgba(0,0,0,0.35)'
                   : '0 2px 5px rgba(0,0,0,0.35)'
               };display:inline-flex;align-items:center;justify-content:center;color:#FFFFFF;font-family:Inter,sans-serif;font-size:11px;font-weight:700;flex-shrink:0;">${
-                isDone ? '✓' : stop.order
+                isCompleted ? '✓' : stop.order
               }</span>
               ${
-                containsActiveChild || isNext
+                containsActiveChild || isNext || isArrived
                   ? `<span style="background:${
-                      isDone ? '#ECFDF5' : '#FFFFFF'
+                      isArrived || isCompleted ? '#ECFDF5' : '#FFFFFF'
                     };color:${
-                      isDone ? '#065F46' : '#002550'
+                      isArrived || isCompleted ? '#065F46' : '#002550'
                     };border:1.5px solid ${
-                      isDone ? '#10B981' : '#2563EB'
+                      isArrived || isCompleted ? '#10B981' : '#2563EB'
                     };border-radius:9999px;padding:1px 8px;font-family:Inter,sans-serif;font-size:10.5px;font-weight:700;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.22);">${escapeHtml(
                       label
                     )}</span>`
@@ -283,11 +304,11 @@ export const ParentLiveMap: React.FC<ParentLiveMapProps> = ({
           iconAnchor: [0, 0],
         });
 
-        L.marker(pt, { icon, zIndexOffset: containsActiveChild ? 390 : 300 })
+        L.marker(pt, { icon, zIndexOffset: isArrived ? 420 : containsActiveChild ? 390 : 300 })
           .bindTooltip(
             `Stop #${stop.order}: ${escapeHtml(stop.label)}${
               ownNames.length > 0 ? ` (${escapeHtml(ownNames.join(', '))})` : ''
-            }`,
+            } · ${stopStatus}${stop.arrivedAt ? ` (${escapeHtml(stop.arrivedAt)})` : ''}`,
             { direction: 'top' }
           )
           .addTo(overlayGroup);

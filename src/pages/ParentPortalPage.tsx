@@ -204,6 +204,15 @@ export const ParentPortalPage: React.FC = () => {
     [activeTrip?.droppedOffStudentIds]
   );
 
+  const stopStatesKey = useMemo(() => {
+    const states = activeTrip?.stopStates;
+    if (!states) return '';
+    return Object.entries(states)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, v]) => `${k}:${v.status}:${v.arrivedAt ?? ''}:${v.completedAt ?? ''}`)
+      .join('|');
+  }, [activeTrip?.stopStates]);
+
   // Load combined OSRM student pickup/dropoff route for the selected child's bus
   useEffect(() => {
     const busId = activeBus?.id;
@@ -224,11 +233,14 @@ export const ParentPortalPage: React.FC = () => {
     activeDevice?.lng,
     activeTrip?.id,
     activeTrip?.status,
+    activeTrip?.destinationArrivedAt,
     pickedUpKey,
     droppedOffKey,
+    stopStatesKey,
     routeMode,
     state?.school.lat,
     state?.school.lng,
+    state?.school.stopGeofenceRadiusMeters,
     user?.role,
     fleetRevision,
     getCombinedBusRoute,

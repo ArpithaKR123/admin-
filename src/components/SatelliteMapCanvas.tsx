@@ -361,6 +361,7 @@ export const SatelliteMapCanvas: React.FC<SatelliteMapCanvasProps> = ({
     // 4. Numbered Student Pickup / Drop-Off Stop Markers (from combinedRoute) OR generic stops
     if (combinedRoute && combinedRoute.orderedStops.length > 0) {
       const isDropOff = combinedRoute.tripMode === 'dropoff';
+      const stopRadius = Math.max(20, combinedRoute.stopGeofenceRadiusMeters || 50);
       combinedRoute.orderedStops.forEach((stop) => {
         const pt: L.LatLngTuple = [stop.lat, stop.lng];
         allPoints.push(pt);
@@ -368,8 +369,28 @@ export const SatelliteMapCanvas: React.FC<SatelliteMapCanvasProps> = ({
         const isNext =
           (isDropOff ? combinedRoute.nextDropOffStop?.stopKey : combinedRoute.nextStop?.stopKey) ===
           stop.stopKey;
-        const isDone = isDropOff ? Boolean(stop.allDroppedOff) : stop.allPickedUp;
-        const circleBg = isDone ? '#15803D' : isNext ? '#0284C7' : '#B45309';
+        const stopStatus = stop.stopStatus;
+        const isCompleted = stopStatus === 'COMPLETED';
+        const isArrived = stopStatus === 'ARRIVED';
+        const isApproaching = stopStatus === 'APPROACHING';
+        const circleBg = isCompleted
+          ? '#15803D'
+          : isArrived
+          ? '#16A34A'
+          : isNext || isApproaching
+          ? '#0284C7'
+          : '#B45309';
+
+        if (isArrived || isNext) {
+          L.circle(pt, {
+            radius: stopRadius,
+            color: isArrived ? '#16A34A' : '#0284C7',
+            weight: 1.5,
+            dashArray: '4 4',
+            fillColor: isArrived ? '#16A34A' : '#0284C7',
+            fillOpacity: isArrived ? 0.16 : 0.08,
+          }).addTo(overlayGroup);
+        }
 
         const isParentScoped = stop.students.some((s) => s.isOwnChild !== undefined);
         const authorizedNames = isParentScoped
@@ -385,8 +406,12 @@ export const SatelliteMapCanvas: React.FC<SatelliteMapCanvasProps> = ({
           badgeLabel = stop.label || (isDropOff ? 'Drop-Off Stop' : 'Pickup Stop');
         }
 
-        const pillText = isDone
-          ? `${stop.order}. ${badgeLabel} ✓`
+        const pillText = isCompleted
+          ? `${stop.order}. ${badgeLabel} · COMPLETED`
+          : isArrived
+          ? `${stop.order}. ${badgeLabel} · ARRIVED`
+          : isApproaching
+          ? `${stop.order}. ${badgeLabel} · APPROACHING`
           : isNext
           ? `Next #${stop.order}: ${badgeLabel}`
           : `${stop.order}. ${badgeLabel}`;
@@ -396,16 +421,18 @@ export const SatelliteMapCanvas: React.FC<SatelliteMapCanvasProps> = ({
           html: `
             <div style="display:flex;align-items:center;gap:5px;transform:translate(-11px,-11px);pointer-events:auto;">
               <span style="width:22px;height:22px;border-radius:9999px;background:${circleBg};border:2px solid #FFFFFF;box-shadow:${
-            isNext
+            isArrived
+              ? '0 0 0 4px rgba(22,163,74,0.35), 0 2px 6px rgba(0,0,0,0.45)'
+              : isNext
               ? '0 0 0 3px rgba(2,132,199,0.35), 0 2px 6px rgba(0,0,0,0.45)'
               : '0 2px 5px rgba(0,0,0,0.4)'
           };display:inline-flex;align-items:center;justify-content:center;color:#FFFFFF;font-family:'Source Code Pro',monospace;font-size:11px;font-weight:700;flex-shrink:0;">${
-            isDone ? '✓' : stop.order
+            isCompleted ? '✓' : stop.order
           }</span>
               <span style="background:${
-                isDone ? '#F0FDF4' : '#FFFFFF'
-              };color:${isDone ? '#166534' : '#1B1C1E'};border:1px solid ${
-            isDone ? '#86EFAC' : isNext ? '#0284C7' : '#CBD5E1'
+                isArrived || isCompleted ? '#F0FDF4' : '#FFFFFF'
+              };color:${isArrived || isCompleted ? '#166534' : '#1B1C1E'};border:1px solid ${
+            isArrived || isCompleted ? '#86EFAC' : isNext || isApproaching ? '#0284C7' : '#CBD5E1'
           };border-radius:4px;padding:1px 6px;font-family:'Red Hat Text',sans-serif;font-size:10.5px;font-weight:600;white-space:nowrap;box-shadow:0 2px 5px rgba(0,0,0,0.28);">${escapeHtml(
             pillText
           )}</span>
@@ -419,23 +446,13 @@ export const SatelliteMapCanvas: React.FC<SatelliteMapCanvasProps> = ({
           authorizedNames.length > 0
             ? authorizedNames.join(', ')
             : `${stop.totalStudents} assigned student(s)`;
-        const statusLabel = isDone
-          ? isDropOff
-            ? 'Dropped Off'
-            : 'Picked Up'
-          : isNext
-          ? isDropOff
-            ? 'Next Drop-Off Stop'
-            : 'Next Pickup Stop'
-          : isDropOff
-          ? 'Pending Drop-Off'
-          : 'Pending Pickup';
+        const arrivedSuffix = stop.arrivedAt ? ` · Arrived ${stop.arrivedAt}` : '';
 
-        L.marker(pt, { icon, zIndexOffset: isNext ? 380 : 300 })
+        L.marker(pt, { icon, zIndexOffset: isArrived ? 410 : isNext ? 380 : 300 })
           .bindTooltip(
             `${isDropOff ? 'Drop-Off' : 'Stop'} #${stop.order}: ${escapeHtml(stop.label)} · ${escapeHtml(
               tooltipStudents
-            )} (${statusLabel})`,
+            )} (${stopStatus}${escapeHtml(arrivedSuffix)})`,
             { direction: 'top' }
           )
           .addTo(overlayGroup);

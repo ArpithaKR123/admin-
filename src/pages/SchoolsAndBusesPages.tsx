@@ -18,6 +18,9 @@ export const SchoolSettingsPage: React.FC = () => {
   const [lat, setLat] = useState(String(s.lat));
   const [lng, setLng] = useState(String(s.lng));
   const [alertRadiusMeters, setAlertRadiusMeters] = useState(String(s.alertRadiusMeters || 500));
+  const [stopGeofenceRadiusMeters, setStopGeofenceRadiusMeters] = useState(
+    String(s.stopGeofenceRadiusMeters || 50)
+  );
   const [callsEnabled, setCallsEnabled] = useState(Boolean(s.callsEnabled));
   const [authorizedCallNumbers, setAuthorizedCallNumbers] = useState(
     s.authorizedCallNumbers || ''
@@ -33,12 +36,17 @@ export const SchoolSettingsPage: React.FC = () => {
     setLat(String(s.lat));
     setLng(String(s.lng));
     setAlertRadiusMeters(String(s.alertRadiusMeters || 500));
+    setStopGeofenceRadiusMeters(String(s.stopGeofenceRadiusMeters || 50));
     setCallsEnabled(Boolean(s.callsEnabled));
     setAuthorizedCallNumbers(s.authorizedCallNumbers || '');
   }, [s]);
 
   const parsedLat = Number.parseFloat(lat);
   const parsedLng = Number.parseFloat(lng);
+  const parsedStopRadius = Math.max(
+    20,
+    Math.min(1000, Number.parseInt(stopGeofenceRadiusMeters, 10) || 50)
+  );
   const previewSchool = {
     ...s,
     name: name || s.name,
@@ -46,6 +54,7 @@ export const SchoolSettingsPage: React.FC = () => {
     lat: Number.isFinite(parsedLat) ? parsedLat : s.lat,
     lng: Number.isFinite(parsedLng) ? parsedLng : s.lng,
     alertRadiusMeters: Math.max(100, Number.parseInt(alertRadiusMeters, 10) || 500),
+    stopGeofenceRadiusMeters: parsedStopRadius,
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -59,6 +68,7 @@ export const SchoolSettingsPage: React.FC = () => {
       lat: previewSchool.lat,
       lng: previewSchool.lng,
       alertRadiusMeters: previewSchool.alertRadiusMeters,
+      stopGeofenceRadiusMeters: previewSchool.stopGeofenceRadiusMeters,
       callsEnabled,
       authorizedCallNumbers: authorizedCallNumbers.trim(),
     });
@@ -141,7 +151,7 @@ export const SchoolSettingsPage: React.FC = () => {
             </label>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <label className="flex flex-col gap-1">
               <span className="text-[12px] font-semibold text-light-on-surface">
                 School Latitude
@@ -170,7 +180,7 @@ export const SchoolSettingsPage: React.FC = () => {
             </label>
             <label className="flex flex-col gap-1">
               <span className="text-[12px] font-semibold text-light-on-surface">
-                Alert Radius (meters)
+                School Alert Radius (m)
               </span>
               <input
                 type="number"
@@ -179,6 +189,20 @@ export const SchoolSettingsPage: React.FC = () => {
                 required
                 value={alertRadiusMeters}
                 onChange={(e) => setAlertRadiusMeters(e.target.value)}
+                className="rounded border border-light-outline-variant px-3 py-2 font-mono text-[13px] tabular-nums"
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[12px] font-semibold text-light-on-surface">
+                Stop Geofence Radius (m)
+              </span>
+              <input
+                type="number"
+                min={20}
+                max={1000}
+                required
+                value={stopGeofenceRadiusMeters}
+                onChange={(e) => setStopGeofenceRadiusMeters(e.target.value)}
                 className="rounded border border-light-outline-variant px-3 py-2 font-mono text-[13px] tabular-nums"
               />
             </label>

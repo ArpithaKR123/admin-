@@ -29,6 +29,7 @@
         "lat": { "type": "number" },
         "lng": { "type": "number" },
         "alertRadiusMeters": { "type": "integer" },
+        "stopGeofenceRadiusMeters": { "type": "integer" },
         "pollingIntervalSec": { "type": "integer" },
         "osrmUrl": { "type": "string" },
         "livePollingEnabled": { "type": "boolean" },

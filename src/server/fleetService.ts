@@ -26,10 +26,14 @@ import {
 import { resolveRealTracker } from './tracker.ts';
 import { getCallServiceStatus, initiateVoiceCall } from './twilio.ts';
 import {
+  collectBusGroupedStops,
   invalidateCombinedRouteCache,
   isValidCoordinate,
   parseTripProgressNotes,
+  serializeTripProgressNotes,
+  stopStateMapKey,
 } from './combinedRoute.ts';
+import type { StopGeofenceStatus, StopProgressRecord } from '../types/fleet.ts';
 import {
   formatSchoolDateTime,
   formatSchoolTime,
@@ -152,8 +156,9 @@ export async function evaluateBusGeofenceAndAlert(params: {
   lng: number | null;
   gpsStatus: string;
   lastGpsTimestamp: string | null;
+  accuracyMeters?: number | null;
 }): Promise<ProximitySummary> {
-  const { busId, lat, lng, gpsStatus, lastGpsTimestamp } = params;
+  const { busId, lat, lng, gpsStatus, lastGpsTimestamp, accuracyMeters } = params;
   const school = await getSingletonSchool();
   if (!school || lat === null || lng === null || !Number.isFinite(lat) || !Number.isFinite(lng)) {
     return {
@@ -220,12 +225,14 @@ export async function evaluateBusGeofenceAndAlert(params: {
   const callService = getCallServiceStatus();
   const locText = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
 
-  // 1. Automatic 5-minute pre-arrival alerts before reaching each student's pickup location
+  // 1. Automatic 5-minute pre-arrival alerts before reaching each student's stop
+  const tripMode: 'pickup' | 'dropoff' = activeTrip.shift === 'Afternoon' ? 'dropoff' : 'pickup';
   const PICKUP_ALERT_MINUTES = 5;
   const PICKUP_ALERT_RADIUS_METERS = 2000;
   if (busStudents.length > 0) {
     const progress = parseTripProgressNotes(activeTrip.notes);
     const pickedUpMap = progress.pickedUp || {};
+    const droppedOffMap = progress.droppedOff || {};
 
     const stopIds = Array.from(
       new Set(busStudents.map((s) => s.stopId).filter((id): id is number => id !== null))
@@ -253,13 +260,26 @@ export async function evaluateBusGeofenceAndAlert(params: {
     const newlyTriggeredByParent = new Map<number, ClaimedStudentAlert[]>();
 
     for (const stu of busStudents) {
-      // Do not alert parents for children already boarded on this trip
-      if (pickedUpMap[String(stu.id)]) continue;
+      // Do not alert parents for children already boarded or dropped off on this trip
+      if (tripMode === 'dropoff' ? droppedOffMap[String(stu.id)] : pickedUpMap[String(stu.id)]) {
+        continue;
+      }
 
       const assignedStop = stu.stopId ? stopById.get(stu.stopId) : undefined;
       let targetLat: number | null = null;
       let targetLng: number | null = null;
-      if (isValidCoordinate(stu.pickupLat, stu.pickupLng)) {
+      if (tripMode === 'dropoff') {
+        if (isValidCoordinate(stu.homeLat, stu.homeLng)) {
+          targetLat = stu.homeLat;
+          targetLng = stu.homeLng;
+        } else if (isValidCoordinate(stu.pickupLat, stu.pickupLng)) {
+          targetLat = stu.pickupLat;
+          targetLng = stu.pickupLng;
+        } else if (assignedStop && isValidCoordinate(assignedStop.lat, assignedStop.lng)) {
+          targetLat = assignedStop.lat;
+          targetLng = assignedStop.lng;
+        }
+      } else if (isValidCoordinate(stu.pickupLat, stu.pickupLng)) {
         targetLat = stu.pickupLat;
         targetLng = stu.pickupLng;
       } else if (assignedStop && isValidCoordinate(assignedStop.lat, assignedStop.lng)) {
@@ -334,8 +354,9 @@ export async function evaluateBusGeofenceAndAlert(params: {
           : `within ${etaMin} minutes (${distM}m) of`;
 
       const title = `Bus ${bus.reg} ${titleSuffix}`;
-      const message = `NEXVIA ALERT: Bus ${bus.reg} (${driverName}) is ${etaPhrase} ${studentNames}'s pickup location (${nearest.stopLabel}). Trip: ${activeTrip.tripCode}.`;
-      const voiceMsg = `NEXVIA Bus Arrival Alert. Bus ${bus.reg} driven by ${driverName} will arrive at ${studentNames}'s pickup stop ${nearest.stopLabel} in approximately ${Math.max(1, etaMin)} minutes.`;
+      const locationNoun = tripMode === 'dropoff' ? 'drop-off stop' : 'pickup location';
+      const message = `NEXVIA ALERT: Bus ${bus.reg} (${driverName}) is ${etaPhrase} ${studentNames}'s ${locationNoun} (${nearest.stopLabel}). Trip: ${activeTrip.tripCode}.`;
+      const voiceMsg = `NEXVIA Bus Arrival Alert. Bus ${bus.reg} driven by ${driverName} will arrive at ${studentNames}'s stop ${nearest.stopLabel} in approximately ${Math.max(1, etaMin)} minutes.`;
 
       let parentCallStatus: string = 'disabled';
       if (school.callsEnabled && parent.callConsent) {
@@ -387,20 +408,15 @@ export async function evaluateBusGeofenceAndAlert(params: {
       .update(trips)
       .set({ arrivalAlertSent: false })
       .where(eq(trips.id, activeTrip.id));
-    return { busId, distanceMeters, proximityStatus, etaMinutes };
-  }
-
-  // Initial entry into school arrival alert radius -> atomic deduplication claim
-  if (!activeTrip.arrivalAlertSent && distanceMeters <= radius) {
+  } else if (!activeTrip.arrivalAlertSent && distanceMeters <= radius) {
+    // Initial entry into school arrival alert radius -> atomic deduplication claim
     const claimed = await db
       .update(trips)
       .set({ arrivalAlertSent: true })
       .where(and(eq(trips.id, activeTrip.id), eq(trips.arrivalAlertSent, false)))
       .returning({ id: trips.id });
 
-    if (claimed.length === 0) {
-      return { busId, distanceMeters, proximityStatus, etaMinutes };
-    }
+    if (claimed.length > 0) {
 
     const alertTime = await nowTimeStr();
     const title = `Bus Near School — ${bus.reg}`;
@@ -508,6 +524,355 @@ export async function evaluateBusGeofenceAndAlert(params: {
 
         if (ioInstance && parentNotif && (parent.inAppAlertsEnabled || parent.pushAlertsEnabled)) {
           ioInstance.to(`parent:${parent.id}`).emit('notification:new', parentNotif);
+        }
+      }
+    }
+    }
+  }
+
+  // 3. Automatic GPS-based Stop Arrival & Completion Geofence Engine (Pickup & Drop-Off)
+  // Reload latest trip notes to preserve concurrent student boarding/drop-off updates cleanly
+  const [freshTripRow] = await db
+    .select()
+    .from(trips)
+    .where(eq(trips.id, activeTrip.id))
+    .limit(1);
+  if (freshTripRow && freshTripRow.status === 'ACTIVE') {
+    const tripProgress = parseTripProgressNotes(freshTripRow.notes);
+    const prevGps = tripProgress.lastEvaluatedGps;
+    const isDuplicateCoord = Boolean(
+      prevGps &&
+        Math.abs(prevGps.lat - lat) <= 1e-6 &&
+        Math.abs(prevGps.lng - lng) <= 1e-6 &&
+        tripProgress.stopStates &&
+        Object.keys(tripProgress.stopStates).length > 0
+    );
+
+    const stopRadius = Math.max(
+      20,
+      Math.min(1000, Math.round(school.stopGeofenceRadiusMeters || 50))
+    );
+    const exitRadius = Math.max(stopRadius + 25, Math.round(stopRadius * 1.5));
+    const approachRadius = Math.max(stopRadius * 7, 350);
+    const maxReliableAccuracy = Math.max(stopRadius * 2, 120);
+    const hasReliableAccuracy =
+      accuracyMeters === null ||
+      accuracyMeters === undefined ||
+      !Number.isFinite(accuracyMeters) ||
+      accuracyMeters <= maxReliableAccuracy;
+
+    if (!isDuplicateCoord && hasReliableAccuracy) {
+      const { groups } = await collectBusGroupedStops({
+        busId: bus.id,
+        mode: tripMode,
+        tripProgress,
+      });
+
+      const nowIso = new Date().toISOString();
+      const nowTime = await nowTimeStr(nowIso);
+      const nextStopStates: Record<string, StopProgressRecord> = {
+        ...(tripProgress.stopStates || {}),
+      };
+      let progressDirty = false;
+      const changedStops: Array<{
+        stopKey: string;
+        label: string;
+        previousStatus: StopGeofenceStatus;
+        nextStatus: StopGeofenceStatus;
+        studentIds: number[];
+      }> = [];
+
+      for (const grp of groups) {
+        const key = stopStateMapKey(tripMode, grp.stopKey);
+        const existing = nextStopStates[key];
+        const prevStatus: StopGeofenceStatus = existing?.status ?? 'UPCOMING';
+        const distM = haversineMeters(lat, lng, grp.lat, grp.lng);
+
+        if (prevStatus === 'COMPLETED') {
+          // Completed stops remain completed for this trip (never re-trigger)
+          continue;
+        }
+
+        if (prevStatus === 'ARRIVED') {
+          // Only mark COMPLETED once the bus departs outside the stop exit hysteresis radius
+          if (hasReliableAccuracy && distM > exitRadius) {
+            nextStopStates[key] = {
+              ...existing,
+              stopKey: grp.stopKey,
+              mode: tripMode,
+              status: 'COMPLETED',
+              completedAt: nowTime,
+              completedAtIso: nowIso,
+              completedLat: lat,
+              completedLng: lng,
+              lastDistanceMeters: distM,
+            };
+            progressDirty = true;
+            changedStops.push({
+              stopKey: grp.stopKey,
+              label: grp.label,
+              previousStatus: prevStatus,
+              nextStatus: 'COMPLETED',
+              studentIds: grp.students.map((s) => s.id),
+            });
+          } else if (existing?.lastDistanceMeters !== distM) {
+            nextStopStates[key] = {
+              ...existing,
+              stopKey: grp.stopKey,
+              mode: tripMode,
+              status: 'ARRIVED',
+              lastDistanceMeters: distM,
+            };
+            progressDirty = true;
+          }
+          continue;
+        }
+
+        // prevStatus is 'UPCOMING' or 'APPROACHING'
+        if (hasReliableAccuracy && distM <= stopRadius) {
+          nextStopStates[key] = {
+            ...(existing || { stopKey: grp.stopKey, mode: tripMode }),
+            stopKey: grp.stopKey,
+            mode: tripMode,
+            status: 'ARRIVED',
+            approachedAt: existing?.approachedAt || nowTime,
+            arrivedAt: existing?.arrivedAt || nowTime,
+            arrivedAtIso: existing?.arrivedAtIso || nowIso,
+            arrivedLat: existing?.arrivedLat ?? lat,
+            arrivedLng: existing?.arrivedLng ?? lng,
+            lastDistanceMeters: distM,
+          };
+          progressDirty = true;
+          changedStops.push({
+            stopKey: grp.stopKey,
+            label: grp.label,
+            previousStatus: prevStatus,
+            nextStatus: 'ARRIVED',
+            studentIds: grp.students.map((s) => s.id),
+          });
+        } else if (distM <= approachRadius) {
+          if (prevStatus !== 'APPROACHING') {
+            nextStopStates[key] = {
+              ...(existing || { stopKey: grp.stopKey, mode: tripMode }),
+              stopKey: grp.stopKey,
+              mode: tripMode,
+              status: 'APPROACHING',
+              approachedAt: existing?.approachedAt || nowTime,
+              lastDistanceMeters: distM,
+            };
+            progressDirty = true;
+            changedStops.push({
+              stopKey: grp.stopKey,
+              label: grp.label,
+              previousStatus: prevStatus,
+              nextStatus: 'APPROACHING',
+              studentIds: grp.students.map((s) => s.id),
+            });
+          }
+        } else if (prevStatus === 'APPROACHING') {
+          // Bus moved out of approaching zone without entering 50m ARRIVED -> revert to UPCOMING (NEVER COMPLETED)
+          nextStopStates[key] = {
+            ...(existing || { stopKey: grp.stopKey, mode: tripMode }),
+            stopKey: grp.stopKey,
+            mode: tripMode,
+            status: 'UPCOMING',
+            lastDistanceMeters: distM,
+          };
+          progressDirty = true;
+          changedStops.push({
+            stopKey: grp.stopKey,
+            label: grp.label,
+            previousStatus: prevStatus,
+            nextStatus: 'UPCOMING',
+            studentIds: grp.students.map((s) => s.id),
+          });
+        }
+      }
+
+      // Check final destination completion
+      const allModeStopsCompleted =
+        groups.length > 0 &&
+        groups.every(
+          (g) => nextStopStates[stopStateMapKey(tripMode, g.stopKey)]?.status === 'COMPLETED'
+        );
+
+      let nextTripStatus = freshTripRow.status;
+      let nextEndedAt = freshTripRow.endedAt;
+      let destinationArrivedAt = tripProgress.destinationArrivedAt ?? null;
+      let destinationArrivedAtIso = tripProgress.destinationArrivedAtIso ?? null;
+
+      if (tripMode === 'dropoff') {
+        if (allModeStopsCompleted) {
+          nextTripStatus = 'COMPLETED';
+          nextEndedAt = nowTime;
+          if (!destinationArrivedAt) {
+            destinationArrivedAt = nowTime;
+            destinationArrivedAtIso = nowIso;
+          }
+          progressDirty = true;
+        }
+      } else {
+        // Morning Pickup Mode: final destination is the school campus
+        const campusArrivalMeters = Math.min(radius, 150);
+        if (distanceMeters <= campusArrivalMeters && !destinationArrivedAt) {
+          destinationArrivedAt = nowTime;
+          destinationArrivedAtIso = nowIso;
+          progressDirty = true;
+          if (allModeStopsCompleted) {
+            nextTripStatus = 'COMPLETED';
+            nextEndedAt = nowTime;
+          }
+        } else if (destinationArrivedAt && allModeStopsCompleted && nextTripStatus === 'ACTIVE') {
+          nextTripStatus = 'COMPLETED';
+          nextEndedAt = nowTime;
+          progressDirty = true;
+        }
+      }
+
+      tripProgress.stopStates = nextStopStates;
+      tripProgress.destinationArrivedAt = destinationArrivedAt;
+      tripProgress.destinationArrivedAtIso = destinationArrivedAtIso;
+      tripProgress.lastEvaluatedGps = {
+        lat,
+        lng,
+        timestampIso: lastGpsTimestamp || nowIso,
+      };
+
+      if (progressDirty || !prevGps) {
+        await db
+          .update(trips)
+          .set({
+            notes: serializeTripProgressNotes(tripProgress),
+            status: nextTripStatus,
+            endedAt: nextEndedAt,
+          })
+          .where(eq(trips.id, freshTripRow.id));
+
+        invalidateCombinedRouteCache(bus.id);
+      }
+
+      // Broadcast real-time stop & trip progression updates
+      if (ioInstance && (changedStops.length > 0 || nextTripStatus !== freshTripRow.status || progressDirty)) {
+        const stopUpdatePayload = {
+          tripId: freshTripRow.id,
+          busId: bus.id,
+          mode: tripMode,
+          tripStatus: nextTripStatus,
+          endedAt: nextEndedAt,
+          destinationArrivedAt,
+          stopStates: nextStopStates,
+          changedStops: changedStops.map((c) => {
+            const rec = nextStopStates[stopStateMapKey(tripMode, c.stopKey)];
+            return {
+              stopKey: c.stopKey,
+              label: c.label,
+              status: c.nextStatus,
+              arrivedAt: rec?.arrivedAt ?? null,
+              completedAt: rec?.completedAt ?? null,
+            };
+          }),
+        };
+        ioInstance.to('admin').emit('trip:stop_status_updated', stopUpdatePayload);
+        ioInstance.to(`bus:${bus.id}`).emit('trip:stop_status_updated', stopUpdatePayload);
+
+        if (nextTripStatus !== freshTripRow.status) {
+          const tripSyncPayload = { reason: 'trip_auto_completed', busIds: [bus.id] };
+          ioInstance.to('admin').emit('fleet:updated', tripSyncPayload);
+          ioInstance.to(`bus:${bus.id}`).emit('fleet:updated', tripSyncPayload);
+        }
+      }
+
+      // Send deduplicated real-time arrival notifications when a stop first transitions to ARRIVED
+      const newlyArrived = changedStops.filter((c) => c.nextStatus === 'ARRIVED');
+      if (newlyArrived.length > 0) {
+        const stopParentIds = Array.from(
+          new Set(
+            busStudents
+              .filter((s) => newlyArrived.some((c) => c.studentIds.includes(s.id)))
+              .map((s) => s.parentId)
+          )
+        );
+        const stopParents =
+          stopParentIds.length > 0
+            ? await db
+                .select()
+                .from(parents)
+                .where(and(inArray(parents.id, stopParentIds), eq(parents.active, true)))
+            : [];
+        const stopParentMap = new Map(stopParents.map((p) => [p.id, p]));
+
+        for (const arrivedStop of newlyArrived) {
+          const modeLabel = tripMode === 'dropoff' ? 'drop-off' : 'pickup';
+          const [adminStopNotif] = await db
+            .insert(notifications)
+            .values({
+              audience: 'admin',
+              tripId: freshTripRow.id,
+              busId: bus.id,
+              type: 'stop',
+              title: `Bus Arrived at Stop — ${bus.reg}`,
+              message: `NEXVIA AUTO-GEOFENCE: ${bus.reg} arrived at ${modeLabel} stop "${arrivedStop.label}" at ${nowTime} (${locText}).`,
+              busReg: bus.reg,
+              busLocationText: locText,
+              distanceMeters: Math.round(
+                nextStopStates[stopStateMapKey(tripMode, arrivedStop.stopKey)]?.lastDistanceMeters ??
+                  0
+              ),
+              channelInApp: true,
+              channelPush: true,
+              channelCall: false,
+              callStatus: 'disabled',
+              timestamp: nowTime,
+              read: false,
+            })
+            .returning();
+
+          if (ioInstance && adminStopNotif) {
+            ioInstance.to('admin').emit('notification:new', adminStopNotif);
+          }
+
+          const studentsAtStop = busStudents.filter((s) => arrivedStop.studentIds.includes(s.id));
+          const byParent = new Map<number, typeof studentsAtStop>();
+          for (const st of studentsAtStop) {
+            const arr = byParent.get(st.parentId) || [];
+            arr.push(st);
+            byParent.set(st.parentId, arr);
+          }
+
+          for (const [pId, kids] of byParent.entries()) {
+            const pRow = stopParentMap.get(pId);
+            if (!pRow || (!pRow.inAppAlertsEnabled && !pRow.pushAlertsEnabled)) continue;
+            const kidsNames = kids.map((k) => k.name).join(', ');
+            const [pNotif] = await db
+              .insert(notifications)
+              .values({
+                audience: 'parent',
+                parentId: pId,
+                studentId: kids[0]?.id ?? null,
+                tripId: freshTripRow.id,
+                busId: bus.id,
+                type: 'stop',
+                title: `Bus Arrived at ${tripMode === 'dropoff' ? 'Drop-Off' : 'Pickup'} Stop — ${bus.reg}`,
+                message: `NEXVIA STOP ALERT: Bus ${bus.reg} has arrived at ${arrivedStop.label} at ${nowTime} for ${kidsNames}.`,
+                busReg: bus.reg,
+                busLocationText: locText,
+                distanceMeters: Math.round(
+                  nextStopStates[stopStateMapKey(tripMode, arrivedStop.stopKey)]
+                    ?.lastDistanceMeters ?? 0
+                ),
+                channelInApp: pRow.inAppAlertsEnabled,
+                channelPush: pRow.pushAlertsEnabled,
+                channelCall: false,
+                callStatus: 'disabled',
+                timestamp: nowTime,
+                read: false,
+              })
+              .returning();
+
+            if (ioInstance && pNotif) {
+              ioInstance.to(`parent:${pId}`).emit('notification:new', pNotif);
+            }
+          }
         }
       }
     }
@@ -897,6 +1262,7 @@ export async function syncDeviceAndEvaluate(
       lng: res.lng,
       gpsStatus: 'ONLINE',
       lastGpsTimestamp: realFixIso,
+      accuracyMeters: res.accuracyMeters ?? dev.accuracyMeters,
     });
   }
 
@@ -1026,6 +1392,7 @@ export async function ingestDeviceTelemetry(params: {
       lng: nextLng,
       gpsStatus: 'ONLINE',
       lastGpsTimestamp: serverNowIso,
+      accuracyMeters: params.accuracyMeters ?? dev.accuracyMeters,
     });
   }
 
@@ -1170,6 +1537,8 @@ export async function buildScopedFleetState(user: SessionUser) {
             .map((id) => Number(id))
             .filter((n) => Number.isInteger(n) && n > 0)
         : [],
+      stopStates: progress.stopStates || {},
+      destinationArrivedAt: progress.destinationArrivedAt ?? null,
     };
   });
 
@@ -1279,6 +1648,7 @@ export async function buildScopedFleetState(user: SessionUser) {
         lat: school.lat,
         lng: school.lng,
         alertRadiusMeters: school.alertRadiusMeters,
+        stopGeofenceRadiusMeters: school.stopGeofenceRadiusMeters,
         osrmUrl: school.osrmUrl,
       },
       parent: parentRow || null,

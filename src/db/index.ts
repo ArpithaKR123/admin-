@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS school_config (
   lat DOUBLE PRECISION NOT NULL,
   lng DOUBLE PRECISION NOT NULL,
   alert_radius_meters INTEGER NOT NULL DEFAULT 500,
+  stop_geofence_radius_meters INTEGER NOT NULL DEFAULT 50,
   polling_interval_sec INTEGER NOT NULL DEFAULT 10,
   osrm_url TEXT NOT NULL DEFAULT 'https://router.project-osrm.org',
   live_polling_enabled BOOLEAN NOT NULL DEFAULT TRUE,
@@ -285,6 +286,9 @@ async function initDatabase(): Promise<void> {
     await pool
       .query('ALTER TABLE bus_stops ADD COLUMN IF NOT EXISTS drop_off_time TEXT')
       .catch(() => {});
+    await pool
+      .query('ALTER TABLE school_config ADD COLUMN IF NOT EXISTS stop_geofence_radius_meters INTEGER NOT NULL DEFAULT 50')
+      .catch(() => {});
     global._activeDb = drizzle(pool, { schema });
     return;
   }
@@ -321,6 +325,9 @@ async function initDatabase(): Promise<void> {
     .catch(() => {});
   await pglite
     .exec('ALTER TABLE bus_stops ADD COLUMN IF NOT EXISTS drop_off_time TEXT')
+    .catch(() => {});
+  await pglite
+    .exec('ALTER TABLE school_config ADD COLUMN IF NOT EXISTS stop_geofence_radius_meters INTEGER NOT NULL DEFAULT 50')
     .catch(() => {});
   global._activeDb = drizzlePglite(pglite, { schema });
 }

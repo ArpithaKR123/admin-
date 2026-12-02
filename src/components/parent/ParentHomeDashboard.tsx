@@ -532,6 +532,41 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                         : 'Waiting for Real Tracker GPS'}
                     </span>
                   </div>
+
+                  {combinedRoute && combinedRoute.orderedStops.length > 0 && (
+                    <div className="mt-2 rounded-xl bg-[#F8FAFF] border border-[#DCE9FF] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                      <span className="font-semibold text-[#002550] truncate">
+                        {(() => {
+                          const arrivedStop = combinedRoute.orderedStops.find(
+                            (s) => s.stopStatus === 'ARRIVED'
+                          );
+                          const nextTarget =
+                            routeMode === 'dropoff'
+                              ? combinedRoute.nextDropOffStop
+                              : combinedRoute.nextStop;
+                          if (arrivedStop) {
+                            return `Arrived at Stop #${arrivedStop.order}: ${arrivedStop.label}${
+                              arrivedStop.arrivedAt ? ` (${arrivedStop.arrivedAt})` : ''
+                            }`;
+                          }
+                          if (combinedRoute.allStopsCompleted) {
+                            return routeMode === 'dropoff'
+                              ? 'All drop-off stops completed'
+                              : combinedRoute.destinationArrivedAt
+                              ? `Arrived at ${school.name} (${combinedRoute.destinationArrivedAt})`
+                              : `All stops completed · Heading to ${school.name}`;
+                          }
+                          if (nextTarget) {
+                            return `Next Stop #${nextTarget.order}: ${nextTarget.label}`;
+                          }
+                          return 'Scheduled stops active';
+                        })()}
+                      </span>
+                      <span className="font-mono text-[11px] font-bold text-[#2563EB] shrink-0 tabular-nums">
+                        {combinedRoute.completedStopsCount}/{combinedRoute.orderedStops.length} Stops
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {contactPhone ? (

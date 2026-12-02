@@ -100,7 +100,7 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'id', 'singletonKey', 'code', 'name', 'address', 'phone', 'email',
-          'lat', 'lng', 'alertRadiusMeters', 'pollingIntervalSec', 'osrmUrl',
+          'lat', 'lng', 'alertRadiusMeters', 'stopGeofenceRadiusMeters', 'pollingIntervalSec', 'osrmUrl',
           'livePollingEnabled', 'callsEnabled', 'authorizedCallNumbers',
           'createdAt', 'updatedAt'
         ]) &&
@@ -114,6 +114,10 @@ service cloud.firestore {
         isValidLatLng(data.lat, data.lng) &&
         data.alertRadiusMeters is int &&
         data.alertRadiusMeters >= 50 && data.alertRadiusMeters <= 10000 &&
+        (!('stopGeofenceRadiusMeters' in data) ||
+          (data.stopGeofenceRadiusMeters is int &&
+           data.stopGeofenceRadiusMeters >= 20 &&
+           data.stopGeofenceRadiusMeters <= 1000)) &&
         data.pollingIntervalSec is int &&
         data.pollingIntervalSec >= 5 && data.pollingIntervalSec <= 300 &&
         isNonEmptyString(data.osrmUrl, 300) &&

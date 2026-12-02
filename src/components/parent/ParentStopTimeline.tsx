@@ -61,12 +61,28 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
   }
 
   // Determine where to render the live bus position banner along the ordered stops
-  const nextStopIdx = nextStopKey
-    ? orderedStops.findIndex((s) => s.stopKey === nextStopKey)
-    : -1;
+  const arrivedIdx = orderedStops.findIndex((s) => s.stopStatus === 'ARRIVED');
+  const nextStopIdx =
+    arrivedIdx >= 0
+      ? arrivedIdx
+      : nextStopKey
+      ? orderedStops.findIndex((s) => s.stopKey === nextStopKey)
+      : -1;
 
   return (
     <div className="flex flex-col">
+      {combinedRoute && orderedStops.length > 0 && (
+        <div className="mb-4 rounded-xl bg-[#F8FAFF] border border-[#DCE9FF] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px]">
+          <span className="font-bold text-[#002550] tabular-nums">
+            {isDropOff ? 'Drop-Off' : 'Pickup'} Progress: {combinedRoute.completedStopsCount} /{' '}
+            {orderedStops.length} Stops Completed
+          </span>
+          <span className="font-mono text-[11px] font-semibold text-[#2563EB] tabular-nums">
+            Auto-Geofence: {combinedRoute.stopGeofenceRadiusMeters}m
+          </span>
+        </div>
+      )}
+
       {/* Bus Start Origin Node */}
       {combinedRoute?.busStartLocation && (
         <div className="flex gap-3.5 relative pb-5">
@@ -95,11 +111,14 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
         </div>
       )}
 
-      {/* Combined Route Ordered Stops (Real Pickup / Drop-Off Sequence) */}
+      {/* Combined Route Ordered Stops (Automatic Geofence Lifecycle) */}
       {orderedStops.length > 0
         ? orderedStops.map((stop, idx) => {
+            const stopStatus = stop.stopStatus;
+            const isArrived = stopStatus === 'ARRIVED';
+            const isCompleted = stopStatus === 'COMPLETED';
+            const isApproaching = stopStatus === 'APPROACHING';
             const isNext = nextStopKey === stop.stopKey;
-            const isDone = isDropOff ? stop.allDroppedOff : stop.allPickedUp;
             const containsOwnChild = stop.students.some(
               (s) => s.isOwnChild || (selectedStudent && s.id === selectedStudent.id)
             );
@@ -107,13 +126,18 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
               stop.students.find((s) => selectedStudent && s.id === selectedStudent.id) ||
               stop.students.find((s) => s.isOwnChild);
 
-            const allCompleted = isDropOff
-              ? combinedRoute?.allStudentsDroppedOff
-              : combinedRoute?.allStudentsCollected;
             const showBusEnRouteBeforeThisStop =
               Boolean(activeBus && activeDevice) &&
               ((nextStopIdx >= 0 && idx === nextStopIdx) ||
-                (nextStopIdx === -1 && idx === 0 && !allCompleted));
+                (nextStopIdx === -1 && idx === 0 && !combinedRoute?.allStopsCompleted));
+
+            const statusBadgeClass = isArrived
+              ? 'bg-[#15803D] text-white'
+              : isCompleted
+              ? 'bg-[#DCFCE7] text-[#15803D] border border-[#86EFAC]'
+              : isApproaching
+              ? 'bg-[#DBEAFE] text-[#1D4ED8] border border-[#93C5FD]'
+              : 'bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1]';
 
             return (
               <React.Fragment key={stop.stopKey}>
@@ -125,7 +149,9 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
                       </div>
                       <div className="min-w-0">
                         <div className="text-[12px] font-bold text-[#002550] truncate">
-                          {activeBus.reg} En Route
+                          {isArrived
+                            ? `${activeBus.reg} Arrived at Stop #${stop.order}`
+                            : `${activeBus.reg} En Route to Stop #${stop.order}`}
                         </div>
                         <div className="text-[11px] text-[#43474f] truncate">
                           {activeDevice
@@ -146,15 +172,19 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
                   <div className="absolute left-[15px] top-8 bottom-0 w-0.5 bg-[#d3e4fe]" />
 
                   {/* Node Marker */}
-                  {isDone ? (
+                  {isCompleted ? (
                     <div className="relative z-10 w-8 h-8 rounded-full bg-[#DCFCE7] text-[#15803D] flex items-center justify-center shrink-0 border border-[#86EFAC]">
                       <Check className="w-4 h-4" />
+                    </div>
+                  ) : isArrived ? (
+                    <div className="relative z-10 w-8 h-8 rounded-full bg-[#15803D] text-white flex items-center justify-center shrink-0 ring-4 ring-[#86EFAC]/55 font-mono text-[12px] font-bold">
+                      {stop.order}
                     </div>
                   ) : containsOwnChild ? (
                     <div className="relative z-10 w-8 h-8 rounded-full bg-[#ffddb8] text-[#382100] flex items-center justify-center shrink-0 ring-4 ring-[#ffddb8]/45">
                       <Home className="w-4 h-4" />
                     </div>
-                  ) : isNext ? (
+                  ) : isNext || isApproaching ? (
                     <div className="relative z-10 w-8 h-8 rounded-full bg-[#0051d5] text-white flex items-center justify-center shrink-0 ring-4 ring-[#316bf3]/25 font-mono text-[12px] font-bold">
                       {stop.order}
                     </div>
@@ -167,9 +197,11 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
                   {/* Stop Card / Row */}
                   <div
                     className={`flex-1 min-w-0 rounded-xl p-3 transition-colors ${
-                      containsOwnChild
+                      isArrived
+                        ? 'bg-[#F0FDF4] border border-[#15803D] shadow-[0_4px_16px_rgba(21,128,61,0.08)]'
+                        : containsOwnChild
                         ? 'bg-white border border-[#ffb95f] shadow-[0_4px_16px_rgba(18,59,112,0.06)]'
-                        : isNext
+                        : isNext || isApproaching
                         ? 'bg-[#eff4ff] border border-[#b4c5ff]'
                         : 'bg-transparent px-0 py-0.5'
                     }`}
@@ -179,7 +211,7 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span
                             className={`text-[13.5px] font-bold truncate ${
-                              isDone ? 'text-[#43474f]' : 'text-[#002550]'
+                              isCompleted ? 'text-[#43474f]' : 'text-[#002550]'
                             }`}
                           >
                             Stop #{stop.order} · {stop.label}
@@ -189,7 +221,7 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
                               Your Child&apos;s Stop
                             </span>
                           )}
-                          {isNext && !isDone && (
+                          {isNext && !isCompleted && !isArrived && (
                             <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#0051d5] text-white">
                               Next Stop
                             </span>
@@ -205,14 +237,14 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
                                           ? ` at ${ownChildEntry.droppedOffAt}`
                                           : ''
                                       }`
-                                    : ' · Awaiting drop-off'
+                                    : ' · Awaiting verified drop-off'
                                   : ownChildEntry.pickedUp
                                   ? ` · Picked up${
                                       ownChildEntry.pickedUpAt
                                         ? ` at ${ownChildEntry.pickedUpAt}`
                                         : ''
                                     }`
-                                  : ' · Awaiting pickup'
+                                  : ' · Awaiting verified pickup'
                               }`
                             : isDropOff
                             ? `${stop.droppedOffCount}/${stop.totalStudents} student${
@@ -222,27 +254,29 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
                                 stop.totalStudents === 1 ? '' : 's'
                               } picked up`}
                         </p>
+                        {(stop.arrivedAt || stop.completedAt) && (
+                          <p className="text-[11px] font-mono font-semibold text-[#15803D] tabular-nums mt-0.5">
+                            {stop.arrivedAt ? `Arrived at ${stop.arrivedAt}` : ''}
+                            {stop.completedAt ? ` · Departed ${stop.completedAt}` : ''}
+                          </p>
+                        )}
                       </div>
 
-                      <div className="text-right shrink-0">
+                      <div className="text-right shrink-0 flex flex-col items-end gap-1">
                         <span
-                          className={`text-[11px] font-bold whitespace-nowrap ${
-                            isDone
-                              ? 'text-[#15803D]'
-                              : isNext
-                              ? 'text-[#0051d5]'
-                              : containsOwnChild
-                              ? 'text-[#b45309]'
-                              : 'text-[#43474f]'
-                          }`}
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${statusBadgeClass}`}
                         >
-                          {isDone ? 'Passed' : isNext ? 'Approaching' : 'Scheduled'}
+                          {stopStatus}
                         </span>
-                        {stop.distanceFromPrevMeters != null && (
-                          <div className="text-[11px] font-mono text-[#737780] tabular-nums mt-0.5">
+                        {stop.distanceFromBusMeters != null ? (
+                          <div className="text-[11px] font-mono text-[#737780] tabular-nums">
+                            {stop.distanceFromBusMeters}m from bus
+                          </div>
+                        ) : stop.distanceFromPrevMeters != null ? (
+                          <div className="text-[11px] font-mono text-[#737780] tabular-nums">
                             {(stop.distanceFromPrevMeters / 1000).toFixed(2)} km leg
                           </div>
-                        )}
+                        ) : null}
                       </div>
                     </div>
                   </div>
@@ -292,7 +326,7 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
           })}
 
       {/* Live Bus Completion Banner */}
-      {!isDropOff && combinedRoute?.allStudentsCollected && activeBus && (
+      {!isDropOff && combinedRoute?.allStopsCompleted && activeBus && (
         <div className="ml-11 mb-4 rounded-xl bg-[#DCFCE7] border border-[#86EFAC] px-3.5 py-2.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-7 h-7 rounded-full bg-[#15803D] text-white flex items-center justify-center shrink-0">
@@ -300,17 +334,21 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
             </div>
             <div className="min-w-0">
               <div className="text-[12px] font-bold text-[#14532D] truncate">
-                {activeBus.reg} Heading to School
+                {combinedRoute.destinationArrivedAt
+                  ? `${activeBus.reg} Arrived at ${school.name}`
+                  : `${activeBus.reg} Heading to School`}
               </div>
               <div className="text-[11px] text-[#166534] truncate">
-                All assigned students picked up · Proceeding to {school.name}
+                {combinedRoute.destinationArrivedAt
+                  ? `All pickup stops completed · Arrived at ${combinedRoute.destinationArrivedAt}`
+                  : `All pickup stops completed · Proceeding to ${school.name}`}
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {isDropOff && combinedRoute?.allStudentsDroppedOff && activeBus && (
+      {isDropOff && combinedRoute?.allStopsCompleted && activeBus && (
         <div className="ml-11 mb-4 rounded-xl bg-[#DCFCE7] border border-[#86EFAC] px-3.5 py-2.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-7 h-7 rounded-full bg-[#15803D] text-white flex items-center justify-center shrink-0">
@@ -318,10 +356,12 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
             </div>
             <div className="min-w-0">
               <div className="text-[12px] font-bold text-[#14532D] truncate">
-                {activeBus.reg} · All Drop-Offs Completed
+                {activeBus.reg} · All Drop-Off Stops Completed
               </div>
               <div className="text-[11px] text-[#166534] truncate">
-                All assigned students safely dropped off along the route.
+                {combinedRoute.destinationArrivedAt
+                  ? `Route completed at ${combinedRoute.destinationArrivedAt}`
+                  : 'All drop-off stops have been visited along the route.'}
               </div>
             </div>
           </div>
@@ -343,11 +383,15 @@ export const ParentStopTimeline: React.FC<ParentStopTimelineProps> = ({
               {school.alertRadiusMeters}m
             </div>
           </div>
-          {activeBus?.etaMinutes != null && (
+          {combinedRoute?.destinationArrivedAt ? (
+            <span className="text-[11.5px] font-mono font-bold text-[#15803D] tabular-nums shrink-0">
+              Arrived {combinedRoute.destinationArrivedAt}
+            </span>
+          ) : activeBus?.etaMinutes != null ? (
             <span className="text-[12px] font-mono font-bold text-[#0051d5] tabular-nums shrink-0">
               Est. {activeBus.etaMinutes} min
             </span>
-          )}
+          ) : null}
         </div>
       </div>
     </div>

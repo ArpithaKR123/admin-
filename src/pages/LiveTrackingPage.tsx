@@ -1,7 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useFleet } from '../context/FleetContext';
 import { SatelliteMapCanvas } from '../components/SatelliteMapCanvas';
-import { GpsStatusBadge, ProximityBadge, TripStatusBadge } from '../components/StatusBadge';
+import {
+  GpsStatusBadge,
+  ProximityBadge,
+  StopGeofenceStatusBadge,
+  TripStatusBadge,
+} from '../components/StatusBadge';
 import { Modal } from '../components/Modal';
 import {
   Plus,
@@ -118,6 +123,15 @@ export const LiveTrackingPage: React.FC = () => {
     return (activeSelection?.trip?.droppedOffStudentIds || []).join(',');
   }, [activeSelection?.trip?.droppedOffStudentIds]);
 
+  const stopStatesSignature = useMemo(() => {
+    const states = activeSelection?.trip?.stopStates;
+    if (!states) return '';
+    return Object.entries(states)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, v]) => `${k}:${v.status}:${v.arrivedAt ?? ''}:${v.completedAt ?? ''}`)
+      .join('|');
+  }, [activeSelection?.trip?.stopStates]);
+
   const studentsSignature = useMemo(() => {
     if (!activeSelection) return '';
     return state.students
@@ -152,12 +166,15 @@ export const LiveTrackingPage: React.FC = () => {
     activeSelection?.device?.lng,
     activeSelection?.trip?.id,
     activeSelection?.trip?.status,
+    activeSelection?.trip?.destinationArrivedAt,
     pickedUpSignature,
     droppedOffSignature,
+    stopStatesSignature,
     routeMode,
     studentsSignature,
     state.school.lat,
     state.school.lng,
+    state.school.stopGeofenceRadiusMeters,
     state.school.osrmUrl,
     fleetRevision,
     getCombinedBusRoute,
@@ -543,13 +560,19 @@ export const LiveTrackingPage: React.FC = () => {
                   <div>
                     <h3 className="text-[13px] font-semibold text-light-on-surface">
                       {routeMode === 'dropoff' ? 'Combined Drop-Off Route' : 'Combined Pickup Route'} (
-                      {combinedRoute?.orderedStops.length ?? 0} Stops)
+                      {combinedRoute?.orderedStops.length ?? 0} Stops ·{' '}
+                      {combinedRoute?.stopGeofenceRadiusMeters ??
+                        state.school.stopGeofenceRadiusMeters ??
+                        50}
+                      m Auto-Geofence)
                     </h3>
                     <p className="text-[11px] text-light-outline tabular-nums">
                       {combinedRoute
-                        ? routeMode === 'dropoff'
-                          ? `${combinedRoute.droppedOffStudentCount ?? 0} / ${combinedRoute.validAssignedStudents} dropped off`
-                          : `${combinedRoute.pickedUpStudentCount} / ${combinedRoute.validAssignedStudents} picked up`
+                        ? `${combinedRoute.completedStopsCount} / ${combinedRoute.orderedStops.length} stops completed · ${
+                            routeMode === 'dropoff'
+                              ? `${combinedRoute.droppedOffStudentCount ?? 0} / ${combinedRoute.validAssignedStudents} dropped off`
+                              : `${combinedRoute.pickedUpStudentCount} / ${combinedRoute.validAssignedStudents} picked up`
+                          }`
                         : loadingRoute
                         ? 'Optimizing stop order...'
                         : 'Route summary'}
@@ -590,7 +613,7 @@ export const LiveTrackingPage: React.FC = () => {
                           : 'border-light-outline-variant bg-light-surface-container-low'
                       }`}
                     >
-                      <div className="font-semibold text-light-outline">Pickup Summary</div>
+                      <div className="font-semibold text-light-outline">Pickup Progress</div>
                       <div className="font-mono font-bold text-success">
                         {combinedRoute.pickedUpStudentCount} / {combinedRoute.validAssignedStudents} Picked Up
                       </div>
@@ -604,7 +627,7 @@ export const LiveTrackingPage: React.FC = () => {
                           : 'border-light-outline-variant bg-light-surface-container-low'
                       }`}
                     >
-                      <div className="font-semibold text-light-outline">Drop-Off Summary</div>
+                      <div className="font-semibold text-light-outline">Drop-Off Progress</div>
                       <div className="font-mono font-bold text-light-secondary">
                         {combinedRoute.droppedOffStudentCount ?? 0} / {combinedRoute.validAssignedStudents} Dropped Off
                       </div>
@@ -651,17 +674,36 @@ export const LiveTrackingPage: React.FC = () => {
                     <span className="inline-flex items-center gap-1.5 font-semibold text-light-on-surface">
                       <Navigation className="w-3.5 h-3.5 text-light-secondary shrink-0" />
                       <span>
-                        {routeMode === 'dropoff'
-                          ? combinedRoute.allStudentsDroppedOff
-                            ? 'All students dropped off — Route complete'
-                            : combinedRoute.nextDropOffStop
-                            ? `Next Drop-Off: Stop #${combinedRoute.nextDropOffStop.order} (${combinedRoute.nextDropOffStop.label})`
-                            : `Proceeding from ${state.school.name}`
-                          : combinedRoute.allStudentsCollected
-                          ? 'All students collected — Continuing to school'
-                          : combinedRoute.nextStop
-                          ? `Next Pickup: Stop #${combinedRoute.nextStop.order} (${combinedRoute.nextStop.label})`
-                          : `Proceeding to ${state.school.name}`}
+                        {(() => {
+                          const arrivedStop = combinedRoute.orderedStops.find(
+                            (s) => s.stopStatus === 'ARRIVED'
+                          );
+                          const activeTarget =
+                            arrivedStop ||
+                            (routeMode === 'dropoff'
+                              ? combinedRoute.nextDropOffStop
+                              : combinedRoute.nextStop);
+                          if (arrivedStop) {
+                            return `Arrived at Stop #${arrivedStop.order} (${arrivedStop.label})${
+                              arrivedStop.arrivedAt ? ` · ${arrivedStop.arrivedAt}` : ''
+                            }`;
+                          }
+                          if (combinedRoute.allStopsCompleted) {
+                            return routeMode === 'dropoff'
+                              ? 'All drop-off stops completed — Route complete'
+                              : combinedRoute.destinationArrivedAt
+                              ? `All stops completed · Arrived at ${state.school.name} (${combinedRoute.destinationArrivedAt})`
+                              : `All pickup stops completed — Continuing to ${state.school.name}`;
+                          }
+                          if (activeTarget) {
+                            return routeMode === 'dropoff'
+                              ? `Next Drop-Off: Stop #${activeTarget.order} (${activeTarget.label})`
+                              : `Next Pickup: Stop #${activeTarget.order} (${activeTarget.label})`;
+                          }
+                          return routeMode === 'dropoff'
+                            ? `Proceeding from ${state.school.name}`
+                            : `Proceeding to ${state.school.name}`;
+                        })()}
                       </span>
                     </span>
                     <span className="font-mono text-[10px] text-light-outline shrink-0">
@@ -695,7 +737,10 @@ export const LiveTrackingPage: React.FC = () => {
                   {combinedRoute && combinedRoute.orderedStops.length > 0 ? (
                     combinedRoute.orderedStops.map((stop) => {
                       const isDropOff = routeMode === 'dropoff';
-                      const isDone = isDropOff ? Boolean(stop.allDroppedOff) : stop.allPickedUp;
+                      const stopStatus = stop.stopStatus;
+                      const isArrived = stopStatus === 'ARRIVED';
+                      const isCompletedStop = stopStatus === 'COMPLETED';
+                      const isApproaching = stopStatus === 'APPROACHING';
                       const isNext =
                         (isDropOff
                           ? combinedRoute.nextDropOffStop?.stopKey
@@ -705,9 +750,11 @@ export const LiveTrackingPage: React.FC = () => {
                         <li
                           key={stop.stopKey}
                           className={`p-2.5 rounded border flex flex-col gap-2 ${
-                            isDone
+                            isArrived
+                              ? 'border-success bg-success/10 ring-1 ring-success/30'
+                              : isCompletedStop
                               ? 'border-success/40 bg-success/5'
-                              : isNext
+                              : isNext || isApproaching
                               ? 'border-light-secondary bg-light-secondary-container/20'
                               : 'border-light-outline-variant bg-white'
                           }`}
@@ -716,14 +763,14 @@ export const LiveTrackingPage: React.FC = () => {
                             <div className="flex items-center gap-2 min-w-0">
                               <span
                                 className={`w-5 h-5 rounded-full text-white text-[11px] font-mono font-bold inline-flex items-center justify-center shrink-0 ${
-                                  isDone
+                                  isCompletedStop || isArrived
                                     ? 'bg-success'
-                                    : isNext
+                                    : isNext || isApproaching
                                     ? 'bg-route-blue'
                                     : 'bg-amber-accent'
                                 }`}
                               >
-                                {isDone ? '✓' : stop.order}
+                                {isCompletedStop ? '✓' : stop.order}
                               </span>
                               <div className="min-w-0">
                                 <div className="font-semibold text-light-on-surface truncate">
@@ -736,50 +783,31 @@ export const LiveTrackingPage: React.FC = () => {
                                     : !isDropOff && stop.pickupTime
                                     ? ` · ${stop.pickupTime}`
                                     : ''}
-                                  {stop.distanceFromPrevMeters !== null &&
-                                  stop.distanceFromPrevMeters !== undefined
-                                    ? ` · ${(stop.distanceFromPrevMeters / 1000).toFixed(2)} km`
+                                  {stop.distanceFromBusMeters !== null &&
+                                  stop.distanceFromBusMeters !== undefined
+                                    ? ` · ${stop.distanceFromBusMeters}m away`
+                                    : stop.distanceFromPrevMeters !== null &&
+                                      stop.distanceFromPrevMeters !== undefined
+                                    ? ` · ${(stop.distanceFromPrevMeters / 1000).toFixed(2)} km leg`
                                     : ''}
                                 </div>
+                                {(stop.arrivedAt || stop.completedAt) && (
+                                  <div className="font-mono text-[10px] font-semibold text-success tabular-nums mt-0.5">
+                                    {stop.arrivedAt ? `Arrived ${stop.arrivedAt}` : ''}
+                                    {stop.completedAt ? ` · Completed ${stop.completedAt}` : ''}
+                                  </div>
+                                )}
                               </div>
                             </div>
 
-                            {isActiveTrip && activeSelection.trip && (
-                              <button
-                                type="button"
-                                disabled={confirmingKey === stop.stopKey}
-                                onClick={async () => {
-                                  setConfirmingKey(stop.stopKey);
-                                  if (isDropOff) {
-                                    await confirmStudentDropOff(
-                                      activeSelection.trip!.id,
-                                      stop.students.map((s) => s.id),
-                                      !isDone
-                                    );
-                                  } else {
-                                    await confirmStudentPickup(
-                                      activeSelection.trip!.id,
-                                      stop.students.map((s) => s.id),
-                                      !isDone
-                                    );
-                                  }
-                                  setConfirmingKey(null);
-                                }}
-                                className={`px-2 py-1 rounded text-[11px] font-semibold shrink-0 disabled:opacity-50 ${
-                                  isDone
-                                    ? 'border border-light-outline-variant bg-white text-light-outline hover:bg-light-surface-container'
-                                    : 'bg-success text-white hover:opacity-90'
-                                }`}
-                              >
-                                {confirmingKey === stop.stopKey
-                                  ? '...'
-                                  : isDone
-                                  ? 'Undo Stop'
-                                  : isDropOff
-                                  ? 'Confirm Drop-Off'
-                                  : 'Confirm Stop'}
-                              </button>
-                            )}
+                            <div className="flex flex-col items-end gap-1 shrink-0">
+                              <StopGeofenceStatusBadge status={stopStatus} />
+                              {isNext && stopStatus !== 'COMPLETED' && stopStatus !== 'ARRIVED' && (
+                                <span className="text-[9.5px] font-bold uppercase tracking-wider text-light-secondary">
+                                  Active Next Stop
+                                </span>
+                              )}
+                            </div>
                           </div>
 
                           <ul className="flex flex-col gap-1 pl-7">
@@ -854,13 +882,20 @@ export const LiveTrackingPage: React.FC = () => {
                     </li>
                   )}
 
-                  <li className="p-2 rounded border border-light-primary/30 bg-light-primary/5 flex items-center gap-2 font-semibold text-light-primary">
-                    <SchoolIcon className="w-4 h-4 shrink-0" />
-                    <span className="truncate">
-                      {routeMode === 'dropoff'
-                        ? `Origin / Campus: ${state.school.name}`
-                        : `Final Destination: ${state.school.name}`}
+                  <li className="p-2 rounded border border-light-primary/30 bg-light-primary/5 flex items-center justify-between gap-2 font-semibold text-light-primary">
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      <SchoolIcon className="w-4 h-4 shrink-0" />
+                      <span className="truncate">
+                        {routeMode === 'dropoff'
+                          ? `Origin / Campus: ${state.school.name}`
+                          : `Final Destination: ${state.school.name}`}
+                      </span>
                     </span>
+                    {combinedRoute?.destinationArrivedAt && (
+                      <span className="font-mono text-[10px] text-success shrink-0">
+                        Arrived {combinedRoute.destinationArrivedAt}
+                      </span>
+                    )}
                   </li>
                 </ol>
               </div>

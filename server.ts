@@ -1167,6 +1167,7 @@ async function startServer() {
               lat: school.lat,
               lng: school.lng,
               alertRadiusMeters: school.alertRadiusMeters,
+              stopGeofenceRadiusMeters: school.stopGeofenceRadiusMeters,
               osrmUrl: school.osrmUrl,
             }
           : null,
@@ -1501,6 +1502,10 @@ async function startServer() {
         typeof b.alertRadiusMeters === 'number' && Number.isFinite(b.alertRadiusMeters)
           ? Math.max(100, Math.min(5000, Math.round(b.alertRadiusMeters)))
           : current.alertRadiusMeters;
+      const stopGeofenceRadiusMeters =
+        typeof b.stopGeofenceRadiusMeters === 'number' && Number.isFinite(b.stopGeofenceRadiusMeters)
+          ? Math.max(20, Math.min(1000, Math.round(b.stopGeofenceRadiusMeters)))
+          : current.stopGeofenceRadiusMeters || 50;
       const pollingIntervalSec =
         typeof b.pollingIntervalSec === 'number' && Number.isFinite(b.pollingIntervalSec)
           ? Math.max(5, Math.min(120, Math.round(b.pollingIntervalSec)))
@@ -1517,6 +1522,7 @@ async function startServer() {
           lat,
           lng,
           alertRadiusMeters,
+          stopGeofenceRadiusMeters,
           pollingIntervalSec,
           osrmUrl:
             typeof b.osrmUrl === 'string' && b.osrmUrl.trim() ? b.osrmUrl.trim() : current.osrmUrl,
@@ -1535,7 +1541,9 @@ async function startServer() {
         .where(eq(schoolConfig.singletonKey, 'primary'))
         .returning();
 
+      invalidateCombinedRouteCache();
       await ensureTrackerPollingLoop();
+      await emitFleetSync({ reason: 'school_updated' });
       res.json({ ok: true, school: updated, callServiceStatus: getCallServiceStatus() });
     } catch (err) {
       console.error('Update school error:', err);
@@ -2685,6 +2693,7 @@ async function startServer() {
           lat: school.lat,
           lng: school.lng,
           osrmUrl: school.osrmUrl,
+          stopGeofenceRadiusMeters: school.stopGeofenceRadiusMeters,
         },
         user: req.user!,
         modeOverride,
@@ -3382,6 +3391,9 @@ async function startServer() {
         startLng,
         pickedUp: {},
         droppedOff: {},
+        stopStates: {},
+        destinationArrivedAt: null,
+        destinationArrivedAtIso: null,
       });
 
       const [created] = await db
@@ -3405,6 +3417,7 @@ async function startServer() {
           busId: busRow.id,
           lat: dev.lat,
           lng: dev.lng,
+          accuracyMeters: dev.accuracyMeters,
           gpsStatus: dev.status,
           lastGpsTimestamp: dev.lastGpsTimestamp,
         });
@@ -3432,8 +3445,15 @@ async function startServer() {
       let nextNotes = current.notes;
       let activeDevice: typeof gpsDevices.$inferSelect | undefined;
       if (status === 'ACTIVE') {
+        const progress = parseTripProgressNotes(current.notes);
+        let notesModified = false;
         if (current.status !== 'ACTIVE') {
           await db.delete(tripStopAlerts).where(eq(tripStopAlerts.tripId, id));
+          progress.stopStates = {};
+          progress.destinationArrivedAt = null;
+          progress.destinationArrivedAtIso = null;
+          progress.lastEvaluatedGps = undefined;
+          notesModified = true;
         }
         const [dev] = await db
           .select()
@@ -3441,13 +3461,15 @@ async function startServer() {
           .where(eq(gpsDevices.busId, current.busId))
           .limit(1);
         activeDevice = dev;
-        const progress = parseTripProgressNotes(current.notes);
         if (!isValidCoordinate(progress.startLat, progress.startLng)) {
           if (dev && typeof dev.lat === 'number' && typeof dev.lng === 'number' && isValidCoordinate(dev.lat, dev.lng)) {
             progress.startLat = dev.lat;
             progress.startLng = dev.lng;
-            nextNotes = serializeTripProgressNotes(progress);
+            notesModified = true;
           }
+        }
+        if (notesModified) {
+          nextNotes = serializeTripProgressNotes(progress);
         }
       }
 
@@ -3458,7 +3480,7 @@ async function startServer() {
         .set({
           status,
           arrivalAlertSent: status === 'ACTIVE' ? false : undefined,
-          endedAt: status === 'COMPLETED' ? formatSchoolTime(new Date(), schoolTz) : undefined,
+          endedAt: status === 'COMPLETED' ? formatSchoolTime(new Date(), schoolTz) : status === 'ACTIVE' ? null : undefined,
           notes: nextNotes,
         })
         .where(eq(trips.id, id))
@@ -3475,6 +3497,7 @@ async function startServer() {
           busId: current.busId,
           lat: activeDevice.lat,
           lng: activeDevice.lng,
+          accuracyMeters: activeDevice.accuracyMeters,
           gpsStatus: activeDevice.status,
           lastGpsTimestamp: activeDevice.lastGpsTimestamp,
         });
@@ -3682,6 +3705,17 @@ async function startServer() {
       const schoolRow = await getSingletonSchool();
       const schoolTz = resolveSchoolTimeZone(schoolRow?.lat, schoolRow?.lng);
 
+      let nextNotes = current.notes;
+      if (status === 'ACTIVE' && current.status !== 'ACTIVE') {
+        await db.delete(tripStopAlerts).where(eq(tripStopAlerts.tripId, id));
+        const progress = parseTripProgressNotes(current.notes);
+        progress.stopStates = {};
+        progress.destinationArrivedAt = null;
+        progress.destinationArrivedAtIso = null;
+        progress.lastEvaluatedGps = undefined;
+        nextNotes = serializeTripProgressNotes(progress);
+      }
+
       const [updated] = await db
         .update(trips)
         .set({
@@ -3691,6 +3725,7 @@ async function startServer() {
           driverId,
           routeId,
           status,
+          notes: nextNotes,
           arrivalAlertSent: status === 'ACTIVE' && current.status !== 'ACTIVE' ? false : current.arrivalAlertSent,
           endedAt:
             status === 'COMPLETED' && current.status !== 'COMPLETED'
@@ -4124,6 +4159,7 @@ async function startServer() {
           lat: number;
           lng: number;
           alertRadiusMeters: number;
+          stopGeofenceRadiusMeters: number;
           pollingIntervalSec: number;
           osrmUrl: string;
           livePollingEnabled: boolean;
@@ -4225,6 +4261,8 @@ async function startServer() {
           startLocation?: { lat: number; lng: number } | null;
           pickedUpStudentIds?: number[];
           droppedOffStudentIds?: number[];
+          stopStates?: Record<string, import('./src/types/fleet').StopProgressRecord>;
+          destinationArrivedAt?: string | null;
         }>;
         notifications?: Array<{
           id: number;
@@ -4269,6 +4307,11 @@ async function startServer() {
                 typeof s.alertRadiusMeters === 'number' && Number.isFinite(s.alertRadiusMeters)
                   ? Math.max(50, Math.min(10000, Math.round(s.alertRadiusMeters)))
                   : currentSchool.alertRadiusMeters,
+              stopGeofenceRadiusMeters:
+                typeof s.stopGeofenceRadiusMeters === 'number' &&
+                Number.isFinite(s.stopGeofenceRadiusMeters)
+                  ? Math.max(20, Math.min(1000, Math.round(s.stopGeofenceRadiusMeters)))
+                  : currentSchool.stopGeofenceRadiusMeters || 50,
               pollingIntervalSec:
                 typeof s.pollingIntervalSec === 'number' && Number.isFinite(s.pollingIntervalSec)
                   ? Math.max(5, Math.min(300, Math.round(s.pollingIntervalSec)))
@@ -4443,6 +4486,9 @@ async function startServer() {
                 startLng: t.startLocation?.lng,
                 pickedUp,
                 droppedOff,
+                stopStates:
+                  t.stopStates && typeof t.stopStates === 'object' ? t.stopStates : {},
+                destinationArrivedAt: t.destinationArrivedAt ?? null,
               }),
             };
           })

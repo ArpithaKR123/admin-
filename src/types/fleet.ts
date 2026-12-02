@@ -25,6 +25,24 @@ export type ProximityStatus =
   | 'NEAR SCHOOL'
   | 'ARRIVED AT SCHOOL';
 
+export type StopGeofenceStatus = 'UPCOMING' | 'APPROACHING' | 'ARRIVED' | 'COMPLETED';
+
+export interface StopProgressRecord {
+  stopKey: string;
+  mode: 'pickup' | 'dropoff';
+  status: StopGeofenceStatus;
+  approachedAt?: string | null;
+  arrivedAt?: string | null;
+  arrivedAtIso?: string | null;
+  arrivedLat?: number | null;
+  arrivedLng?: number | null;
+  completedAt?: string | null;
+  completedAtIso?: string | null;
+  completedLat?: number | null;
+  completedLng?: number | null;
+  lastDistanceMeters?: number | null;
+}
+
 export interface SchoolConfig {
   id: number;
   code: string;
@@ -35,6 +53,7 @@ export interface SchoolConfig {
   lat: number;
   lng: number;
   alertRadiusMeters: number;
+  stopGeofenceRadiusMeters?: number;
   pollingIntervalSec?: number;
   osrmUrl: string;
   livePollingEnabled?: boolean;
@@ -182,6 +201,8 @@ export interface Trip {
   startLocation?: { lat: number; lng: number } | null;
   pickedUpStudentIds?: number[];
   droppedOffStudentIds?: number[];
+  stopStates?: Record<string, StopProgressRecord>;
+  destinationArrivedAt?: string | null;
 }
 
 export interface CombinedPickupStudent {
@@ -212,6 +233,12 @@ export interface CombinedPickupStop {
   stopId: number | null;
   pickupTime?: string | null;
   dropOffTime?: string | null;
+  stopStatus: StopGeofenceStatus;
+  arrivedAt?: string | null;
+  arrivedLat?: number | null;
+  arrivedLng?: number | null;
+  completedAt?: string | null;
+  distanceFromBusMeters?: number | null;
   allPickedUp: boolean;
   pickedUpCount: number;
   allDroppedOff: boolean;
@@ -237,6 +264,7 @@ export interface CombinedBusRouteData {
   tripCode: string | null;
   tripStatus: TripStatus | null;
   tripMode: 'pickup' | 'dropoff';
+  stopGeofenceRadiusMeters: number;
   busStartLocation: {
     lat: number;
     lng: number;
@@ -257,6 +285,9 @@ export interface CombinedBusRouteData {
   orderedStops: CombinedPickupStop[];
   nextStop: CombinedPickupStop | null;
   nextDropOffStop: CombinedPickupStop | null;
+  allStopsCompleted: boolean;
+  completedStopsCount: number;
+  destinationArrivedAt?: string | null;
   allStudentsCollected: boolean;
   allStudentsDroppedOff: boolean;
   totalAssignedStudents: number;

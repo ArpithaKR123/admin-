@@ -419,7 +419,7 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
             >
               <div className="text-[13px] font-bold text-[#0B1C30] tabular-nums">
                 {combinedRoute
-                  ? `Road Route: ${
+                  ? `${combinedRoute.completedStopsCount}/${combinedRoute.orderedStops.length} Stops · ${
                       combinedRoute.totalDistanceMeters !== null
                         ? `${(combinedRoute.totalDistanceMeters / 1000).toFixed(2)} km`
                         : 'Active'
@@ -432,7 +432,7 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
               </div>
               <span className="inline-flex items-center gap-1 text-[12.5px] font-bold text-[#2563EB]">
                 <span>
-                  Stops ({combinedRoute ? combinedRoute.orderedStops.length + 1 : 1})
+                  Stops ({combinedRoute ? combinedRoute.orderedStops.length : 0})
                 </span>
                 <ChevronDown
                   className={`w-4 h-4 transition-transform duration-200 ${
@@ -447,7 +447,36 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
                 <div className="flex items-center gap-2 text-[#0B1C30] truncate">
                   <span className="w-2 h-2 rounded-full bg-[#10B981] shrink-0" />
                   <span className="truncate">
-                    <strong className="text-[#43474F]">Start:</strong> {startLabel}
+                    <strong className="text-[#43474F]">
+                      {(() => {
+                        const arrivedStop = combinedRoute?.orderedStops.find(
+                          (s) => s.stopStatus === 'ARRIVED'
+                        );
+                        const nextTarget = isDropOff
+                          ? combinedRoute?.nextDropOffStop
+                          : combinedRoute?.nextStop;
+                        if (arrivedStop) return 'Arrived:';
+                        if (nextTarget) return 'Next Stop:';
+                        return 'Start:';
+                      })()}
+                    </strong>{' '}
+                    {(() => {
+                      const arrivedStop = combinedRoute?.orderedStops.find(
+                        (s) => s.stopStatus === 'ARRIVED'
+                      );
+                      const nextTarget = isDropOff
+                        ? combinedRoute?.nextDropOffStop
+                        : combinedRoute?.nextStop;
+                      if (arrivedStop) {
+                        return `Stop #${arrivedStop.order} · ${arrivedStop.label}${
+                          arrivedStop.arrivedAt ? ` (${arrivedStop.arrivedAt})` : ''
+                        }`;
+                      }
+                      if (nextTarget) {
+                        return `Stop #${nextTarget.order} · ${nextTarget.label}`;
+                      }
+                      return startLabel;
+                    })()}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-[#0B1C30] truncate">
@@ -457,6 +486,9 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
                       {isDropOff ? 'Destination:' : 'School:'}
                     </strong>{' '}
                     {endLabel}
+                    {combinedRoute?.destinationArrivedAt
+                      ? ` · Arrived ${combinedRoute.destinationArrivedAt}`
+                      : ''}
                   </span>
                 </div>
               </div>
@@ -495,29 +527,51 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
                     const isOwnStop = activeChild
                       ? stop.students.some((s) => s.id === activeChild.id)
                       : stop.students.some((s) => s.isOwnChild);
-                    const isDone = isDropOff ? stop.allDroppedOff : stop.allPickedUp;
+                    const stopStatus = stop.stopStatus;
+                    const isCompleted = stopStatus === 'COMPLETED';
+                    const isArrived = stopStatus === 'ARRIVED';
+                    const isApproaching = stopStatus === 'APPROACHING';
                     const isNext = isDropOff
                       ? combinedRoute.nextDropOffStop?.stopKey === stop.stopKey
                       : combinedRoute.nextStop?.stopKey === stop.stopKey;
+                    const ownEntry = activeChild
+                      ? stop.students.find((s) => s.id === activeChild.id)
+                      : stop.students.find((s) => s.isOwnChild);
+                    const badgeClass = isArrived
+                      ? 'bg-[#15803D] text-white'
+                      : isCompleted
+                      ? 'bg-[#ECFDF5] text-[#047857]'
+                      : isApproaching
+                      ? 'bg-[#DBEAFE] text-[#1D4ED8]'
+                      : 'bg-[#F1F5F9] text-[#64748B]';
                     return (
-                      <div key={stop.stopKey} className="flex items-start gap-3">
+                      <div
+                        key={stop.stopKey}
+                        className={`flex items-start gap-3 rounded-xl p-2 ${
+                          isArrived
+                            ? 'bg-[#F0FDF4] border border-[#86EFAC]'
+                            : isNext
+                            ? 'bg-[#EFF4FF] border border-[#BFDBFE]'
+                            : ''
+                        }`}
+                      >
                         <div
                           className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5 ${
-                            isDone
+                            isCompleted || isArrived
                               ? 'bg-[#10B981] text-white'
-                              : isOwnStop || isNext
+                              : isOwnStop || isNext || isApproaching
                               ? 'bg-[#2563EB] text-white'
                               : 'bg-[#F59E0B] text-white'
                           }`}
                         >
-                          {isDone ? <Check className="w-3.5 h-3.5" /> : stop.order}
+                          {isCompleted ? <Check className="w-3.5 h-3.5" /> : stop.order}
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
                             <span
                               className={`text-[13px] font-bold truncate ${
-                                isDone
-                                  ? 'text-[#64748B] line-through'
+                                isCompleted
+                                  ? 'text-[#64748B]'
                                   : isOwnStop
                                   ? 'text-[#002550]'
                                   : 'text-[#0B1C30]'
@@ -526,25 +580,39 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
                               {stop.label}
                               {isOwnStop ? ' (Your Child’s Stop)' : ''}
                             </span>
-                            <span className="text-[11px] font-semibold text-[#64748B] shrink-0">
-                              {isDone
-                                ? isDropOff
-                                  ? 'Dropped Off'
-                                  : 'Picked Up'
-                                : isNext
-                                ? 'Next Stop'
-                                : 'Pending'}
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider shrink-0 ${badgeClass}`}
+                            >
+                              {stopStatus}
                             </span>
                           </div>
-                          {stop.distanceFromPrevMeters !== null &&
-                            stop.distanceFromPrevMeters !== undefined && (
-                              <div className="text-[11.5px] text-[#64748B] tabular-nums">
-                                Leg distance: {formatDistanceLabel(stop.distanceFromPrevMeters)}
-                                {stop.durationFromPrevSec
-                                  ? ` · ~${formatDurationLabel(stop.durationFromPrevSec)}`
-                                  : ''}
-                              </div>
+                          <div className="text-[11.5px] text-[#64748B] tabular-nums mt-0.5">
+                            {stop.arrivedAt
+                              ? `Arrived ${stop.arrivedAt}${stop.completedAt ? ` · Completed ${stop.completedAt}` : ''}`
+                              : stop.distanceFromBusMeters !== null &&
+                                stop.distanceFromBusMeters !== undefined
+                              ? `${stop.distanceFromBusMeters}m from bus`
+                              : stop.distanceFromPrevMeters !== null &&
+                                stop.distanceFromPrevMeters !== undefined
+                              ? `Leg distance: ${formatDistanceLabel(stop.distanceFromPrevMeters)}${
+                                  stop.durationFromPrevSec
+                                    ? ` · ~${formatDurationLabel(stop.durationFromPrevSec)}`
+                                    : ''
+                                }`
+                              : ''}
+                            {ownEntry && (
+                              <span className="ml-2 font-semibold text-[#002550]">
+                                ·{' '}
+                                {isDropOff
+                                  ? ownEntry.droppedOff
+                                    ? `Child dropped off${ownEntry.droppedOffAt ? ` (${ownEntry.droppedOffAt})` : ''}`
+                                    : 'Awaiting drop-off verification'
+                                  : ownEntry.pickedUp
+                                  ? `Child picked up${ownEntry.pickedUpAt ? ` (${ownEntry.pickedUpAt})` : ''}`
+                                  : 'Awaiting pickup verification'}
+                              </span>
                             )}
+                          </div>
                         </div>
                       </div>
                     );
@@ -568,6 +636,9 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
                       </div>
                       <div className="text-[11.5px] text-[#64748B] truncate">
                         Final Destination · {school.address}
+                        {combinedRoute?.destinationArrivedAt
+                          ? ` · Arrived ${combinedRoute.destinationArrivedAt}`
+                          : ''}
                       </div>
                     </div>
                   </div>

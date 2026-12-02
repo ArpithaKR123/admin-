@@ -177,6 +177,8 @@ export async function loadFleetSnapshotFromFirestore(): Promise<FirestoreFleetSn
       lat: typeof d.lat === 'number' ? d.lat : 12.9716,
       lng: typeof d.lng === 'number' ? d.lng : 77.5946,
       alertRadiusMeters: typeof d.alertRadiusMeters === 'number' ? d.alertRadiusMeters : 500,
+      stopGeofenceRadiusMeters:
+        typeof d.stopGeofenceRadiusMeters === 'number' ? d.stopGeofenceRadiusMeters : 50,
       pollingIntervalSec: typeof d.pollingIntervalSec === 'number' ? d.pollingIntervalSec : 10,
       osrmUrl: String(d.osrmUrl || 'https://router.project-osrm.org'),
       livePollingEnabled: typeof d.livePollingEnabled === 'boolean' ? d.livePollingEnabled : true,
@@ -423,6 +425,11 @@ export function syncFleetStateToFirestore(state: FleetState): Promise<void> {
         lat: safeLat(state.school.lat),
         lng: safeLng(state.school.lng),
         alertRadiusMeters: clamp(Math.round(state.school.alertRadiusMeters || 500), 50, 10000),
+        stopGeofenceRadiusMeters: clamp(
+          Math.round(state.school.stopGeofenceRadiusMeters || 50),
+          20,
+          1000
+        ),
         pollingIntervalSec: clamp(Math.round(state.school.pollingIntervalSec || 10), 5, 300),
         osrmUrl: safeNonEmpty(state.school.osrmUrl, 'https://router.project-osrm.org', 300),
         livePollingEnabled: Boolean(state.school.livePollingEnabled ?? true),

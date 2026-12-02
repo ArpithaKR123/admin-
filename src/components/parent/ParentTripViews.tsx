@@ -235,6 +235,7 @@ export const ParentTripDetailsView: React.FC<ParentTripDetailsViewProps> = ({
           </div>
           {combinedRoute && (
             <span className="text-[12px] font-semibold text-[#64748B] tabular-nums">
+              {combinedRoute.completedStopsCount} / {combinedRoute.orderedStops.length} Stops ·{' '}
               {isDropOff
                 ? `${combinedRoute.droppedOffStudentCount} / ${combinedRoute.validAssignedStudents} Dropped Off`
                 : `${combinedRoute.pickedUpStudentCount} / ${combinedRoute.validAssignedStudents} Picked Up`}
@@ -262,30 +263,38 @@ export const ParentTripDetailsView: React.FC<ParentTripDetailsViewProps> = ({
               const isOwnStop = activeChild
                 ? stop.students.some((s) => s.id === activeChild.id)
                 : stop.students.some((s) => s.isOwnChild);
-              const isDone = isDropOff ? stop.allDroppedOff : stop.allPickedUp;
+              const stopStatus = stop.stopStatus;
+              const isCompleted = stopStatus === 'COMPLETED';
+              const isArrived = stopStatus === 'ARRIVED';
+              const isApproaching = stopStatus === 'APPROACHING';
               const isNext = isDropOff
                 ? combinedRoute.nextDropOffStop?.stopKey === stop.stopKey
                 : combinedRoute.nextStop?.stopKey === stop.stopKey;
               const stopTime = isDropOff ? stop.dropOffTime : stop.pickupTime;
+              const ownEntry = activeChild
+                ? stop.students.find((s) => s.id === activeChild.id)
+                : stop.students.find((s) => s.isOwnChild);
               return (
                 <div
                   key={stop.stopKey}
                   className={`rounded-xl border p-3.5 flex items-start gap-3 ${
-                    isOwnStop
+                    isArrived
+                      ? 'bg-[#F0FDF4] border-[#15803D]'
+                      : isOwnStop || isNext
                       ? 'bg-[#EFF4FF] border-[#93C5FD]'
                       : 'bg-[#F8FAFF] border-[#E2E8F0]'
                   }`}
                 >
                   <div
                     className={`w-7 h-7 rounded-full text-[12px] font-bold flex items-center justify-center shrink-0 ${
-                      isDone
+                      isCompleted || isArrived
                         ? 'bg-[#10B981] text-white'
-                        : isOwnStop || isNext
+                        : isOwnStop || isNext || isApproaching
                         ? 'bg-[#2563EB] text-white'
                         : 'bg-[#F59E0B] text-white'
                     }`}
                   >
-                    {isDone ? <Check className="w-4 h-4" /> : stop.order}
+                    {isCompleted ? <Check className="w-4 h-4" /> : stop.order}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -293,27 +302,52 @@ export const ParentTripDetailsView: React.FC<ParentTripDetailsViewProps> = ({
                         Stop #{stop.order}: {stop.label}
                         {stopTime ? ` (${stopTime})` : ''}
                       </span>
-                      <span
-                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
-                          isDone
-                            ? 'bg-[#ECFDF5] text-[#047857]'
-                            : isNext
-                            ? 'bg-[#DBEAFE] text-[#1D4ED8]'
-                            : 'bg-white text-[#64748B] border border-[#E2E8F0]'
-                        }`}
-                      >
-                        {isDone
-                          ? 'Completed'
-                          : isNext
-                          ? isDropOff
-                            ? 'Next Drop-Off'
-                            : 'Next Pickup'
-                          : 'Scheduled'}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {isNext && !isCompleted && !isArrived && (
+                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#002550] text-white">
+                            Next Stop
+                          </span>
+                        )}
+                        <span
+                          className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                            isArrived
+                              ? 'bg-[#15803D] text-white'
+                              : isCompleted
+                              ? 'bg-[#ECFDF5] text-[#047857]'
+                              : isApproaching
+                              ? 'bg-[#DBEAFE] text-[#1D4ED8]'
+                              : 'bg-white text-[#64748B] border border-[#E2E8F0]'
+                          }`}
+                        >
+                          {stopStatus}
+                        </span>
+                      </div>
                     </div>
+                    {(stop.arrivedAt || stop.completedAt || stop.distanceFromBusMeters != null) && (
+                      <div className="text-[11.5px] font-mono text-[#15803D] tabular-nums mt-1">
+                        {stop.arrivedAt ? `Arrived at ${stop.arrivedAt}` : ''}
+                        {stop.completedAt ? ` · Completed ${stop.completedAt}` : ''}
+                        {!stop.arrivedAt && stop.distanceFromBusMeters != null
+                          ? `${stop.distanceFromBusMeters}m from bus`
+                          : ''}
+                      </div>
+                    )}
                     {isOwnStop && activeChild && (
                       <div className="text-[12px] font-semibold text-[#1D4ED8] mt-1">
                         Assigned {isDropOff ? 'drop-off' : 'pickup'} stop for {activeChild.name}
+                        {ownEntry && (
+                          <span className="text-[#43474F] font-normal">
+                            {' '}
+                            ·{' '}
+                            {isDropOff
+                              ? ownEntry.droppedOff
+                                ? `Dropped off${ownEntry.droppedOffAt ? ` at ${ownEntry.droppedOffAt}` : ''}`
+                                : 'Awaiting drop-off verification'
+                              : ownEntry.pickedUp
+                              ? `Picked up${ownEntry.pickedUpAt ? ` at ${ownEntry.pickedUpAt}` : ''}`
+                              : 'Awaiting pickup verification'}
+                          </span>
+                        )}
                       </div>
                     )}
                   </div>
@@ -348,16 +382,23 @@ export const ParentTripDetailsView: React.FC<ParentTripDetailsViewProps> = ({
 
           {/* Final School Destination (Pickup mode) */}
           {!isDropOff && (
-            <div className="rounded-xl border border-[#DBEAFE] bg-[#EFF4FF] p-3.5 flex items-center gap-3">
-              <div className="w-7 h-7 rounded-full bg-[#002550] text-white flex items-center justify-center shrink-0">
-                <SchoolIcon className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <div className="text-[14px] font-bold text-[#002550] truncate">{school.name}</div>
-                <div className="text-[12px] text-[#43474F] truncate">
-                  Final Destination · {school.address}
+            <div className="rounded-xl border border-[#DBEAFE] bg-[#EFF4FF] p-3.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-7 h-7 rounded-full bg-[#002550] text-white flex items-center justify-center shrink-0">
+                  <SchoolIcon className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[14px] font-bold text-[#002550] truncate">{school.name}</div>
+                  <div className="text-[12px] text-[#43474F] truncate">
+                    Final Destination · {school.address}
+                  </div>
                 </div>
               </div>
+              {combinedRoute?.destinationArrivedAt && (
+                <span className="text-[11.5px] font-mono font-bold text-[#15803D] shrink-0">
+                  Arrived {combinedRoute.destinationArrivedAt}
+                </span>
+              )}
             </div>
           )}
         </div>
