@@ -6,8 +6,10 @@
 import React from 'react';
 import { FleetProvider, useFleet } from './context/FleetContext';
 import { LanguageProvider } from './context/LanguageContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { ThemedPageBackdrop } from './components/ThemedPageBackdrop';
 import { AdminLayout } from './components/AdminLayout';
 import { AdminLoginPage, WelcomeOverviewPage } from './pages/AuthPages';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
@@ -28,8 +30,11 @@ const FleetRouter: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-light-background text-light-on-surface text-[14px] font-medium">
-        Loading NEXVIA Single-School Fleet Command...
+      <div className="relative min-h-screen flex items-center justify-center bg-light-background text-light-on-surface text-[14px] font-medium">
+        <ThemedPageBackdrop />
+        <div className="relative z-10 px-6 py-4 rounded-xl bg-light-surface/95 border border-light-outline-variant shadow-lg text-light-on-surface">
+          Loading NEXVIA Single-School Fleet Command...
+        </div>
       </div>
     );
   }
@@ -42,7 +47,7 @@ const FleetRouter: React.FC = () => {
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-5 right-5 z-50 bg-light-primary text-white px-4 py-2.5 rounded-md shadow-lg border border-navy-sidebar-active text-[13px] font-medium"
+            className="fixed bottom-5 right-5 z-50 bg-[#172033] dark:bg-light-surface text-[#F9FAFB] px-4 py-2.5 rounded-md shadow-lg border border-light-outline-variant text-[13px] font-medium"
           >
             {toastMessage}
           </div>
@@ -63,7 +68,7 @@ const FleetRouter: React.FC = () => {
           <div
             role="status"
             aria-live="polite"
-            className="fixed bottom-5 right-5 z-50 bg-light-primary text-white px-4 py-2.5 rounded-md shadow-lg border border-navy-sidebar-active text-[13px] font-medium"
+            className="fixed bottom-5 right-5 z-50 bg-[#172033] dark:bg-light-surface text-[#F9FAFB] px-4 py-2.5 rounded-md shadow-lg border border-light-outline-variant text-[13px] font-medium"
           >
             {toastMessage}
           </div>
@@ -95,12 +100,14 @@ const FleetRouter: React.FC = () => {
 export default function App() {
   return (
     <ErrorBoundary>
-      <LanguageProvider>
-        <FleetProvider>
-          <FleetRouter />
-          <OfflineIndicator />
-        </FleetProvider>
-      </LanguageProvider>
+      <ThemeProvider>
+        <LanguageProvider>
+          <FleetProvider>
+            <FleetRouter />
+            <OfflineIndicator />
+          </FleetProvider>
+        </LanguageProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }

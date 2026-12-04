@@ -37,8 +37,8 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-light-background flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-white border border-light-outline-variant rounded-lg p-6 flex flex-col gap-4 shadow-sm">
+        <div className="min-h-screen bg-light-background text-light-on-background flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-light-surface border border-light-outline-variant rounded-lg p-6 flex flex-col gap-4 shadow-sm">
             <div className="flex items-center gap-2.5 text-light-error">
               <AlertCircle className="w-5 h-5 shrink-0" />
               <h1 className="font-headline text-[18px] font-bold">NEXVIA Recovery Notice</h1>

@@ -78,19 +78,19 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
   return (
     <div className="flex flex-col gap-5">
       {/* Header */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+      <div className="bg-light-surface rounded-2xl border border-light-outline-variant px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
             aria-label="Back to dashboard"
             onClick={onBack}
-            className="w-11 h-11 rounded-full hover:bg-[#EFF4FF] text-[#0B1C30] flex items-center justify-center"
+            className="w-11 h-11 rounded-full hover:bg-light-surface-container text-light-on-surface flex items-center justify-center transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-[19px] font-bold text-[#0B1C30]">{t('parent.alerts.title')}</h1>
-            <p className="text-[12px] text-[#64748B] tabular-nums">
+            <h1 className="text-[19px] font-bold text-light-on-surface">{t('parent.alerts.title')}</h1>
+            <p className="text-[12px] text-light-outline tabular-nums">
               {unreadCount} unread update{unreadCount === 1 ? '' : 's'}
             </p>
           </div>
@@ -100,16 +100,16 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
           <button
             type="button"
             onClick={onRequestPush}
-            className="min-h-[42px] px-3.5 rounded-xl bg-[#F4F7FC] hover:bg-[#EFF4FF] border border-[#DCE9FF] text-[#002550] text-[12px] font-bold inline-flex items-center gap-1.5"
+            className="min-h-[42px] px-3.5 rounded-xl bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant text-light-on-surface text-[12px] font-bold inline-flex items-center gap-1.5 transition-colors"
           >
-            <BellRing className="w-4 h-4 text-[#2563EB]" />
+            <BellRing className="w-4 h-4 text-light-primary" />
             <span>{t('parent.alerts.enablePush')}</span>
           </button>
           {unreadCount > 0 && (
             <button
               type="button"
               onClick={onMarkAllRead}
-              className="min-h-[42px] px-3.5 rounded-xl bg-[#002550] hover:bg-[#123B70] text-white text-[12px] font-bold"
+              className="min-h-[42px] px-3.5 rounded-xl bg-[#002550] dark:bg-light-primary hover:opacity-90 text-white text-[12px] font-bold transition-opacity"
             >
               {t('parent.alerts.markAllRead')} ({unreadCount})
             </button>
@@ -118,7 +118,7 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
             <button
               type="button"
               onClick={() => onClearNotifications(true)}
-              className="min-h-[42px] px-3.5 rounded-xl bg-[#FEF2F2] hover:bg-[#FEE2E2] border border-[#FECACA] text-[#BA1A1A] text-[12px] font-bold inline-flex items-center gap-1.5"
+              className="min-h-[42px] px-3.5 rounded-xl bg-light-error-container hover:bg-light-error-container/80 border border-light-error/40 text-light-on-error-container text-[12px] font-bold inline-flex items-center gap-1.5 transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Clear Read ({readCount})</span>
@@ -128,14 +128,14 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
       </div>
 
       {/* Filter Tabs */}
-      <div className="grid grid-cols-3 gap-2 bg-[#EFF4FF] p-1.5 rounded-2xl">
+      <div className="grid grid-cols-3 gap-2 bg-light-surface-container p-1.5 rounded-2xl border border-light-outline-variant">
         <button
           type="button"
           onClick={() => setFilter('all')}
           className={`min-h-[44px] rounded-xl text-[12.5px] font-bold transition-colors ${
             filter === 'all'
-              ? 'bg-white text-[#002550] shadow-sm'
-              : 'text-[#43474F] hover:text-[#002550]'
+              ? 'bg-light-surface text-light-on-surface shadow-xs'
+              : 'text-light-outline hover:text-light-on-surface'
           }`}
         >
           {t('parent.alerts.all')}
@@ -145,8 +145,8 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
           onClick={() => setFilter('unread')}
           className={`min-h-[44px] rounded-xl text-[12.5px] font-bold transition-colors tabular-nums ${
             filter === 'unread'
-              ? 'bg-white text-[#002550] shadow-sm'
-              : 'text-[#43474F] hover:text-[#002550]'
+              ? 'bg-light-surface text-light-on-surface shadow-xs'
+              : 'text-light-outline hover:text-light-on-surface'
           }`}
         >
           {t('parent.alerts.unread')} ({unreadCount})
@@ -156,8 +156,8 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
           onClick={() => setFilter('emergencies')}
           className={`min-h-[44px] rounded-xl text-[12.5px] font-bold transition-colors ${
             filter === 'emergencies'
-              ? 'bg-white text-[#002550] shadow-sm'
-              : 'text-[#43474F] hover:text-[#002550]'
+              ? 'bg-light-surface text-light-on-surface shadow-xs'
+              : 'text-light-outline hover:text-light-on-surface'
           }`}
         >
           {t('parent.alerts.emergencies')}
@@ -166,9 +166,9 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
 
       {/* Notifications List */}
       {filtered.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-8 text-center flex flex-col items-center gap-2 text-[#64748B]">
-          <Bell className="w-8 h-8 text-[#94A3B8]" />
-          <div className="text-[15px] font-bold text-[#0B1C30]">{t('parent.alerts.empty')}</div>
+        <div className="bg-light-surface rounded-2xl border border-light-outline-variant p-8 text-center flex flex-col items-center gap-2 text-light-outline">
+          <Bell className="w-8 h-8 text-light-outline" />
+          <div className="text-[15px] font-bold text-light-on-surface">{t('parent.alerts.empty')}</div>
           <p className="text-[13px] max-w-md">
             You will automatically receive real-time alerts here when your child&apos;s bus is
             within 5 minutes of their stop, picks up or drops off your child, or enters{' '}
@@ -185,19 +185,19 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
             return (
               <article
                 key={n.id}
-                className={`bg-white rounded-2xl border p-4 shadow-sm flex items-start gap-3.5 transition-opacity ${
-                  n.read ? 'border-[#E2E8F0] opacity-75' : 'border-[#BFDBFE]'
+                className={`bg-light-surface rounded-2xl border p-4 shadow-sm flex items-start gap-3.5 transition-opacity ${
+                  n.read ? 'border-light-outline-variant opacity-75' : 'border-light-primary/45'
                 }`}
               >
                 <div
                   className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                     isWarning
-                      ? 'bg-[#FEF2F2] text-[#BA1A1A]'
+                      ? 'bg-light-error-container text-light-on-error-container'
                       : isApproaching
-                      ? 'bg-[#FFF7ED] text-[#D97706]'
+                      ? 'bg-warning-container text-on-warning-container'
                       : n.type === 'stop'
-                      ? 'bg-[#ECFDF5] text-[#10B981]'
-                      : 'bg-[#EFF4FF] text-[#2563EB]'
+                      ? 'bg-success-container text-on-success-container'
+                      : 'bg-light-secondary-container text-light-on-secondary-container'
                   }`}
                 >
                   {isWarning ? (
@@ -214,38 +214,38 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
                     <span
                       className={`text-[10.5px] font-bold tracking-wider uppercase ${
                         isWarning
-                          ? 'text-[#BA1A1A]'
+                          ? 'text-light-error'
                           : isApproaching
-                          ? 'text-[#D97706]'
+                          ? 'text-warning'
                           : n.type === 'stop'
-                          ? 'text-[#059669]'
-                          : 'text-[#2563EB]'
+                          ? 'text-success'
+                          : 'text-light-primary'
                       }`}
                     >
                       {getNotificationCategoryLabel(n)}
                     </span>
-                    <span className="text-[11px] font-mono text-[#64748B] tabular-nums">
+                    <span className="text-[11px] font-mono text-light-outline tabular-nums">
                       {n.timestamp}
                     </span>
                   </div>
 
-                  <h2 className="text-[15px] font-bold text-[#0B1C30] mt-0.5">{n.title}</h2>
-                  <p className="text-[13px] text-[#43474F] mt-1">{n.message}</p>
+                  <h2 className="text-[15px] font-bold text-light-on-surface mt-0.5">{n.title}</h2>
+                  <p className="text-[13px] text-light-outline mt-1">{n.message}</p>
 
-                  <div className="mt-2 flex flex-wrap items-center gap-3 text-[12px] text-[#64748B]">
+                  <div className="mt-2 flex flex-wrap items-center gap-3 text-[12px] text-light-outline">
                     {student && (
                       <span>
-                        Student: <strong className="text-[#0B1C30]">{student.name}</strong>
+                        Student: <strong className="text-light-on-surface">{student.name}</strong>
                       </span>
                     )}
                     {n.busReg && (
                       <span>
-                        Bus: <strong className="font-mono text-[#0B1C30]">{n.busReg}</strong>
+                        Bus: <strong className="font-mono text-light-on-surface">{n.busReg}</strong>
                       </span>
                     )}
                     {n.busLocationText && (
                       <span className="inline-flex items-center gap-1 font-mono text-[11px]">
-                        <MapPin className="w-3.5 h-3.5 text-[#2563EB]" />
+                        <MapPin className="w-3.5 h-3.5 text-light-primary" />
                         <span>{n.busLocationText}</span>
                       </span>
                     )}
@@ -256,7 +256,7 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
                       <button
                         type="button"
                         onClick={() => onMarkRead(n.id)}
-                        className="min-h-[38px] px-3 rounded-lg bg-[#EFF4FF] hover:bg-[#DBEAFE] text-[#002550] text-[12px] font-bold inline-flex items-center gap-1.5"
+                        className="min-h-[38px] px-3 rounded-lg bg-light-secondary-container hover:bg-light-secondary-container/80 text-light-on-secondary-container text-[12px] font-bold inline-flex items-center gap-1.5 transition-colors"
                       >
                         <Check className="w-3.5 h-3.5" />
                         <span>{t('parent.alerts.acknowledge')}</span>
@@ -266,7 +266,7 @@ export const ParentNotificationsView: React.FC<ParentNotificationsViewProps> = (
                       type="button"
                       aria-label={`Delete alert: ${n.title}`}
                       onClick={() => onDeleteNotification(n.id)}
-                      className="min-h-[38px] px-3 rounded-lg bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#BA1A1A] text-[12px] font-bold inline-flex items-center gap-1.5"
+                      className="min-h-[38px] px-3 rounded-lg bg-light-error-container hover:bg-light-error-container/80 text-light-on-error-container text-[12px] font-bold inline-flex items-center gap-1.5 transition-colors"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Delete</span>
@@ -344,24 +344,24 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({
       </section>
 
       {/* School & Associated Children Card */}
-      <section className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm flex flex-col gap-4">
+      <section className="bg-light-surface rounded-2xl border border-light-outline-variant p-5 shadow-sm flex flex-col gap-4">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-light-outline">
             {t('parent.profile.schoolInfo')}
           </div>
-          <div className="mt-1.5 flex items-center gap-2 text-[15px] font-bold text-[#002550]">
-            <SchoolIcon className="w-4 h-4 text-[#2563EB] shrink-0" />
+          <div className="mt-1.5 flex items-center gap-2 text-[15px] font-bold text-light-on-surface">
+            <SchoolIcon className="w-4 h-4 text-light-primary shrink-0" />
             <span>{school.name}</span>
           </div>
-          <p className="text-[12.5px] text-[#64748B] mt-0.5">{school.address}</p>
+          <p className="text-[12.5px] text-light-outline mt-0.5">{school.address}</p>
         </div>
 
-        <div className="border-t border-[#F1F5F9] pt-4">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] mb-2.5">
+        <div className="border-t border-light-outline-variant pt-4">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-light-outline mb-2.5">
             {t('parent.profile.children')}
           </div>
           {students.length === 0 ? (
-            <p className="text-[13px] text-[#64748B]">No children linked yet.</p>
+            <p className="text-[13px] text-light-outline">No children linked yet.</p>
           ) : (
             <div className="flex flex-col gap-2">
               {students.map((stu) => {
@@ -371,22 +371,22 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({
                     key={stu.id}
                     type="button"
                     onClick={() => onSelectChildProfile(stu)}
-                    className="w-full min-h-[56px] rounded-xl bg-[#F8FAFF] hover:bg-[#EFF4FF] border border-[#E2E8F0] px-3.5 py-2.5 flex items-center justify-between gap-3 text-left transition-colors"
+                    className="w-full min-h-[56px] rounded-xl bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant px-3.5 py-2.5 flex items-center justify-between gap-3 text-left transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-full bg-[#DCE9FF] text-[#123B70] text-[12px] font-bold flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-full bg-light-secondary-container text-light-on-secondary-container text-[12px] font-bold flex items-center justify-center shrink-0">
                         {getInitials(stu.name)}
                       </div>
                       <div className="min-w-0">
-                        <div className="text-[14px] font-bold text-[#0B1C30] truncate">
+                        <div className="text-[14px] font-bold text-light-on-surface truncate">
                           {stu.name}
                         </div>
-                        <div className="text-[12px] text-[#64748B] truncate">
+                        <div className="text-[12px] text-light-outline truncate">
                           {stu.className} · {bus ? bus.reg : 'Unassigned'}
                         </div>
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
+                    <ChevronRight className="w-4 h-4 text-light-outline shrink-0" />
                   </button>
                 );
               })}
@@ -396,62 +396,62 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({
       </section>
 
       {/* App Language Selection Card */}
-      <section className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm flex flex-col gap-3">
+      <section className="bg-light-surface rounded-2xl border border-light-outline-variant p-5 shadow-sm flex flex-col gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#EFF4FF] text-[#2563EB] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center shrink-0">
             <Languages className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <div className="text-[14px] font-bold text-[#0B1C30]">{t('lang.appLanguage')}</div>
-            <div className="text-[12px] text-[#64748B]">{t('lang.subtitle')}</div>
+            <div className="text-[14px] font-bold text-light-on-surface">{t('lang.appLanguage')}</div>
+            <div className="text-[12px] text-light-outline">{t('lang.subtitle')}</div>
           </div>
         </div>
         <LanguageSelector variant="card" />
       </section>
 
       {/* Action Rows */}
-      <section className="bg-white rounded-2xl border border-[#E2E8F0] divide-y divide-[#F1F5F9] shadow-sm overflow-hidden">
+      <section className="bg-light-surface rounded-2xl border border-light-outline-variant divide-y divide-light-outline-variant shadow-sm overflow-hidden">
         <button
           type="button"
           onClick={() => setShowPrefsDrawer((v) => !v)}
-          className="w-full min-h-[60px] px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F8FAFF] transition-colors"
+          className="w-full min-h-[60px] px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-light-surface-container-low transition-colors"
         >
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#EFF4FF] text-[#2563EB] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center shrink-0">
               <Bell className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-[14px] font-bold text-[#0B1C30]">{t('parent.profile.notifPrefs')}</div>
-              <div className="text-[12px] text-[#64748B] truncate">
+              <div className="text-[14px] font-bold text-light-on-surface">{t('parent.profile.notifPrefs')}</div>
+              <div className="text-[12px] text-light-outline truncate">
                 {t('parent.profile.notifPrefsSub')}
               </div>
             </div>
           </div>
           <ChevronRight
-            className={`w-4 h-4 text-[#64748B] shrink-0 transition-transform ${
+            className={`w-4 h-4 text-light-outline shrink-0 transition-transform ${
               showPrefsDrawer ? 'rotate-90' : ''
             }`}
           />
         </button>
 
         {showPrefsDrawer && (
-          <div className="bg-[#F8FAFF] px-5 py-4 flex flex-col gap-3 text-[13px]">
+          <div className="bg-light-surface-container-low px-5 py-4 flex flex-col gap-3 text-[13px]">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <div className="rounded-xl bg-white border border-[#E2E8F0] p-3">
-                <div className="text-[11px] font-semibold text-[#64748B]">In-App Alerts</div>
-                <div className="font-bold text-[#0B1C30] mt-0.5">
+              <div className="rounded-xl bg-light-surface border border-light-outline-variant p-3">
+                <div className="text-[11px] font-semibold text-light-outline">In-App Alerts</div>
+                <div className="font-bold text-light-on-surface mt-0.5">
                   {parent?.inAppAlertsEnabled !== false ? 'Enabled' : 'Disabled'}
                 </div>
               </div>
-              <div className="rounded-xl bg-white border border-[#E2E8F0] p-3">
-                <div className="text-[11px] font-semibold text-[#64748B]">Push Alerts</div>
-                <div className="font-bold text-[#0B1C30] mt-0.5">
+              <div className="rounded-xl bg-light-surface border border-light-outline-variant p-3">
+                <div className="text-[11px] font-semibold text-light-outline">Push Alerts</div>
+                <div className="font-bold text-light-on-surface mt-0.5">
                   {parent?.pushAlertsEnabled ? 'Enabled' : 'Standard'}
                 </div>
               </div>
-              <div className="rounded-xl bg-white border border-[#E2E8F0] p-3">
-                <div className="text-[11px] font-semibold text-[#64748B]">Voice Call Consent</div>
-                <div className="font-bold text-[#0B1C30] mt-0.5">
+              <div className="rounded-xl bg-light-surface border border-light-outline-variant p-3">
+                <div className="text-[11px] font-semibold text-light-outline">Voice Call Consent</div>
+                <div className="font-bold text-light-on-surface mt-0.5">
                   {parent?.callConsent ? 'Authorized' : 'Disabled'}
                 </div>
               </div>
@@ -461,7 +461,7 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({
               <button
                 type="button"
                 onClick={onRequestPush}
-                className="min-h-[42px] px-4 rounded-xl bg-[#2563EB] text-white text-[12.5px] font-bold inline-flex items-center gap-1.5"
+                className="min-h-[42px] px-4 rounded-xl bg-light-primary hover:bg-light-primary-container text-white text-[12.5px] font-bold inline-flex items-center gap-1.5 transition-colors"
               >
                 <BellRing className="w-4 h-4" />
                 <span>Enable Browser Push Notifications</span>
@@ -469,7 +469,7 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({
               {updateEmailHref && (
                 <a
                   href={updateEmailHref}
-                  className="min-h-[42px] px-4 rounded-xl bg-white border border-[#E2E8F0] text-[#002550] text-[12.5px] font-bold inline-flex items-center gap-1.5"
+                  className="min-h-[42px] px-4 rounded-xl bg-light-surface border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container text-[12.5px] font-bold inline-flex items-center gap-1.5 transition-colors"
                 >
                   <Mail className="w-4 h-4" />
                   <span>Request Contact Update</span>
@@ -482,49 +482,49 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({
         <button
           type="button"
           onClick={onOpenEmergency}
-          className="w-full min-h-[60px] px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F8FAFF] transition-colors"
+          className="w-full min-h-[60px] px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-light-surface-container-low transition-colors"
         >
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#EFF4FF] text-[#123B70] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center shrink-0">
               <Headset className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-[14px] font-bold text-[#0B1C30]">
+              <div className="text-[14px] font-bold text-light-on-surface">
                 {t('parent.profile.contactEmergency')}
               </div>
-              <div className="text-[12px] text-[#64748B] truncate">
+              <div className="text-[12px] text-light-outline truncate">
                 {t('parent.profile.contactEmergencySub')}
               </div>
             </div>
           </div>
-          <ChevronRight className="w-4 h-4 text-[#64748B] shrink-0" />
+          <ChevronRight className="w-4 h-4 text-light-outline shrink-0" />
         </button>
 
         <button
           type="button"
           onClick={() => setShowPrivacyInfo((v) => !v)}
-          className="w-full min-h-[60px] px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#F8FAFF] transition-colors"
+          className="w-full min-h-[60px] px-5 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-light-surface-container-low transition-colors"
         >
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#EFF4FF] text-[#10B981] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-success-container text-on-success-container flex items-center justify-center shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-[14px] font-bold text-[#0B1C30]">{t('parent.profile.privacySafety')}</div>
-              <div className="text-[12px] text-[#64748B] truncate">
+              <div className="text-[14px] font-bold text-light-on-surface">{t('parent.profile.privacySafety')}</div>
+              <div className="text-[12px] text-light-outline truncate">
                 {t('parent.profile.privacySafetySub')}
               </div>
             </div>
           </div>
           <ChevronRight
-            className={`w-4 h-4 text-[#64748B] shrink-0 transition-transform ${
+            className={`w-4 h-4 text-light-outline shrink-0 transition-transform ${
               showPrivacyInfo ? 'rotate-90' : ''
             }`}
           />
         </button>
 
         {showPrivacyInfo && (
-          <div className="bg-[#F8FAFF] px-5 py-4 text-[12.5px] text-[#43474F] leading-relaxed">
+          <div className="bg-light-surface-container-low px-5 py-4 text-[12.5px] text-light-outline leading-relaxed">
             Your NEXVIA Parent session is authenticated with a role-scoped JWT. You can view only
             your own linked children, their assigned school bus, real-time bus GPS coordinates,
             assigned route stops, and arrival notifications for {school.name}.
@@ -535,7 +535,7 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({
       <button
         type="button"
         onClick={onLogout}
-        className="min-h-[48px] w-full rounded-2xl bg-[#FEF2F2] hover:bg-[#FEE2E2] border border-[#FECACA] text-[#BA1A1A] text-[14px] font-bold flex items-center justify-center gap-2 transition-colors"
+        className="min-h-[48px] w-full rounded-2xl bg-light-error-container hover:bg-light-error-container/80 border border-light-error/40 text-light-on-error-container text-[14px] font-bold flex items-center justify-center gap-2 transition-colors"
       >
         <LogOut className="w-4 h-4" />
         <span>{t('parent.profile.logout')}</span>
@@ -589,25 +589,25 @@ export const ParentEmergencyView: React.FC<ParentEmergencyViewProps> = ({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] px-4 py-3 flex items-center justify-between gap-3 shadow-sm">
+      <div className="bg-light-surface rounded-2xl border border-light-outline-variant px-4 py-3 flex items-center justify-between gap-3 shadow-sm">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
             aria-label="Back to profile"
             onClick={onBack}
-            className="w-11 h-11 rounded-full hover:bg-[#EFF4FF] text-[#0B1C30] flex items-center justify-center"
+            className="w-11 h-11 rounded-full hover:bg-light-surface-container text-light-on-surface flex items-center justify-center transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-[18px] font-bold text-[#0B1C30]">{t('parent.emergency.title')}</h1>
-            <p className="text-[12px] text-[#64748B]">{school.name}</p>
+            <h1 className="text-[18px] font-bold text-light-on-surface">{t('parent.emergency.title')}</h1>
+            <p className="text-[12px] text-light-outline">{school.name}</p>
           </div>
         </div>
         <button
           type="button"
           onClick={() => onNavigate('live-tracking')}
-          className="min-h-[42px] px-3.5 rounded-xl bg-[#2563EB] text-white text-[12.5px] font-bold inline-flex items-center gap-1.5"
+          className="min-h-[42px] px-3.5 rounded-xl bg-light-primary hover:bg-light-primary-container text-white text-[12.5px] font-bold inline-flex items-center gap-1.5 transition-colors"
         >
           <Navigation className="w-4 h-4" />
           <span>{t('parent.emergency.liveMap')}</span>
@@ -616,33 +616,33 @@ export const ParentEmergencyView: React.FC<ParentEmergencyViewProps> = ({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* School Transport Desk */}
-        <section className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm flex flex-col gap-3">
-          <div className="flex items-center gap-2 text-[#002550]">
-            <SchoolIcon className="w-5 h-5 text-[#2563EB]" />
+        <section className="bg-light-surface rounded-2xl border border-light-outline-variant p-5 shadow-sm flex flex-col gap-3">
+          <div className="flex items-center gap-2 text-light-on-surface">
+            <SchoolIcon className="w-5 h-5 text-light-primary" />
             <h2 className="text-[16px] font-bold">{t('parent.emergency.schoolOffice')}</h2>
           </div>
-          <div className="text-[13.5px] font-semibold text-[#0B1C30]">{school.name}</div>
-          <p className="text-[12.5px] text-[#64748B]">{school.address}</p>
+          <div className="text-[13.5px] font-semibold text-light-on-surface">{school.name}</div>
+          <p className="text-[12.5px] text-light-outline">{school.address}</p>
 
           <div className="flex flex-col gap-2 pt-2">
             {school.phone ? (
               <a
                 href={`tel:${school.phone}`}
-                className="min-h-[46px] px-4 rounded-xl bg-[#002550] hover:bg-[#123B70] text-white text-[13px] font-bold inline-flex items-center justify-center gap-2"
+                className="min-h-[46px] px-4 rounded-xl bg-[#002550] dark:bg-light-primary hover:opacity-90 text-white text-[13px] font-bold inline-flex items-center justify-center gap-2 transition-opacity"
               >
                 <Phone className="w-4 h-4" />
                 <span>Call School Desk ({school.phone})</span>
               </a>
             ) : (
-              <div className="text-[12.5px] text-[#64748B]">School phone not configured.</div>
+              <div className="text-[12.5px] text-light-outline">School phone not configured.</div>
             )}
 
             {school.email && (
               <a
                 href={`mailto:${school.email}`}
-                className="min-h-[44px] px-4 rounded-xl bg-[#F4F7FC] hover:bg-[#EFF4FF] border border-[#DCE9FF] text-[#002550] text-[13px] font-semibold inline-flex items-center justify-center gap-2"
+                className="min-h-[44px] px-4 rounded-xl bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant text-light-on-surface text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-colors"
               >
-                <Mail className="w-4 h-4 text-[#2563EB]" />
+                <Mail className="w-4 h-4 text-light-primary" />
                 <span>Email {school.email}</span>
               </a>
             )}
@@ -650,16 +650,16 @@ export const ParentEmergencyView: React.FC<ParentEmergencyViewProps> = ({
         </section>
 
         {/* Assigned Bus & Driver Contact */}
-        <section className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm flex flex-col gap-3">
-          <div className="flex items-center gap-2 text-[#002550]">
-            <Users className="w-5 h-5 text-[#10B981]" />
+        <section className="bg-light-surface rounded-2xl border border-light-outline-variant p-5 shadow-sm flex flex-col gap-3">
+          <div className="flex items-center gap-2 text-light-on-surface">
+            <Users className="w-5 h-5 text-success" />
             <h2 className="text-[16px] font-bold">{t('parent.emergency.assignedDriver')}</h2>
           </div>
-          <div className="text-[13.5px] font-semibold text-[#0B1C30]">
+          <div className="text-[13.5px] font-semibold text-light-on-surface">
             {activeDriver?.name || 'Driver Assignment Pending'}
           </div>
-          <div className="text-[12.5px] text-[#64748B]">
-            Bus: <strong className="font-mono text-[#0B1C30]">{activeBus?.reg || '—'}</strong>
+          <div className="text-[12.5px] text-light-outline">
+            Bus: <strong className="font-mono text-light-on-surface">{activeBus?.reg || '—'}</strong>
             {activeChild ? ` · Student: ${activeChild.name}` : ''}
           </div>
 
@@ -667,13 +667,13 @@ export const ParentEmergencyView: React.FC<ParentEmergencyViewProps> = ({
             {activeDriver?.phone ? (
               <a
                 href={`tel:${activeDriver.phone}`}
-                className="min-h-[46px] px-4 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-[13px] font-bold inline-flex items-center justify-center gap-2"
+                className="min-h-[46px] px-4 rounded-xl bg-success hover:opacity-90 text-white text-[13px] font-bold inline-flex items-center justify-center gap-2 transition-opacity"
               >
                 <Phone className="w-4 h-4" />
                 <span>Call Driver ({activeDriver.phone})</span>
               </a>
             ) : (
-              <div className="rounded-xl bg-[#F8FAFF] border border-[#E2E8F0] p-3 text-[12.5px] text-[#64748B]">
+              <div className="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-3 text-[12.5px] text-light-outline">
                 Direct driver phone number is not listed. Use the School Transport Desk button.
               </div>
             )}
@@ -681,9 +681,9 @@ export const ParentEmergencyView: React.FC<ParentEmergencyViewProps> = ({
             <button
               type="button"
               onClick={handleCopyLocation}
-              className="min-h-[44px] px-4 rounded-xl bg-[#F4F7FC] hover:bg-[#EFF4FF] border border-[#DCE9FF] text-[#002550] text-[13px] font-semibold inline-flex items-center justify-center gap-2"
+              className="min-h-[44px] px-4 rounded-xl bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant text-light-on-surface text-[13px] font-semibold inline-flex items-center justify-center gap-2 transition-colors"
             >
-              <Copy className="w-4 h-4 text-[#2563EB]" />
+              <Copy className="w-4 h-4 text-light-primary" />
               <span>Copy Live Bus Info &amp; Coordinates</span>
             </button>
           </div>
@@ -691,8 +691,8 @@ export const ParentEmergencyView: React.FC<ParentEmergencyViewProps> = ({
       </div>
 
       {authorizedList.length > 0 && (
-        <section className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm">
-          <h3 className="text-[14px] font-bold uppercase tracking-wider text-[#64748B] mb-3">
+        <section className="bg-light-surface rounded-2xl border border-light-outline-variant p-5 shadow-sm">
+          <h3 className="text-[14px] font-bold uppercase tracking-wider text-light-outline mb-3">
             Authorized Transport Emergency Numbers
           </h3>
           <div className="flex flex-wrap gap-2.5">
@@ -700,7 +700,7 @@ export const ParentEmergencyView: React.FC<ParentEmergencyViewProps> = ({
               <a
                 key={num}
                 href={`tel:${num}`}
-                className="min-h-[42px] px-4 rounded-xl bg-[#FEF2F2] hover:bg-[#FEE2E2] border border-[#FECACA] text-[#BA1A1A] font-mono text-[13px] font-bold inline-flex items-center gap-2"
+                className="min-h-[42px] px-4 rounded-xl bg-light-error-container hover:bg-light-error-container/80 border border-light-error/40 text-light-on-error-container font-mono text-[13px] font-bold inline-flex items-center gap-2 transition-colors"
               >
                 <Phone className="w-3.5 h-3.5" />
                 <span>{num}</span>

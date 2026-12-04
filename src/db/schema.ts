@@ -113,6 +113,7 @@ export const routes = pgTable('routes', {
   shortName: text('short_name').notNull(),
   name: text('name').notNull(),
   busId: integer('bus_id'),
+  optimizedOrderJson: text('optimized_order_json'),
   createdAt: timestamp('created_at').defaultNow(),
 });
 

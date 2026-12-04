@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useFleet } from '../context/FleetContext';
 import { SatelliteMapCanvas } from '../components/SatelliteMapCanvas';
+import { SmartVrpOptimizationPanel } from '../components/SmartVrpOptimizationPanel';
+import { vrpPlanToCombinedRoutePreview } from '../utils/vrpPreview';
 import {
   GpsStatusBadge,
   ProximityBadge,
@@ -23,6 +25,8 @@ import {
   CheckCircle2,
   Play,
   Navigation,
+  Sparkles,
+  Loader2,
 } from 'lucide-react';
 import type { Bus, CombinedBusRouteData } from '../types/fleet';
 
@@ -38,6 +42,11 @@ export const LiveTrackingPage: React.FC = () => {
     refreshGpsDevice,
     deleteBus,
     getCombinedBusRoute,
+    vrpOptimization,
+    vrpLoading,
+    vrpApplying,
+    optimizePickupRoutes,
+    applyOptimizedRoutes,
     confirmStudentPickup,
     confirmStudentDropOff,
     addTrip,
@@ -106,6 +115,8 @@ export const LiveTrackingPage: React.FC = () => {
   const [routeMode, setRouteMode] = useState<'pickup' | 'dropoff'>('pickup');
   const [loadingRoute, setLoadingRoute] = useState(false);
   const [confirmingKey, setConfirmingKey] = useState<string | null>(null);
+  const [vrpScope, setVrpScope] = useState<'fleet' | 'bus'>('fleet');
+  const [showOriginalOnMap, setShowOriginalOnMap] = useState<boolean>(true);
 
   useEffect(() => {
     if (activeSelection?.trip?.shift === 'Afternoon') {
@@ -180,9 +191,41 @@ export const LiveTrackingPage: React.FC = () => {
     getCombinedBusRoute,
   ]);
 
+  const activeVrpPlan =
+    vrpOptimization && routeMode === 'pickup'
+      ? vrpOptimization.busPlans.find(
+          (p) => p.busId === (activeSelection?.bus.id ?? selectedBusId)
+        ) ||
+        vrpOptimization.busPlans[0] ||
+        null
+      : null;
+
+  const effectiveMapRoute =
+    activeVrpPlan && routeMode === 'pickup'
+      ? vrpPlanToCombinedRoutePreview({
+          plan: activeVrpPlan,
+          baseRoute: combinedRoute,
+          school: state.school,
+        })
+      : combinedRoute;
+
+  const originalComparisonCoords =
+    routeMode === 'pickup'
+      ? activeVrpPlan?.originalRoute.coordinates ||
+        combinedRoute?.vrpSummary?.originalCoordinates ||
+        []
+      : [];
+
+  const handleRunOptimize = async () => {
+    setRouteMode('pickup');
+    const targetBus = activeSelection?.bus.id ?? selectedBusId ?? state.buses[0]?.id ?? null;
+    await optimizePickupRoutes(vrpScope, targetBus);
+    setShowOriginalOnMap(true);
+  };
+
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-light-surface/90 backdrop-blur-md border border-light-outline-variant rounded-lg px-5 py-4 shadow-2xs">
         <div>
           <h1 className="font-headline text-[24px] font-bold text-light-on-surface">
             Live Bus Tracking — {state.school.name}
@@ -193,7 +236,7 @@ export const LiveTrackingPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded border border-light-outline-variant bg-white p-0.5">
+          <div className="inline-flex rounded border border-light-outline-variant bg-light-surface p-0.5">
             <button
               type="button"
               onClick={() => setRouteMode('pickup')}
@@ -219,6 +262,19 @@ export const LiveTrackingPage: React.FC = () => {
           </div>
           <button
             type="button"
+            disabled={vrpLoading || state.buses.length === 0}
+            onClick={() => void handleRunOptimize()}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-light-primary text-white text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+          >
+            {vrpLoading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Sparkles className="w-4 h-4" />
+            )}
+            <span>{vrpLoading ? 'Optimizing...' : 'Optimize Route'}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => {
               setTrackError(null);
               setTrackOpen(true);
@@ -228,7 +284,7 @@ export const LiveTrackingPage: React.FC = () => {
             <Satellite className="w-4 h-4" />
             <span>Track Phone (Link + PIN)</span>
           </button>
-          <div className="inline-flex rounded border border-light-outline-variant bg-white p-0.5">
+          <div className="inline-flex rounded border border-light-outline-variant bg-light-surface p-0.5">
             <button
               type="button"
               onClick={() => setLayerMode('street')}
@@ -256,7 +312,7 @@ export const LiveTrackingPage: React.FC = () => {
             type="button"
             onClick={() => setZoom((z) => Math.min(1.8, +(z + 0.2).toFixed(1)))}
             aria-label="Zoom in"
-            className="inline-flex items-center justify-center w-9 h-9 rounded bg-white text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container"
+            className="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container"
           >
             <Plus className="w-4 h-4" />
           </button>
@@ -264,14 +320,14 @@ export const LiveTrackingPage: React.FC = () => {
             type="button"
             onClick={() => setZoom((z) => Math.max(1, +(z - 0.2).toFixed(1)))}
             aria-label="Zoom out"
-            className="inline-flex items-center justify-center w-9 h-9 rounded bg-white text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container"
+            className="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container"
           >
             <Minus className="w-4 h-4" />
           </button>
           <button
             type="button"
             onClick={() => setZoom(1)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-white text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container text-[13px] font-semibold"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded bg-light-surface text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container text-[13px] font-semibold"
           >
             <Maximize2 className="w-4 h-4" />
             <span>Fit Bus &amp; School</span>
@@ -280,7 +336,7 @@ export const LiveTrackingPage: React.FC = () => {
       </div>
 
       {/* Filter Strip */}
-      <div className="bg-white border border-light-outline-variant rounded-lg p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="bg-light-surface border border-light-outline-variant rounded-lg p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <label className="relative flex items-center">
           <Search className="w-4 h-4 text-light-outline absolute left-3 pointer-events-none" />
           <input
@@ -288,14 +344,14 @@ export const LiveTrackingPage: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search bus reg, driver, or route..."
-            className="w-full pl-9 pr-3 py-2 rounded border border-light-outline-variant bg-white text-[14px] text-light-on-surface placeholder:text-light-outline"
+            className="w-full pl-9 pr-3 py-2 rounded border border-light-outline-variant bg-light-surface text-[14px] text-light-on-surface placeholder:text-light-outline"
           />
         </label>
 
         <select
           value={routeFilter}
           onChange={(e) => setRouteFilter(e.target.value)}
-          className="rounded border border-light-outline-variant bg-white text-[14px] py-2 px-3"
+          className="rounded border border-light-outline-variant bg-light-surface text-[14px] py-2 px-3"
         >
           <option value="all">All Routes</option>
           {state.routes.map((r) => (
@@ -308,7 +364,7 @@ export const LiveTrackingPage: React.FC = () => {
         <select
           value={driverFilter}
           onChange={(e) => setDriverFilter(e.target.value)}
-          className="rounded border border-light-outline-variant bg-white text-[14px] py-2 px-3"
+          className="rounded border border-light-outline-variant bg-light-surface text-[14px] py-2 px-3"
         >
           <option value="all">All Drivers</option>
           {state.drivers.map((d) => (
@@ -321,7 +377,7 @@ export const LiveTrackingPage: React.FC = () => {
         <select
           value={gpsFilter}
           onChange={(e) => setGpsFilter(e.target.value)}
-          className="rounded border border-light-outline-variant bg-white text-[14px] py-2 px-3"
+          className="rounded border border-light-outline-variant bg-light-surface text-[14px] py-2 px-3"
         >
           <option value="all">All GPS States</option>
           <option value="ONLINE">ONLINE Only</option>
@@ -332,7 +388,7 @@ export const LiveTrackingPage: React.FC = () => {
 
       {/* Map + Selected Bus Inspector */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
-        <div className="xl:col-span-8 bg-white border border-light-outline-variant rounded-lg overflow-hidden flex flex-col">
+        <div className="xl:col-span-8 bg-light-surface border border-light-outline-variant rounded-lg overflow-hidden flex flex-col">
           <div className="relative flex-1 min-h-[540px]">
             <SatelliteMapCanvas
               mode={layerMode}
@@ -342,15 +398,17 @@ export const LiveTrackingPage: React.FC = () => {
                 bus: f.bus,
                 device: f.device!,
               }))}
-              selectedBusId={activeSelection?.bus.id ?? null}
-              combinedRoute={combinedRoute}
-              suppressDirectBusFallback={Boolean(activeSelection)}
+              selectedBusId={effectiveMapRoute?.busId ?? activeSelection?.bus.id ?? null}
+              combinedRoute={effectiveMapRoute}
+              originalRouteCoords={originalComparisonCoords}
+              showOriginalComparison={showOriginalOnMap && originalComparisonCoords.length >= 2}
+              suppressDirectBusFallback={Boolean(activeSelection || effectiveMapRoute)}
               onSelectBus={(id) => triggerFocusBus(id)}
               focusBusTrigger={focusBusTrigger}
               minHeightClass="min-h-[540px] h-full"
             />
             {filteredFleet.length === 0 && (
-              <div className="absolute bottom-4 left-4 z-[450] rounded bg-white/95 border border-light-outline-variant px-3.5 py-2 text-[13px] font-semibold text-light-on-surface shadow">
+              <div className="absolute bottom-4 left-4 z-[450] rounded bg-light-surface/95 border border-light-outline-variant px-3.5 py-2 text-[13px] font-semibold text-light-on-surface shadow">
                 No buses available for tracking
               </div>
             )}
@@ -376,7 +434,7 @@ export const LiveTrackingPage: React.FC = () => {
                 </span>
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-navy-sidebar" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#001229] dark:bg-light-primary border border-light-outline-variant" />
                 <span>{state.school.name} ({state.school.alertRadiusMeters}m zone)</span>
               </span>
             </div>
@@ -387,7 +445,7 @@ export const LiveTrackingPage: React.FC = () => {
         </div>
 
         {/* Right Inspector Sidebar */}
-        <aside className="xl:col-span-4 bg-white border border-light-outline-variant rounded-lg flex flex-col overflow-hidden">
+        <aside className="xl:col-span-4 bg-light-surface border border-light-outline-variant rounded-lg flex flex-col overflow-hidden">
           <div className="p-4 border-b border-light-outline-variant flex flex-col gap-2.5">
             <h2 className="font-title text-[15px] font-semibold text-light-on-surface">
               School Fleet ({filteredFleet.length})
@@ -408,7 +466,7 @@ export const LiveTrackingPage: React.FC = () => {
                       className={`w-full text-left p-2.5 rounded flex items-center justify-between gap-2 transition-colors ${
                         isActive
                           ? 'border-2 border-light-secondary bg-light-secondary-container/30'
-                          : 'border border-light-outline-variant bg-white hover:bg-light-surface-container-low'
+                          : 'border border-light-outline-variant bg-light-surface hover:bg-light-surface-container-low'
                       }`}
                     >
                       <div className="min-w-0">
@@ -465,7 +523,7 @@ export const LiveTrackingPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => triggerFocusBus(activeSelection.bus.id)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-outline-variant bg-white hover:bg-light-surface-container text-[12px] font-semibold text-light-on-surface"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container text-[12px] font-semibold text-light-on-surface"
                 >
                   <LocateFixed className="w-3.5 h-3.5 text-light-secondary" />
                   <span>Fit Bus &amp; School</span>
@@ -508,11 +566,15 @@ export const LiveTrackingPage: React.FC = () => {
                     Combined Route (OSRM)
                   </dt>
                   <dd className="font-mono text-[13px] text-light-on-surface font-semibold tabular-nums">
-                    {combinedRoute?.geometryStatus === 'ok' &&
-                    combinedRoute.totalDistanceMeters !== null
-                      ? `${(combinedRoute.totalDistanceMeters / 1000).toFixed(2)} km${
-                          combinedRoute.totalDurationSec
-                            ? ` (~${Math.max(1, Math.round(combinedRoute.totalDurationSec / 60))} min)`
+                    {effectiveMapRoute?.geometryStatus === 'ok' &&
+                    effectiveMapRoute.totalDistanceMeters !== null
+                      ? `${(effectiveMapRoute.totalDistanceMeters / 1000).toFixed(2)} km${
+                          effectiveMapRoute.totalDurationSec
+                            ? ` (~${Math.max(1, Math.round(effectiveMapRoute.totalDurationSec / 60))} min)`
+                            : ''
+                        }${
+                          effectiveMapRoute.estimatedArrivalTime
+                            ? ` · ETA ${effectiveMapRoute.estimatedArrivalTime}`
                             : ''
                         }`
                       : activeSelection.bus.distanceMeters !== null &&
@@ -560,18 +622,18 @@ export const LiveTrackingPage: React.FC = () => {
                   <div>
                     <h3 className="text-[13px] font-semibold text-light-on-surface">
                       {routeMode === 'dropoff' ? 'Combined Drop-Off Route' : 'Combined Pickup Route'} (
-                      {combinedRoute?.orderedStops.length ?? 0} Stops ·{' '}
-                      {combinedRoute?.stopGeofenceRadiusMeters ??
+                      {effectiveMapRoute?.orderedStops.length ?? 0} Stops ·{' '}
+                      {effectiveMapRoute?.stopGeofenceRadiusMeters ??
                         state.school.stopGeofenceRadiusMeters ??
                         50}
                       m Auto-Geofence)
                     </h3>
                     <p className="text-[11px] text-light-outline tabular-nums">
-                      {combinedRoute
-                        ? `${combinedRoute.completedStopsCount} / ${combinedRoute.orderedStops.length} stops completed · ${
+                      {effectiveMapRoute
+                        ? `${effectiveMapRoute.completedStopsCount} / ${effectiveMapRoute.orderedStops.length} stops completed · ${
                             routeMode === 'dropoff'
-                              ? `${combinedRoute.droppedOffStudentCount ?? 0} / ${combinedRoute.validAssignedStudents} dropped off`
-                              : `${combinedRoute.pickedUpStudentCount} / ${combinedRoute.validAssignedStudents} picked up`
+                              ? `${effectiveMapRoute.droppedOffStudentCount ?? 0} / ${effectiveMapRoute.validAssignedStudents} dropped off`
+                              : `${effectiveMapRoute.pickedUpStudentCount} / ${effectiveMapRoute.validAssignedStudents} picked up`
                           }`
                         : loadingRoute
                         ? 'Optimizing stop order...'
@@ -602,7 +664,7 @@ export const LiveTrackingPage: React.FC = () => {
                   )}
                 </div>
 
-                {combinedRoute && (
+                {effectiveMapRoute && (
                   <div className="grid grid-cols-2 gap-2 text-[11px] tabular-nums">
                     <button
                       type="button"
@@ -615,7 +677,7 @@ export const LiveTrackingPage: React.FC = () => {
                     >
                       <div className="font-semibold text-light-outline">Pickup Progress</div>
                       <div className="font-mono font-bold text-success">
-                        {combinedRoute.pickedUpStudentCount} / {combinedRoute.validAssignedStudents} Picked Up
+                        {effectiveMapRoute.pickedUpStudentCount} / {effectiveMapRoute.validAssignedStudents} Picked Up
                       </div>
                     </button>
                     <button
@@ -629,26 +691,26 @@ export const LiveTrackingPage: React.FC = () => {
                     >
                       <div className="font-semibold text-light-outline">Drop-Off Progress</div>
                       <div className="font-mono font-bold text-light-secondary">
-                        {combinedRoute.droppedOffStudentCount ?? 0} / {combinedRoute.validAssignedStudents} Dropped Off
+                        {effectiveMapRoute.droppedOffStudentCount ?? 0} / {effectiveMapRoute.validAssignedStudents} Dropped Off
                       </div>
                     </button>
                   </div>
                 )}
 
-                {combinedRoute?.optimizationMessage && (
+                {effectiveMapRoute?.optimizationMessage && (
                   <div className="rounded border border-warning/40 bg-warning-container/60 text-on-warning-container p-2.5 flex items-start gap-2 text-[11px]">
                     <AlertTriangle className="w-3.5 h-3.5 text-warning shrink-0 mt-0.5" />
-                    <span>{combinedRoute.optimizationMessage}</span>
+                    <span>{effectiveMapRoute.optimizationMessage}</span>
                   </div>
                 )}
 
-                {combinedRoute && combinedRoute.excludedStudents.length > 0 && (
+                {effectiveMapRoute && effectiveMapRoute.excludedStudents.length > 0 && (
                   <div className="rounded border border-light-error/40 bg-light-error-container/50 text-light-on-error-container p-2.5 flex flex-col gap-1 text-[11px]">
                     <div className="flex items-center justify-between gap-2 font-semibold">
                       <span className="inline-flex items-center gap-1">
                         <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                         <span>
-                          {combinedRoute.excludedStudents.length} student(s) excluded (invalid coordinates)
+                          {effectiveMapRoute.excludedStudents.length} student(s) excluded (invalid coordinates)
                         </span>
                       </span>
                       <button
@@ -660,7 +722,7 @@ export const LiveTrackingPage: React.FC = () => {
                       </button>
                     </div>
                     <ul className="list-disc pl-4">
-                      {combinedRoute.excludedStudents.map((ex) => (
+                      {effectiveMapRoute.excludedStudents.map((ex) => (
                         <li key={ex.studentId}>
                           {ex.name} ({ex.admissionNo}): {ex.reason}
                         </li>
@@ -669,30 +731,30 @@ export const LiveTrackingPage: React.FC = () => {
                   </div>
                 )}
 
-                {combinedRoute && (
+                {effectiveMapRoute && (
                   <div className="rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2 flex items-center justify-between gap-2 text-[12px]">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-light-on-surface">
                       <Navigation className="w-3.5 h-3.5 text-light-secondary shrink-0" />
                       <span>
                         {(() => {
-                          const arrivedStop = combinedRoute.orderedStops.find(
+                          const arrivedStop = effectiveMapRoute.orderedStops.find(
                             (s) => s.stopStatus === 'ARRIVED'
                           );
                           const activeTarget =
                             arrivedStop ||
                             (routeMode === 'dropoff'
-                              ? combinedRoute.nextDropOffStop
-                              : combinedRoute.nextStop);
+                              ? effectiveMapRoute.nextDropOffStop
+                              : effectiveMapRoute.nextStop);
                           if (arrivedStop) {
                             return `Arrived at Stop #${arrivedStop.order} (${arrivedStop.label})${
                               arrivedStop.arrivedAt ? ` · ${arrivedStop.arrivedAt}` : ''
                             }`;
                           }
-                          if (combinedRoute.allStopsCompleted) {
+                          if (effectiveMapRoute.allStopsCompleted) {
                             return routeMode === 'dropoff'
                               ? 'All drop-off stops completed — Route complete'
-                              : combinedRoute.destinationArrivedAt
-                              ? `All stops completed · Arrived at ${state.school.name} (${combinedRoute.destinationArrivedAt})`
+                              : effectiveMapRoute.destinationArrivedAt
+                              ? `All stops completed · Arrived at ${state.school.name} (${effectiveMapRoute.destinationArrivedAt})`
                               : `All pickup stops completed — Continuing to ${state.school.name}`;
                           }
                           if (activeTarget) {
@@ -707,11 +769,15 @@ export const LiveTrackingPage: React.FC = () => {
                       </span>
                     </span>
                     <span className="font-mono text-[10px] text-light-outline shrink-0">
-                      {combinedRoute.optimizationStatus === 'osrm_trip'
+                      {activeVrpPlan && routeMode === 'pickup' && !activeVrpPlan.alreadyApplied
+                        ? 'VRP Preview'
+                        : effectiveMapRoute.optimizationStatus === 'vrp_applied'
+                        ? 'VRP Optimized'
+                        : effectiveMapRoute.optimizationStatus === 'osrm_trip'
                         ? 'OSRM Optimized'
-                        : combinedRoute.optimizationStatus === 'fallback_nearest_neighbor'
+                        : effectiveMapRoute.optimizationStatus === 'fallback_nearest_neighbor'
                         ? 'Fallback Order'
-                        : combinedRoute.optimizationStatus === 'single_stop'
+                        : effectiveMapRoute.optimizationStatus === 'single_stop'
                         ? '1 Stop'
                         : 'Direct'}
                     </span>
@@ -719,8 +785,8 @@ export const LiveTrackingPage: React.FC = () => {
                 )}
 
                 <ol className="flex flex-col gap-2 text-[12px]">
-                  {combinedRoute?.busStartLocation && (
-                    <li className="p-2 rounded border border-light-outline-variant bg-white flex items-center justify-between gap-2">
+                  {effectiveMapRoute?.busStartLocation && (
+                    <li className="p-2 rounded border border-light-outline-variant bg-light-surface flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 font-medium text-light-on-surface">
                         <span className="w-5 h-5 rounded-full bg-slate-700 text-white text-[10px] font-bold inline-flex items-center justify-center">
                           B
@@ -728,14 +794,14 @@ export const LiveTrackingPage: React.FC = () => {
                         <span>Bus Starting Location</span>
                       </span>
                       <span className="font-mono text-[11px] text-light-outline tabular-nums">
-                        {combinedRoute.busStartLocation.lat.toFixed(4)},{' '}
-                        {combinedRoute.busStartLocation.lng.toFixed(4)}
+                        {effectiveMapRoute.busStartLocation.lat.toFixed(4)},{' '}
+                        {effectiveMapRoute.busStartLocation.lng.toFixed(4)}
                       </span>
                     </li>
                   )}
 
-                  {combinedRoute && combinedRoute.orderedStops.length > 0 ? (
-                    combinedRoute.orderedStops.map((stop) => {
+                  {effectiveMapRoute && effectiveMapRoute.orderedStops.length > 0 ? (
+                    effectiveMapRoute.orderedStops.map((stop) => {
                       const isDropOff = routeMode === 'dropoff';
                       const stopStatus = stop.stopStatus;
                       const isArrived = stopStatus === 'ARRIVED';
@@ -743,8 +809,8 @@ export const LiveTrackingPage: React.FC = () => {
                       const isApproaching = stopStatus === 'APPROACHING';
                       const isNext =
                         (isDropOff
-                          ? combinedRoute.nextDropOffStop?.stopKey
-                          : combinedRoute.nextStop?.stopKey) === stop.stopKey;
+                          ? effectiveMapRoute.nextDropOffStop?.stopKey
+                          : effectiveMapRoute.nextStop?.stopKey) === stop.stopKey;
                       const isActiveTrip = activeSelection.trip?.status === 'ACTIVE';
                       return (
                         <li
@@ -756,7 +822,7 @@ export const LiveTrackingPage: React.FC = () => {
                               ? 'border-success/40 bg-success/5'
                               : isNext || isApproaching
                               ? 'border-light-secondary bg-light-secondary-container/20'
-                              : 'border-light-outline-variant bg-white'
+                              : 'border-light-outline-variant bg-light-surface'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2">
@@ -891,11 +957,15 @@ export const LiveTrackingPage: React.FC = () => {
                           : `Final Destination: ${state.school.name}`}
                       </span>
                     </span>
-                    {combinedRoute?.destinationArrivedAt && (
+                    {effectiveMapRoute?.destinationArrivedAt ? (
                       <span className="font-mono text-[10px] text-success shrink-0">
-                        Arrived {combinedRoute.destinationArrivedAt}
+                        Arrived {effectiveMapRoute.destinationArrivedAt}
                       </span>
-                    )}
+                    ) : effectiveMapRoute?.estimatedArrivalTime && routeMode === 'pickup' ? (
+                      <span className="font-mono text-[10px] text-light-primary shrink-0">
+                        ETA {effectiveMapRoute.estimatedArrivalTime}
+                      </span>
+                    ) : null}
                   </li>
                 </ol>
               </div>
@@ -903,6 +973,22 @@ export const LiveTrackingPage: React.FC = () => {
           )}
         </aside>
       </div>
+
+      <SmartVrpOptimizationPanel
+        buses={state.buses}
+        selectedBusId={activeSelection?.bus.id ?? selectedBusId ?? state.buses[0]?.id ?? null}
+        onSelectBus={(busId) => setSelectedBusId(busId)}
+        scope={vrpScope}
+        onChangeScope={setVrpScope}
+        vrpOptimization={vrpOptimization}
+        vrpLoading={vrpLoading}
+        vrpApplying={vrpApplying}
+        showOriginalOnMap={showOriginalOnMap}
+        onToggleOriginalOnMap={() => setShowOriginalOnMap((v) => !v)}
+        onRunOptimize={() => void handleRunOptimize()}
+        onApplyPlan={(plans) => void applyOptimizedRoutes(plans)}
+        schoolName={state.school.name}
+      />
 
       <Modal
         open={trackOpen}

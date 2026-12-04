@@ -14,6 +14,7 @@ import type { ParentScreenId } from './parentTypes';
 import { useLanguage, type TranslationKey } from '../../context/LanguageContext';
 import { LanguageSelector } from '../LanguageSelector';
 import { PWAInstallButton } from '../PWAInstallButton';
+import { ThemeToggle } from '../ThemeToggle';
 
 interface ParentBottomNavProps {
   activeScreen: ParentScreenId;
@@ -43,14 +44,14 @@ export const ParentBottomNav: React.FC<ParentBottomNavProps> = ({
   return (
     <nav
       aria-label="Parent mobile navigation"
-      className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-white/95 backdrop-blur-xl border-t border-[#E2E8F0] shadow-[0_-6px_24px_rgba(18,59,112,0.08)] app-safe-bottom"
+      className="lg:hidden fixed bottom-0 inset-x-0 z-50 bg-light-surface/95 backdrop-blur-xl border-t border-light-outline-variant shadow-[0_-6px_24px_rgba(18,59,112,0.08)] dark:shadow-[0_-6px_24px_rgba(0,0,0,0.4)] app-safe-bottom"
     >
       <div className="max-w-lg mx-auto h-16 px-2 grid grid-cols-5 items-center">
         <button
           type="button"
           onClick={() => onSelectScreen('dashboard')}
           className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
-            isHomeActive ? 'text-[#002550] font-bold' : 'text-[#64748B] font-medium'
+            isHomeActive ? 'text-light-primary font-bold' : 'text-light-outline font-medium'
           }`}
         >
           <Home className="w-5 h-5" />
@@ -61,7 +62,7 @@ export const ParentBottomNav: React.FC<ParentBottomNavProps> = ({
           type="button"
           onClick={() => onSelectScreen('children')}
           className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
-            isChildrenActive ? 'text-[#002550] font-bold' : 'text-[#64748B] font-medium'
+            isChildrenActive ? 'text-light-primary font-bold' : 'text-light-outline font-medium'
           }`}
         >
           <Users className="w-5 h-5" />
@@ -75,8 +76,8 @@ export const ParentBottomNav: React.FC<ParentBottomNavProps> = ({
             onClick={() => onSelectScreen('live-tracking')}
             className={`relative w-12 h-12 rounded-full flex items-center justify-center text-white shadow-[0_8px_20px_rgba(37,99,235,0.38)] transition-transform active:scale-95 ${
               isTrackActive
-                ? 'bg-[#002550] ring-4 ring-[#DBEAFE]'
-                : 'bg-[#2563EB] hover:bg-[#1D4ED8]'
+                ? 'bg-[#002550] dark:bg-light-primary ring-4 ring-light-primary/25'
+                : 'bg-light-primary hover:bg-light-primary-container'
             }`}
           >
             {isLiveGpsOnline && (
@@ -86,7 +87,7 @@ export const ParentBottomNav: React.FC<ParentBottomNavProps> = ({
           </button>
           <span
             className={`text-[10.5px] leading-none mt-1 ${
-              isTrackActive ? 'text-[#002550] font-bold' : 'text-[#475569] font-semibold'
+              isTrackActive ? 'text-light-primary font-bold' : 'text-light-outline font-semibold'
             }`}
           >
             {t('parent.nav.liveTrack')}
@@ -97,13 +98,13 @@ export const ParentBottomNav: React.FC<ParentBottomNavProps> = ({
           type="button"
           onClick={() => onSelectScreen('notifications')}
           className={`relative min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
-            isAlertsActive ? 'text-[#002550] font-bold' : 'text-[#64748B] font-medium'
+            isAlertsActive ? 'text-light-primary font-bold' : 'text-light-outline font-medium'
           }`}
         >
           <div className="relative">
             <Bell className="w-5 h-5" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-[#BA1A1A] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+              <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-light-error text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
@@ -115,7 +116,7 @@ export const ParentBottomNav: React.FC<ParentBottomNavProps> = ({
           type="button"
           onClick={() => onSelectScreen('profile')}
           className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
-            isProfileActive ? 'text-[#002550] font-bold' : 'text-[#64748B] font-medium'
+            isProfileActive ? 'text-light-primary font-bold' : 'text-light-outline font-medium'
           }`}
         >
           <User className="w-5 h-5" />
@@ -173,33 +174,36 @@ export const ParentDesktopSidebar: React.FC<ParentDesktopSidebarProps> = ({
   return (
     <aside
       aria-label="Parent Portal navigation"
-      className="hidden lg:flex flex-col w-[330px] shrink-0 sticky top-6 self-start bg-white rounded-3xl border border-[#E2E8F0] shadow-[0_8px_24px_rgba(18,59,112,0.06)] p-5 gap-5"
+      className="hidden lg:flex flex-col w-[330px] shrink-0 sticky top-6 self-start bg-light-surface rounded-3xl border border-light-outline-variant shadow-[0_8px_24px_rgba(18,59,112,0.06)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.35)] p-5 gap-5"
     >
       {/* Brand Header */}
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-bold tracking-wider uppercase text-[#2563EB]">
+          <span className="text-[11px] font-bold tracking-wider uppercase text-light-primary">
             {t('parent.portalLabel')}
           </span>
-          <LanguageSelector variant="parent-pill" />
+          <div className="flex items-center gap-1.5">
+            <ThemeToggle variant="parent" />
+            <LanguageSelector variant="parent-pill" />
+          </div>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[20px] font-bold text-[#0B1C30] leading-tight">
+          <h2 className="text-[20px] font-bold text-light-on-surface leading-tight">
             {t('parent.appTitle')}
           </h2>
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#64748B]">
-            <BusIcon className="w-3.5 h-3.5 text-[#123B70]" />
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-light-outline">
+            <BusIcon className="w-3.5 h-3.5 text-light-primary" />
             <span>NEXVIA</span>
           </span>
         </div>
-        <p className="text-[12.5px] text-[#43474F] leading-snug">
+        <p className="text-[12.5px] text-light-outline leading-snug">
           Live student transit tracking and guardian notifications for {schoolName}.
         </p>
       </div>
 
       {/* Screen Switcher Grid */}
       <div>
-        <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B] mb-2">
+        <div className="text-[10.5px] font-bold uppercase tracking-wider text-light-outline mb-2">
           {t('parent.screensLabel')}
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -212,12 +216,12 @@ export const ParentDesktopSidebar: React.FC<ParentDesktopSidebarProps> = ({
                 onClick={() => onSelectScreen(item.id)}
                 className={`min-h-[42px] px-2.5 py-2 rounded-xl text-left text-[12px] font-semibold transition-colors flex items-center justify-between gap-1 border ${
                   isActive
-                    ? 'bg-[#002550] text-white border-[#002550] shadow-sm'
-                    : 'bg-[#F8FAFF] text-[#0B1C30] border-[#E2E8F0] hover:bg-[#EFF4FF] hover:border-[#BFDBFE]'
+                    ? 'bg-[#002550] dark:bg-light-primary text-white border-[#002550] dark:border-light-primary shadow-sm'
+                    : 'bg-light-surface-container-low text-light-on-surface border-light-outline-variant hover:bg-light-surface-container hover:border-light-primary/40'
                 }`}
               >
                 <span className="truncate">
-                  <span className={`mr-1 font-mono text-[10.5px] ${isActive ? 'text-[#93C5FD]' : 'text-[#64748B]'}`}>
+                  <span className={`mr-1 font-mono text-[10.5px] ${isActive ? 'text-blue-200' : 'text-light-outline'}`}>
                     {item.num}
                   </span>
                   {t(item.labelKey)}
@@ -225,7 +229,7 @@ export const ParentDesktopSidebar: React.FC<ParentDesktopSidebarProps> = ({
                 {item.id === 'notifications' && unreadCount > 0 && (
                   <span
                     className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
-                      isActive ? 'bg-white text-[#002550]' : 'bg-[#BA1A1A] text-white'
+                      isActive ? 'bg-white text-[#002550]' : 'bg-light-error text-white'
                     }`}
                   >
                     {unreadCount}
@@ -238,39 +242,39 @@ export const ParentDesktopSidebar: React.FC<ParentDesktopSidebarProps> = ({
       </div>
 
       {/* Live Telemetry Source Box */}
-      <div className="rounded-2xl bg-[#F4F7FC] border border-[#DCE9FF] p-3.5 flex flex-col gap-2">
+      <div className="rounded-2xl bg-light-surface-container-low border border-light-outline-variant p-3.5 flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B]">
+          <span className="text-[10.5px] font-bold uppercase tracking-wider text-light-outline">
             Live Telemetry Source
           </span>
-          <Radio className={`w-3.5 h-3.5 ${socketConnected ? 'text-[#10B981]' : 'text-[#F59E0B]'}`} />
+          <Radio className={`w-3.5 h-3.5 ${socketConnected ? 'text-success' : 'text-warning'}`} />
         </div>
         <div className="flex items-center justify-between text-[12px]">
-          <span className="text-[#43474F]">Map Engine</span>
-          <span className="font-semibold text-[#0B1C30]">Leaflet · OSM / Satellite</span>
+          <span className="text-light-outline">Map Engine</span>
+          <span className="font-semibold text-light-on-surface">Leaflet · OSM / Satellite</span>
         </div>
         <div className="flex items-center justify-between text-[12px]">
-          <span className="text-[#43474F]">Active Feed</span>
+          <span className="text-light-outline">Active Feed</span>
           <span className="font-bold text-[11px] tracking-wide uppercase tabular-nums">
-            <span className={socketConnected ? 'text-[#2563EB]' : 'text-[#D97706]'}>
+            <span className={socketConnected ? 'text-light-primary' : 'text-warning'}>
               {socketConnected ? 'SOCKET LIVE' : 'RECONNECTING'}
             </span>
-            <span className="text-[#94A3B8] mx-1">·</span>
-            <span className={isLiveGpsOnline ? 'text-[#10B981]' : 'text-[#BA1A1A]'}>
+            <span className="text-light-outline mx-1">·</span>
+            <span className={isLiveGpsOnline ? 'text-success' : 'text-light-error'}>
               {isLiveGpsOnline ? 'GPS ONLINE' : 'GPS OFFLINE'}
             </span>
           </span>
         </div>
-        <p className="text-[11px] text-[#64748B] leading-snug pt-1 border-t border-[#E2E8F0]">
+        <p className="text-[11px] text-light-outline leading-snug pt-1 border-t border-light-outline-variant">
           Coordinates stream from the bus REAL TRACKER unit via Socket.IO in real time.
         </p>
       </div>
 
       {/* Active Student Context Switcher */}
-      <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#E2E8F0]">
+      <div className="flex items-center justify-between gap-2 pt-1 border-t border-light-outline-variant">
         <div className="min-w-0">
-          <div className="text-[10.5px] font-semibold text-[#64748B]">{t('parent.activeStudentContext')}</div>
-          <div className="text-[12.5px] font-bold text-[#0B1C30] truncate">
+          <div className="text-[10.5px] font-semibold text-light-outline">{t('parent.activeStudentContext')}</div>
+          <div className="text-[12.5px] font-bold text-light-on-surface truncate">
             {activeChild ? activeChild.name : 'No students linked'}
             {activeBusReg ? ` · ${activeBusReg}` : ''}
           </div>
@@ -286,8 +290,8 @@ export const ParentDesktopSidebar: React.FC<ParentDesktopSidebarProps> = ({
                   onClick={() => onSelectChild(stu)}
                   className={`px-2.5 py-1.5 rounded-lg text-[11.5px] font-semibold transition-colors ${
                     selected
-                      ? 'bg-[#002550] text-white'
-                      : 'bg-[#EFF4FF] text-[#123B70] hover:bg-[#DCE9FF]'
+                      ? 'bg-[#002550] dark:bg-light-primary text-white'
+                      : 'bg-light-secondary-container text-light-on-secondary-container hover:bg-light-primary/20'
                   }`}
                 >
                   {stu.name.split(' ')[0]}
@@ -303,7 +307,7 @@ export const ParentDesktopSidebar: React.FC<ParentDesktopSidebarProps> = ({
         <button
           type="button"
           onClick={onLogout}
-          className="w-full min-h-[44px] rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#FEF2F2] hover:border-[#FECACA] hover:text-[#BA1A1A] text-[#43474F] text-[12.5px] font-semibold flex items-center justify-center gap-2 transition-colors"
+          className="w-full min-h-[44px] rounded-xl border border-light-outline-variant bg-light-surface hover:bg-light-error-container/60 hover:border-light-error/40 hover:text-light-error text-light-on-surface text-[12.5px] font-semibold flex items-center justify-center gap-2 transition-colors"
         >
           <LogOut className="w-4 h-4" />
           <span>{t('parent.switchAccountLogout')}</span>

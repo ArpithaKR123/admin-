@@ -6,6 +6,8 @@ import type { ActiveChildContext, ParentScreenId } from '../components/parent/pa
 import { ParentBottomNav, ParentDesktopSidebar } from '../components/parent/ParentNavigation';
 import { LanguageSelector } from '../components/LanguageSelector';
 import { PWAInstallButton } from '../components/PWAInstallButton';
+import { ThemedPageBackdrop } from '../components/ThemedPageBackdrop';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { ParentHomeDashboard, ParentSplashView } from '../components/parent/ParentHomeDashboard';
 import { ParentLiveTrackingView } from '../components/parent/ParentLiveTrackingView';
 import {
@@ -280,8 +282,9 @@ export const ParentPortalPage: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#F4F7FC] text-[#0B1C30]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-24 lg:pb-10 flex flex-col lg:flex-row gap-6 items-start">
+    <div className="relative min-h-screen text-light-on-surface transition-colors duration-300">
+      <ThemedPageBackdrop />
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-24 lg:pb-10 flex flex-col lg:flex-row gap-6 items-start">
         <ParentDesktopSidebar
           activeScreen={activeScreen}
           onSelectScreen={setActiveScreen}
@@ -297,11 +300,12 @@ export const ParentPortalPage: React.FC = () => {
         />
 
         <main className="w-full flex-1 min-w-0">
-          <div className="lg:hidden flex items-center justify-between gap-2 mb-3 bg-white rounded-2xl border border-[#E2E8F0] px-3.5 py-2 shadow-xs">
-            <span className="text-[12px] font-bold text-[#002550] truncate">
+          <div className="lg:hidden flex items-center justify-between gap-2 mb-3 bg-light-surface/95 backdrop-blur-md rounded-2xl border border-light-outline-variant px-3.5 py-2 shadow-xs">
+            <span className="text-[12px] font-bold text-light-on-surface truncate">
               NEXVIA · {state.school.name}
             </span>
             <div className="flex items-center gap-1.5 shrink-0">
+              <ThemeToggle variant="parent" />
               <PWAInstallButton variant="header" label="Install" />
               <LanguageSelector variant="parent-pill" />
             </div>
@@ -481,7 +485,7 @@ export const ParentPortalPage: React.FC = () => {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-50 bg-[#002550] text-white px-4 py-2.5 rounded-xl shadow-lg border border-white/15 text-[13px] font-medium max-w-md"
+          className="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-50 bg-[#0F2744] dark:bg-light-surface-container-high text-white px-4 py-2.5 rounded-xl shadow-lg border border-white/15 dark:border-light-outline-variant text-[13px] font-medium max-w-md"
         >
           {toastMessage}
         </div>

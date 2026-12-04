@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { useFleet } from '../context/FleetContext';
 import { useLanguage } from '../context/LanguageContext';
 import { SatelliteMapCanvas } from '../components/SatelliteMapCanvas';
+import { SmartVrpOptimizationPanel } from '../components/SmartVrpOptimizationPanel';
 import { GpsStatusBadge, ProximityBadge, TripStatusBadge } from '../components/StatusBadge';
+import { vrpPlanToCombinedRoutePreview } from '../utils/vrpPreview';
 import {
   Bus as BusIcon,
   Route as RouteIcon,
@@ -19,6 +21,8 @@ import {
   ArrowUpRight,
   ArrowDownLeft,
   FileBarChart,
+  Loader2,
+  Sparkles,
 } from 'lucide-react';
 import type { CombinedBusRouteData } from '../types/fleet';
 
@@ -29,11 +33,18 @@ export const AdminDashboardPage: React.FC = () => {
     selectedBusId,
     setSelectedBusId,
     getCombinedBusRoute,
+    vrpOptimization,
+    vrpLoading,
+    vrpApplying,
+    optimizePickupRoutes,
+    applyOptimizedRoutes,
     fleetRevision,
   } = useFleet();
   const { t } = useLanguage();
   const [combinedRoute, setCombinedRoute] = useState<CombinedBusRouteData | null>(null);
   const [routeMode, setRouteMode] = useState<'pickup' | 'dropoff'>('pickup');
+  const [vrpScope, setVrpScope] = useState<'fleet' | 'bus'>('fleet');
+  const [showOriginalOnMap, setShowOriginalOnMap] = useState<boolean>(true);
 
   const school = state?.school!;
   const buses = state?.buses || [];
@@ -139,9 +150,39 @@ export const AdminDashboardPage: React.FC = () => {
 
   if (!state) return null;
 
+  const activeVrpPlan =
+    vrpOptimization && routeMode === 'pickup'
+      ? vrpOptimization.busPlans.find((p) => p.busId === (inspected?.bus.id ?? selectedBusId)) ||
+        vrpOptimization.busPlans[0] ||
+        null
+      : null;
+
+  const effectiveMapRoute =
+    activeVrpPlan && routeMode === 'pickup'
+      ? vrpPlanToCombinedRoutePreview({
+          plan: activeVrpPlan,
+          baseRoute: combinedRoute,
+          school,
+        })
+      : combinedRoute;
+
+  const originalComparisonCoords =
+    routeMode === 'pickup'
+      ? activeVrpPlan?.originalRoute.coordinates ||
+        combinedRoute?.vrpSummary?.originalCoordinates ||
+        []
+      : [];
+
+  const handleRunOptimize = async () => {
+    setRouteMode('pickup');
+    const targetBus = inspected?.bus.id ?? selectedBusId ?? buses[0]?.id ?? null;
+    await optimizePickupRoutes(vrpScope, targetBus);
+    setShowOriginalOnMap(true);
+  };
+
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-light-surface/90 backdrop-blur-md border border-light-outline-variant rounded-lg px-5 py-4 shadow-2xs">
         <div>
           <h1 className="font-headline text-[24px] font-bold text-light-on-surface">
             {school.name} — {t('admin.dash.fleetOperations')}
@@ -150,11 +191,24 @@ export const AdminDashboardPage: React.FC = () => {
             Live REAL TRACKER telemetry, bus-to-school OSRM routes, and automatic {school.alertRadiusMeters}m arrival alerts
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            disabled={vrpLoading || buses.length === 0}
+            onClick={() => void handleRunOptimize()}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded bg-light-primary text-white text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+          >
+            {vrpLoading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Sparkles className="w-4 h-4" />
+            )}
+            <span>{vrpLoading ? 'Optimizing...' : 'Optimize Route'}</span>
+          </button>
           <button
             type="button"
             onClick={() => setCurrentPage('school-settings')}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded bg-white text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container text-[13px] font-semibold transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded bg-light-surface text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0"
           >
             <MapPin className="w-4 h-4" />
             <span>{t('admin.nav.schoolSettings')}</span>
@@ -162,7 +216,7 @@ export const AdminDashboardPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setCurrentPage('live-tracking')}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded bg-light-primary text-white hover:bg-light-primary-container text-[13px] font-semibold transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded bg-light-primary text-white hover:bg-light-primary-container text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0"
           >
             <MapIcon className="w-4 h-4" />
             <span>{t('admin.dash.openLiveMap')}</span>
@@ -172,7 +226,7 @@ export const AdminDashboardPage: React.FC = () => {
 
       {/* Single-School Arrival & Fleet KPIs */}
       <section aria-label="Fleet KPIs" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-4">
-        <article className="bg-white border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
+        <article className="bg-light-surface border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
           <header className="flex items-center justify-between">
             <span className="text-[12px] font-semibold text-light-outline">{t('admin.dash.totalBuses')}</span>
             <BusIcon className="w-4 h-4 text-amber-accent" />
@@ -187,7 +241,7 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         </article>
 
-        <article className="bg-white border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
+        <article className="bg-light-surface border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
           <header className="flex items-center justify-between">
             <span className="text-[12px] font-semibold text-light-outline">{t('admin.dash.totalStudents')}</span>
             <Satellite className="w-4 h-4 text-light-primary" />
@@ -202,7 +256,7 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         </article>
 
-        <article className="bg-white border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
+        <article className="bg-light-surface border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
           <header className="flex items-center justify-between">
             <span className="text-[12px] font-semibold text-light-outline">{t('admin.dash.activeTrips')}</span>
             <RouteIcon className="w-4 h-4 text-success" />
@@ -217,7 +271,7 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         </article>
 
-        <article className="bg-white border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
+        <article className="bg-light-surface border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
           <header className="flex items-center justify-between">
             <span className="text-[12px] font-semibold text-light-outline">{t('admin.dash.approachingSchool')}</span>
             <Navigation className="w-4 h-4 text-light-secondary" />
@@ -230,7 +284,7 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         </article>
 
-        <article className="bg-white border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
+        <article className="bg-light-surface border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
           <header className="flex items-center justify-between">
             <span className="text-[12px] font-semibold text-light-outline">{t('admin.dash.nearSchool')}</span>
             <Bell className="w-4 h-4 text-warning" />
@@ -243,7 +297,7 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         </article>
 
-        <article className="bg-white border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
+        <article className="bg-light-surface border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
           <header className="flex items-center justify-between">
             <span className="text-[12px] font-semibold text-light-outline">{t('admin.dash.arrivedAtSchool')}</span>
             <CheckCircle2 className="w-4 h-4 text-success" />
@@ -256,7 +310,7 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
         </article>
 
-        <article className="bg-white border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
+        <article className="bg-light-surface border border-light-outline-variant rounded-lg p-4 flex flex-col gap-1.5">
           <header className="flex items-center justify-between">
             <span className="text-[12px] font-semibold text-light-outline">{t('admin.dash.gpsDevices')}</span>
             {offlineDevices > 0 ? (
@@ -303,7 +357,7 @@ export const AdminDashboardPage: React.FC = () => {
         aria-label="Pickup Drop-Off and Fleet Summary"
         className="grid grid-cols-1 lg:grid-cols-12 gap-4"
       >
-        <article className="lg:col-span-4 bg-white border border-light-outline-variant rounded-lg p-5 flex flex-col gap-3">
+        <article className="lg:col-span-4 bg-light-surface border border-light-outline-variant rounded-lg p-5 flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ArrowUpRight className="w-4 h-4 text-success" />
@@ -327,7 +381,7 @@ export const AdminDashboardPage: React.FC = () => {
           </p>
         </article>
 
-        <article className="lg:col-span-4 bg-white border border-light-outline-variant rounded-lg p-5 flex flex-col gap-3">
+        <article className="lg:col-span-4 bg-light-surface border border-light-outline-variant rounded-lg p-5 flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ArrowDownLeft className="w-4 h-4 text-light-secondary" />
@@ -351,7 +405,7 @@ export const AdminDashboardPage: React.FC = () => {
           </p>
         </article>
 
-        <article className="lg:col-span-4 bg-white border border-light-outline-variant rounded-lg p-5 flex flex-col gap-2.5">
+        <article className="lg:col-span-4 bg-light-surface border border-light-outline-variant rounded-lg p-5 flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-title text-[15px] font-semibold text-light-on-surface">
               Whole Operations Overview
@@ -386,7 +440,7 @@ export const AdminDashboardPage: React.FC = () => {
 
       {/* All-Buses Live Map + Selected Bus Telemetry Inspector + Arrival Notifications */}
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
-        <article className="xl:col-span-8 bg-white border border-light-outline-variant rounded-lg flex flex-col overflow-hidden">
+        <article className="xl:col-span-8 bg-light-surface border border-light-outline-variant rounded-lg flex flex-col overflow-hidden">
           <header className="px-6 py-4 border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-title text-[17px] font-semibold text-light-on-surface">
@@ -397,7 +451,7 @@ export const AdminDashboardPage: React.FC = () => {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <div className="inline-flex rounded border border-light-outline-variant bg-white p-0.5">
+              <div className="inline-flex rounded border border-light-outline-variant bg-light-surface p-0.5">
                 <button
                   type="button"
                   onClick={() => setRouteMode('pickup')}
@@ -438,14 +492,16 @@ export const AdminDashboardPage: React.FC = () => {
               school={school}
               stops={busStops}
               buses={mapBuses}
-              selectedBusId={inspected?.bus.id ?? null}
-              combinedRoute={combinedRoute}
-              suppressDirectBusFallback={Boolean(inspected)}
+              selectedBusId={effectiveMapRoute?.busId ?? inspected?.bus.id ?? null}
+              combinedRoute={effectiveMapRoute}
+              originalRouteCoords={originalComparisonCoords}
+              showOriginalComparison={showOriginalOnMap && originalComparisonCoords.length >= 2}
+              suppressDirectBusFallback={Boolean(inspected || effectiveMapRoute)}
               onSelectBus={(busId) => setSelectedBusId(busId)}
               minHeightClass="min-h-[380px] h-full"
             />
             {mapBuses.length === 0 && (
-              <div className="absolute bottom-3 left-3 z-[450] rounded bg-white/95 border border-light-outline-variant px-3 py-1.5 text-[12px] font-semibold text-light-on-surface shadow">
+              <div className="absolute bottom-3 left-3 z-[450] rounded bg-light-surface/95 border border-light-outline-variant px-3 py-1.5 text-[12px] font-semibold text-light-on-surface shadow">
                 No buses available for tracking
               </div>
             )}
@@ -509,7 +565,7 @@ export const AdminDashboardPage: React.FC = () => {
         </article>
 
         {/* Notifications & Arrival Alerts */}
-        <article className="xl:col-span-4 bg-white border border-light-outline-variant rounded-lg flex flex-col">
+        <article className="xl:col-span-4 bg-light-surface border border-light-outline-variant rounded-lg flex flex-col">
           <header className="px-6 py-4 border-b border-light-outline-variant flex items-center justify-between">
             <h2 className="font-title text-[17px] font-semibold text-light-on-surface">
               {t('admin.dash.arrivalAlerts')}
@@ -560,8 +616,25 @@ export const AdminDashboardPage: React.FC = () => {
         </article>
       </section>
 
+      {/* AI-Based Smart Pickup Route Optimization (VRP) & Original vs. Optimized Comparison */}
+      <SmartVrpOptimizationPanel
+        buses={buses}
+        selectedBusId={inspected?.bus.id ?? selectedBusId ?? buses[0]?.id ?? null}
+        onSelectBus={(busId) => setSelectedBusId(busId)}
+        scope={vrpScope}
+        onChangeScope={setVrpScope}
+        vrpOptimization={vrpOptimization}
+        vrpLoading={vrpLoading}
+        vrpApplying={vrpApplying}
+        showOriginalOnMap={showOriginalOnMap}
+        onToggleOriginalOnMap={() => setShowOriginalOnMap((v) => !v)}
+        onRunOptimize={() => void handleRunOptimize()}
+        onApplyPlan={(plans) => void applyOptimizedRoutes(plans)}
+        schoolName={school.name}
+      />
+
       {/* Active Trips & Pickup/Drop-Off Summary Table */}
-      <section className="bg-white border border-light-outline-variant rounded-lg overflow-hidden">
+      <section className="bg-light-surface border border-light-outline-variant rounded-lg overflow-hidden">
         <header className="px-6 py-4 border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-title text-[17px] font-semibold text-light-on-surface">

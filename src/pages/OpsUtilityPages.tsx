@@ -65,7 +65,7 @@ export const NotificationsPage: React.FC = () => {
 
   return (
     <div className="max-w-[1100px] w-full mx-auto flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-light-surface/90 backdrop-blur-md border border-light-outline-variant rounded-lg px-5 py-4 shadow-2xs">
         <div>
           <h1 className="font-headline text-[24px] font-bold text-light-on-surface">
             Arrival &amp; Fleet Notifications
@@ -92,7 +92,7 @@ export const NotificationsPage: React.FC = () => {
             className={`px-3 py-2 rounded border text-[12px] font-semibold transition-colors ${
               filterUnread
                 ? 'bg-light-primary text-white border-light-primary'
-                : 'bg-white text-light-on-surface border-light-outline-variant'
+                : 'bg-light-surface text-light-on-surface border-light-outline-variant hover:bg-light-surface-container'
             }`}
           >
             {filterUnread ? 'Showing Unread Only' : 'Filter Unread'}
@@ -100,14 +100,14 @@ export const NotificationsPage: React.FC = () => {
           <button
             type="button"
             onClick={markAllNotificationsRead}
-            className="px-4 py-2 rounded border border-light-outline-variant bg-white hover:bg-light-surface-container text-[12px] font-semibold text-light-on-surface"
+            className="px-4 py-2 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container text-[12px] font-semibold text-light-on-surface"
           >
             Mark All Read
           </button>
           <button
             type="button"
             onClick={() => void clearNotifications(true)}
-            className="px-3 py-2 rounded border border-light-outline-variant bg-white hover:bg-light-surface-container text-[12px] font-semibold text-light-outline hover:text-light-on-surface"
+            className="px-3 py-2 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container text-[12px] font-semibold text-light-outline hover:text-light-on-surface"
           >
             Clear Read
           </button>
@@ -115,7 +115,7 @@ export const NotificationsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setConfirmClearAllOpen(true)}
-              className="inline-flex items-center gap-1 px-3 py-2 rounded border border-light-error/40 bg-white hover:bg-light-error-container/40 text-[12px] font-semibold text-light-error"
+              className="inline-flex items-center gap-1 px-3 py-2 rounded border border-light-error/40 bg-light-surface hover:bg-light-error-container/40 text-[12px] font-semibold text-light-error"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Clear All</span>
@@ -124,7 +124,7 @@ export const NotificationsPage: React.FC = () => {
         </div>
       </div>
 
-      <section className="bg-white border border-light-outline-variant rounded-lg divide-y divide-light-outline-variant">
+      <section className="bg-light-surface border border-light-outline-variant rounded-lg divide-y divide-light-outline-variant overflow-hidden">
         {items.length === 0 ? (
           <div className="p-8 text-center text-[14px] text-light-outline">
             {state.notifications.length === 0
@@ -136,7 +136,7 @@ export const NotificationsPage: React.FC = () => {
             <div
               key={n.id}
               className={`p-4 flex items-start justify-between gap-4 ${
-                n.read ? 'opacity-65' : 'bg-white'
+                n.read ? 'opacity-65 bg-light-surface-container-low/50' : 'bg-light-surface'
               }`}
             >
               <div className="flex items-start gap-3">
@@ -230,9 +230,14 @@ export const NotificationsPage: React.FC = () => {
               disabled={clearingAll}
               onClick={async () => {
                 setClearingAll(true);
-                await clearNotifications(false);
-                setClearingAll(false);
-                setConfirmClearAllOpen(false);
+                try {
+                  const ok = await clearNotifications(false);
+                  if (ok) {
+                    setConfirmClearAllOpen(false);
+                  }
+                } finally {
+                  setClearingAll(false);
+                }
               }}
               className="px-4 py-2 rounded bg-light-error text-white text-[13px] font-semibold disabled:opacity-60"
             >
@@ -335,7 +340,7 @@ export const ReportsPage: React.FC = () => {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-light-surface/90 backdrop-blur-md border border-light-outline-variant rounded-lg px-5 py-4 shadow-2xs">
         <div>
           <h1 className="font-headline text-[24px] font-bold text-light-on-surface">
             Pickup, Drop-Off &amp; Fleet Summary — {state.school.name}
@@ -356,7 +361,7 @@ export const ReportsPage: React.FC = () => {
 
       {/* Whole Operations Summary KPIs */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <article className="bg-white border border-light-outline-variant rounded-lg p-5 flex flex-col gap-1.5">
+        <article className="bg-light-surface border border-light-outline-variant rounded-lg p-5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-[12px] font-semibold text-light-outline">
             <span>Whole Fleet &amp; GPS</span>
             <BusIcon className="w-4 h-4 text-light-primary" />
@@ -369,7 +374,7 @@ export const ReportsPage: React.FC = () => {
           </p>
         </article>
 
-        <article className="bg-white border border-light-outline-variant rounded-lg p-5 flex flex-col gap-1.5">
+        <article className="bg-light-surface border border-light-outline-variant rounded-lg p-5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-[12px] font-semibold text-light-outline">
             <span>Morning Pickup Summary</span>
             <ArrowUpRight className="w-4 h-4 text-success" />
@@ -382,7 +387,7 @@ export const ReportsPage: React.FC = () => {
           </p>
         </article>
 
-        <article className="bg-white border border-light-outline-variant rounded-lg p-5 flex flex-col gap-1.5">
+        <article className="bg-light-surface border border-light-outline-variant rounded-lg p-5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-[12px] font-semibold text-light-outline">
             <span>Afternoon Drop-Off Summary</span>
             <ArrowDownLeft className="w-4 h-4 text-light-secondary" />
@@ -395,7 +400,7 @@ export const ReportsPage: React.FC = () => {
           </p>
         </article>
 
-        <article className="bg-white border border-light-outline-variant rounded-lg p-5 flex flex-col gap-1.5">
+        <article className="bg-light-surface border border-light-outline-variant rounded-lg p-5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-[12px] font-semibold text-light-outline">
             <span>Students, Parents &amp; Trips</span>
             <Users className="w-4 h-4 text-amber-accent" />
@@ -410,7 +415,7 @@ export const ReportsPage: React.FC = () => {
       </section>
 
       {/* Bus-Wise Pickup & Drop-Off Operations Summary */}
-      <section className="bg-white border border-light-outline-variant rounded-lg overflow-hidden">
+      <section className="bg-light-surface border border-light-outline-variant rounded-lg overflow-hidden">
         <header className="px-6 py-4 border-b border-light-outline-variant flex items-center justify-between gap-2">
           <div>
             <h2 className="font-title text-[16px] font-semibold text-light-on-surface">
@@ -489,7 +494,7 @@ export const ReportsPage: React.FC = () => {
       </section>
 
       {/* Student-Wise Pickup & Drop-Off Status Log */}
-      <section className="bg-white border border-light-outline-variant rounded-lg overflow-hidden">
+      <section className="bg-light-surface border border-light-outline-variant rounded-lg overflow-hidden">
         <header className="px-6 py-4 border-b border-light-outline-variant">
           <h2 className="font-title text-[16px] font-semibold text-light-on-surface">
             Student-Wise Pickup &amp; Drop-Off Summary
@@ -653,7 +658,7 @@ export const SettingsPage: React.FC = () => {
 
   return (
     <div className="max-w-[920px] w-full mx-auto flex flex-col gap-6">
-      <div>
+      <div className="bg-light-surface/90 backdrop-blur-md border border-light-outline-variant rounded-lg px-5 py-4 shadow-2xs">
         <h1 className="font-headline text-[24px] font-bold text-light-on-surface">
           Telemetry &amp; Routing Settings
         </h1>
@@ -664,7 +669,7 @@ export const SettingsPage: React.FC = () => {
 
       <form
         onSubmit={handleSave}
-        className="bg-white border border-light-outline-variant rounded-lg p-6 flex flex-col gap-5"
+        className="bg-light-surface border border-light-outline-variant rounded-lg p-6 flex flex-col gap-5"
       >
         <label className="flex flex-col gap-1">
           <span className="text-[12px] font-semibold text-light-on-surface">
@@ -676,7 +681,7 @@ export const SettingsPage: React.FC = () => {
             max={120}
             value={polling}
             onChange={(e) => setPolling(e.target.value)}
-            className="w-40 rounded border border-light-outline-variant bg-white px-3 py-2 font-mono text-[13px] tabular-nums"
+            className="w-40 rounded border border-light-outline-variant bg-light-surface text-light-on-surface px-3 py-2 font-mono text-[13px] tabular-nums"
           />
         </label>
 
@@ -688,7 +693,7 @@ export const SettingsPage: React.FC = () => {
             type="url"
             value={osrmUrl}
             onChange={(e) => setOsrmUrl(e.target.value)}
-            className="rounded border border-light-outline-variant bg-white px-3 py-2 font-mono text-[13px]"
+            className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface px-3 py-2 font-mono text-[13px]"
           />
         </label>
 
@@ -723,7 +728,7 @@ export const SettingsPage: React.FC = () => {
 
       <form
         onSubmit={handleSaveCredentials}
-        className="bg-white border border-light-outline-variant rounded-lg p-6 flex flex-col gap-4"
+        className="bg-light-surface border border-light-outline-variant rounded-lg p-6 flex flex-col gap-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -756,7 +761,7 @@ export const SettingsPage: React.FC = () => {
                 setCredSuccess(null);
               }}
               placeholder="admin@school.edu"
-              className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[13px]"
+              className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface px-3 py-2 text-[13px]"
             />
           </label>
 
@@ -776,7 +781,7 @@ export const SettingsPage: React.FC = () => {
                   setCredSuccess(null);
                 }}
                 placeholder="Minimum 6 characters"
-                className="w-full rounded border border-light-outline-variant bg-white pl-3 pr-9 py-2 text-[13px]"
+                className="w-full rounded border border-light-outline-variant bg-light-surface text-light-on-surface pl-3 pr-9 py-2 text-[13px]"
               />
               <button
                 type="button"
@@ -804,7 +809,7 @@ export const SettingsPage: React.FC = () => {
                 setCredSuccess(null);
               }}
               placeholder="Re-enter password"
-              className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[13px]"
+              className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface px-3 py-2 text-[13px]"
             />
           </label>
         </div>
@@ -834,7 +839,7 @@ export const SettingsPage: React.FC = () => {
         </div>
       </form>
 
-      <section className="bg-white border border-light-outline-variant rounded-lg p-6 flex flex-col gap-2">
+      <section className="bg-light-surface border border-light-outline-variant rounded-lg p-6 flex flex-col gap-2">
         <h2 className="font-title text-[16px] font-semibold text-light-on-surface">
           Automatic 5-Minute Student Pickup Alerts
         </h2>

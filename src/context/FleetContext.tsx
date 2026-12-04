@@ -32,6 +32,8 @@ import {
   SchoolConfig,
   SessionUser,
   TripStatus,
+  VrpBusPlan,
+  VrpOptimizationResult,
 } from '../types/fleet';
 
 interface FleetContextValue {
@@ -258,6 +260,15 @@ interface FleetContextValue {
     busId: number,
     mode?: 'pickup' | 'dropoff'
   ) => Promise<CombinedBusRouteData | null>;
+  vrpOptimization: VrpOptimizationResult | null;
+  vrpLoading: boolean;
+  vrpApplying: boolean;
+  optimizePickupRoutes: (
+    scope: 'bus' | 'fleet',
+    busId?: number | null
+  ) => Promise<{ ok: boolean; error?: string; result?: VrpOptimizationResult }>;
+  applyOptimizedRoutes: (plans: VrpBusPlan[]) => Promise<boolean>;
+  clearVrpOptimization: () => void;
   confirmStudentPickup: (
     tripId: number,
     studentIds: number[],
@@ -299,6 +310,9 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [cloudSyncBusy, setCloudSyncBusy] = useState<boolean>(false);
   const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
   const [cloudReconcileNonce, setCloudReconcileNonce] = useState<number>(0);
+  const [vrpOptimization, setVrpOptimization] = useState<VrpOptimizationResult | null>(null);
+  const [vrpLoading, setVrpLoading] = useState<boolean>(false);
+  const [vrpApplying, setVrpApplying] = useState<boolean>(false);
 
   const socketRef = useRef<Socket | null>(null);
   const stateRef = useRef<FleetState | null>(null);
@@ -402,6 +416,33 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return task;
   }, []);
 
+  const safeNetworkFetch = useCallback(
+    async (input: string, init: RequestInit): Promise<Response> => {
+      try {
+        return await fetch(input, init);
+      } catch {
+        // Retry once after a brief pause in case the dev server or network connection was cycling
+        await new Promise((resolve) => window.setTimeout(resolve, 350));
+        try {
+          return await fetch(input, init);
+        } catch {
+          return new Response(
+            JSON.stringify({
+              ok: false,
+              error: 'Unable to reach the NEXVIA server. Please try again.',
+            }),
+            {
+              status: 503,
+              statusText: 'Service Unavailable',
+              headers: { 'Content-Type': 'application/json' },
+            }
+          );
+        }
+      }
+    },
+    []
+  );
+
   const apiFetch = useCallback(
     async (url: string, options: RequestInit = {}, overrideToken?: string) => {
       const token = overrideToken ?? authToken;
@@ -415,7 +456,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (token) {
         headers.set('Authorization', `Bearer ${token}`);
       }
-      const res = await fetch(apiUrl(url), {
+      const res = await safeNetworkFetch(apiUrl(url), {
         ...options,
         credentials: 'include',
         headers,
@@ -431,7 +472,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             retryHeaders.set('X-Requested-With', 'XMLHttpRequest');
           }
           retryHeaders.set('Authorization', `Bearer ${refreshed.token}`);
-          return fetch(apiUrl(url), {
+          return safeNetworkFetch(apiUrl(url), {
             ...options,
             credentials: 'include',
             headers: retryHeaders,
@@ -439,7 +480,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
         if (user?.role === 'admin' && !adminPasswordRequired) {
           try {
-            const reAuth = await fetch(apiUrl('/api/auth/login'), {
+            const reAuth = await safeNetworkFetch(apiUrl('/api/auth/login'), {
               method: 'POST',
               credentials: 'include',
               headers: {
@@ -448,7 +489,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               },
               body: JSON.stringify({ role: 'admin', email: user.email }),
             });
-            const reData = (await reAuth.json()) as {
+            const reData = (await reAuth.json().catch(() => ({}))) as {
               ok?: boolean;
               token?: string;
               user?: SessionUser;
@@ -464,7 +505,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                 retryHeaders.set('X-Requested-With', 'XMLHttpRequest');
               }
               retryHeaders.set('Authorization', `Bearer ${reData.token}`);
-              return fetch(apiUrl(url), {
+              return safeNetworkFetch(apiUrl(url), {
                 ...options,
                 credentials: 'include',
                 headers: retryHeaders,
@@ -483,20 +524,25 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
       return res;
     },
-    [authToken, user, adminPasswordRequired, refreshAccessSession]
+    [authToken, user, adminPasswordRequired, refreshAccessSession, safeNetworkFetch]
   );
 
   const fetchStateWithToken = useCallback(async (token: string) => {
-    const res = await fetch(apiUrl('/api/fleet/state'), {
-      credentials: 'include',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'X-Requested-With': 'XMLHttpRequest',
-      },
-    });
+    let res: Response;
+    try {
+      res = await safeNetworkFetch(apiUrl('/api/fleet/state'), {
+        credentials: 'include',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+      });
+    } catch {
+      return null;
+    }
     if (!res.ok) return null;
-    const data = (await res.json()) as { ok: boolean } & FleetState;
-    if (!data.ok) return null;
+    const data = (await res.json().catch(() => null)) as ({ ok: boolean } & FleetState) | null;
+    if (!data || !data.ok) return null;
     setState({
       role: data.role,
       school: data.school,
@@ -551,7 +597,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
     }
     return data;
-  }, [triggerOnlineAlert]);
+  }, [safeNetworkFetch, triggerOnlineAlert]);
 
   const refreshState = useCallback(async () => {
     if (!authToken) return;
@@ -864,6 +910,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setAuthToken(null);
     setUser(null);
     setState(null);
+    setVrpOptimization(null);
     setUrgentAlert(null);
     surfacedAlertIdsRef.current.clear();
     dismissOnlineAlert();
@@ -1895,6 +1942,104 @@ useEffect(() => {
     [apiFetch]
   );
 
+  const optimizePickupRoutes: FleetContextValue['optimizePickupRoutes'] = useCallback(
+    async (scope, busId) => {
+      setVrpLoading(true);
+      try {
+        const res = await apiFetch('/api/routes/optimize', {
+          method: 'POST',
+          body: JSON.stringify({
+            scope,
+            busId: scope === 'bus' ? busId ?? null : null,
+          }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          error?: string;
+          optimization?: VrpOptimizationResult;
+        };
+        if (!res.ok || !data.ok || !data.optimization) {
+          const errMsg = data.error || 'Could not compute optimized pickup route.';
+          showToast(errMsg);
+          return { ok: false, error: errMsg };
+        }
+        setVrpOptimization(data.optimization);
+        const savedKm = (data.optimization.summary.distanceSavedMeters / 1000).toFixed(2);
+        const savedMin = Math.round(data.optimization.summary.timeSavedSec / 60);
+        if (data.optimization.summary.distanceSavedMeters > 50) {
+          showToast(`VRP optimized route ready: saves ${savedKm} km (${savedMin} min)`);
+        } else {
+          showToast('VRP route analysis complete');
+        }
+        return { ok: true, result: data.optimization };
+      } catch {
+        showToast('Network error while optimizing pickup routes');
+        return { ok: false, error: 'Network error while optimizing pickup routes.' };
+      } finally {
+        setVrpLoading(false);
+      }
+    },
+    [apiFetch, showToast]
+  );
+
+  const applyOptimizedRoutes: FleetContextValue['applyOptimizedRoutes'] = useCallback(
+    async (plans) => {
+      if (!plans || plans.length === 0) return false;
+      setVrpApplying(true);
+      try {
+        const res = await apiFetch('/api/routes/optimize/apply', {
+          method: 'POST',
+          body: JSON.stringify({
+            plans: plans.map((p) => ({
+              busId: p.busId,
+              stopOrderKeys: p.optimizedRoute.stopOrderKeys,
+              studentIds: p.optimizedRoute.studentIds,
+              baselineStopOrderKeys: p.originalRoute.stopOrderKeys,
+              originalDistanceMeters: p.originalRoute.totalDistanceMeters,
+              originalDurationSec: p.originalRoute.totalDurationSec,
+              optimizedDistanceMeters: p.optimizedRoute.totalDistanceMeters,
+              optimizedDurationSec: p.optimizedRoute.totalDurationSec,
+              originalCoordinates: p.originalRoute.coordinates,
+            })),
+          }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          error?: string;
+          affectedParentsCount?: number;
+        };
+        if (!res.ok || !data.ok) {
+          showToast(data.error || 'Could not apply optimized routes');
+          return false;
+        }
+        await refreshState();
+        setFleetRevision((v) => v + 1);
+        setVrpOptimization((prev) =>
+          prev
+            ? {
+                ...prev,
+                busPlans: prev.busPlans.map((bp) => ({ ...bp, alreadyApplied: true })),
+              }
+            : prev
+        );
+        showToast(
+          `Optimized pickup route applied & synced to ${data.affectedParentsCount ?? 0} parent account(s)`
+        );
+        return true;
+      } catch {
+        showToast('Network error applying optimized routes');
+        return false;
+      } finally {
+        setVrpApplying(false);
+      }
+    },
+    [apiFetch, refreshState, showToast]
+  );
+
+  const clearVrpOptimization = useCallback(() => {
+    setVrpOptimization(null);
+  }, []);
+
   const confirmStudentPickup = async (
     tripId: number,
     studentIds: number[],
@@ -1940,66 +2085,92 @@ useEffect(() => {
   };
 
   const markNotificationRead = async (id: number) => {
-    await apiFetch(`/api/notifications/${id}/read`, { method: 'PATCH' });
-    setState((prev) =>
-      prev
-        ? {
-            ...prev,
-            notifications: prev.notifications.map((n) => (n.id === id ? { ...n, read: true } : n)),
-          }
-        : prev
-    );
+    try {
+      const res = await apiFetch(`/api/notifications/${id}/read`, { method: 'PATCH' });
+      if (!res.ok) {
+        showToast('Could not mark notification as read');
+        return;
+      }
+      setState((prev) =>
+        prev
+          ? {
+              ...prev,
+              notifications: prev.notifications.map((n) => (n.id === id ? { ...n, read: true } : n)),
+            }
+          : prev
+      );
+    } catch {
+      showToast('Could not mark notification as read');
+    }
   };
 
   const markAllNotificationsRead = async () => {
-    await apiFetch('/api/notifications/read-all', { method: 'POST' });
-    setState((prev) =>
-      prev
-        ? {
-            ...prev,
-            notifications: prev.notifications.map((n) => ({ ...n, read: true })),
-          }
-        : prev
-    );
-    showToast('All notifications marked as read');
+    try {
+      const res = await apiFetch('/api/notifications/read-all', { method: 'POST' });
+      if (!res.ok) {
+        showToast('Could not mark notifications as read');
+        return;
+      }
+      setState((prev) =>
+        prev
+          ? {
+              ...prev,
+              notifications: prev.notifications.map((n) => ({ ...n, read: true })),
+            }
+          : prev
+      );
+      showToast('All notifications marked as read');
+    } catch {
+      showToast('Could not mark notifications as read');
+    }
   };
 
   const deleteNotification = async (id: number): Promise<boolean> => {
-    const res = await apiFetch(`/api/notifications/${id}`, { method: 'DELETE' });
-    if (!res.ok) {
+    try {
+      const res = await apiFetch(`/api/notifications/${id}`, { method: 'DELETE' });
+      if (!res.ok) {
+        showToast('Could not delete notification');
+        return false;
+      }
+      setState((prev) =>
+        prev
+          ? {
+              ...prev,
+              notifications: prev.notifications.filter((n) => n.id !== id),
+            }
+          : prev
+      );
+      showToast('Notification deleted');
+      return true;
+    } catch {
       showToast('Could not delete notification');
       return false;
     }
-    setState((prev) =>
-      prev
-        ? {
-            ...prev,
-            notifications: prev.notifications.filter((n) => n.id !== id),
-          }
-        : prev
-    );
-    showToast('Notification deleted');
-    return true;
   };
 
   const clearNotifications = async (readOnly = false): Promise<boolean> => {
-    const res = await apiFetch(`/api/notifications${readOnly ? '?readOnly=true' : ''}`, {
-      method: 'DELETE',
-    });
-    if (!res.ok) {
+    try {
+      const res = await apiFetch(`/api/notifications${readOnly ? '?readOnly=true' : ''}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) {
+        showToast('Could not clear notifications');
+        return false;
+      }
+      setState((prev) =>
+        prev
+          ? {
+              ...prev,
+              notifications: readOnly ? prev.notifications.filter((n) => !n.read) : [],
+            }
+          : prev
+      );
+      showToast(readOnly ? 'Cleared read notifications' : 'Cleared all notifications');
+      return true;
+    } catch {
       showToast('Could not clear notifications');
       return false;
     }
-    setState((prev) =>
-      prev
-        ? {
-            ...prev,
-            notifications: readOnly ? prev.notifications.filter((n) => !n.read) : [],
-          }
-        : prev
-    );
-    showToast(readOnly ? 'Cleared read notifications' : 'Cleared all notifications');
-    return true;
   };
 
   const resetDemoData = async () => {
@@ -2007,6 +2178,7 @@ useEffect(() => {
     if (!res.ok) return;
     explicitResetRef.current = true;
     setSelectedBusId(null);
+    setVrpOptimization(null);
     await refreshState();
     showToast('Operational fleet data cleared (school settings & admin preserved)');
   };
@@ -2080,6 +2252,12 @@ useEffect(() => {
       deleteTrip,
       updateTripStatus,
       getCombinedBusRoute,
+      vrpOptimization,
+      vrpLoading,
+      vrpApplying,
+      optimizePickupRoutes,
+      applyOptimizedRoutes,
+      clearVrpOptimization,
       confirmStudentPickup,
       confirmStudentDropOff,
       markNotificationRead,
@@ -2115,6 +2293,12 @@ useEffect(() => {
       connectCloudSync,
       updateAdminCredentials,
       getCombinedBusRoute,
+      vrpOptimization,
+      vrpLoading,
+      vrpApplying,
+      optimizePickupRoutes,
+      applyOptimizedRoutes,
+      clearVrpOptimization,
     ]
   );
 

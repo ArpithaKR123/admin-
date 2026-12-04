@@ -297,6 +297,7 @@ export interface CombinedBusRouteData {
   excludedStudents: ExcludedPickupStudent[];
   optimizationStatus:
     | 'osrm_trip'
+    | 'vrp_applied'
     | 'single_stop'
     | 'direct_to_school'
     | 'fallback_nearest_neighbor'
@@ -307,7 +308,118 @@ export interface CombinedBusRouteData {
   coordinates: Array<[number, number]>;
   totalDistanceMeters: number | null;
   totalDurationSec: number | null;
+  estimatedArrivalTime?: string | null;
+  vrpSummary?: {
+    applied: boolean;
+    appliedAt: string | null;
+    originalDistanceMeters: number | null;
+    originalDurationSec: number | null;
+    distanceSavedMeters: number | null;
+    timeSavedSec: number | null;
+    originalCoordinates?: Array<[number, number]>;
+  } | null;
   generatedAt: string;
+}
+
+export interface VrpStopNode {
+  order: number;
+  stopKey: string;
+  label: string;
+  lat: number;
+  lng: number;
+  stopId: number | null;
+  studentCount: number;
+  studentIds: number[];
+  studentNames: string[];
+  legDistanceMeters: number | null;
+  legDurationSec: number | null;
+  cumulativeDistanceMeters: number | null;
+  cumulativeDurationSec: number | null;
+  estimatedArrivalTime: string | null;
+  stopStatus: StopGeofenceStatus;
+}
+
+export interface VrpRouteMetrics {
+  stopOrderKeys: string[];
+  stops: VrpStopNode[];
+  studentIds: number[];
+  studentCount: number;
+  totalDistanceMeters: number | null;
+  totalDurationSec: number | null;
+  estimatedArrivalTime: string | null;
+  geometryStatus: 'ok' | 'unavailable';
+  coordinates: Array<[number, number]>;
+}
+
+export interface VrpBusPlan {
+  busId: number;
+  busReg: string;
+  busName: string;
+  driverName: string | null;
+  capacity: number;
+  assignedStudentCount: number;
+  capacityUtilizationPct: number;
+  hasGps: boolean;
+  gpsStatus: GpsConnectionStatus;
+  liveBusLocation: {
+    lat: number;
+    lng: number;
+    source: 'live_gps' | 'trip_start' | 'history';
+    lastUpdate: string;
+  } | null;
+  tripId: number | null;
+  tripCode: string | null;
+  tripStatus: TripStatus | null;
+  completionStatus: string;
+  completedStopsCount: number;
+  totalStopsCount: number;
+  pickedUpCount: number;
+  originalRoute: VrpRouteMetrics;
+  optimizedRoute: VrpRouteMetrics;
+  distanceSavedMeters: number | null;
+  timeSavedSec: number | null;
+  distanceReductionPct: number | null;
+  reassignedInCount: number;
+  reassignedOutCount: number;
+  alreadyApplied: boolean;
+  warnings: string[];
+}
+
+export interface VrpOptimizationResult {
+  scope: 'bus' | 'fleet';
+  targetBusId: number | null;
+  algorithm: string;
+  distanceMatrixSource: 'osrm_table' | 'osrm_fallback_haversine';
+  schoolDestination: {
+    name: string;
+    address: string;
+    lat: number;
+    lng: number;
+  };
+  generatedAt: string;
+  totalRegisteredStudents: number;
+  routableStudentsCount: number;
+  excludedStudents: ExcludedPickupStudent[];
+  overflowStudents: Array<{
+    studentId: number;
+    name: string;
+    pickupAddress: string;
+    reason: string;
+  }>;
+  summary: {
+    busesAnalyzed: number;
+    busesWithGps: number;
+    originalTotalDistanceMeters: number;
+    optimizedTotalDistanceMeters: number;
+    distanceSavedMeters: number;
+    originalTotalDurationSec: number;
+    optimizedTotalDurationSec: number;
+    timeSavedSec: number;
+    distanceReductionPct: number;
+    totalAssignedStudents: number;
+    totalFleetCapacity: number;
+  };
+  busPlans: VrpBusPlan[];
 }
 
 export interface AlertNotification {

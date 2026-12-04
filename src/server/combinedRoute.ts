@@ -11,6 +11,7 @@ import {
 } from '../db/schema.ts';
 import type { SessionUser } from './auth.ts';
 import { haversineMeters } from './geofence.ts';
+import { formatSchoolTime, resolveSchoolTimeZone } from './time.ts';
 import type {
   CombinedBusRouteData,
   CombinedPickupStop,
@@ -22,6 +23,18 @@ import type {
   TripStatus,
 } from '../types/fleet.ts';
 
+export interface PersistedVrpOrder {
+  mode: 'pickup' | 'dropoff';
+  stopOrderKeys: string[];
+  baselineStopOrderKeys?: string[];
+  originalDistanceMeters?: number | null;
+  originalDurationSec?: number | null;
+  optimizedDistanceMeters?: number | null;
+  optimizedDurationSec?: number | null;
+  originalCoordinates?: Array<[number, number]>;
+  appliedAt: string;
+}
+
 export interface TripPickupProgress {
   text?: string;
   startLat?: number;
@@ -31,6 +44,8 @@ export interface TripPickupProgress {
   stopStates?: Record<string, StopProgressRecord>;
   destinationArrivedAt?: string | null;
   destinationArrivedAtIso?: string | null;
+  optimizedStopOrder?: string[];
+  optimizedAppliedAt?: string | null;
   lastEvaluatedGps?: {
     lat: number;
     lng: number;
@@ -148,6 +163,11 @@ export function parseTripProgressNotes(notes: string | null | undefined): TripPi
           typeof parsed.destinationArrivedAtIso === 'string'
             ? parsed.destinationArrivedAtIso
             : null,
+        optimizedStopOrder: Array.isArray(parsed.optimizedStopOrder)
+          ? parsed.optimizedStopOrder.filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+          : undefined,
+        optimizedAppliedAt:
+          typeof parsed.optimizedAppliedAt === 'string' ? parsed.optimizedAppliedAt : null,
         lastEvaluatedGps: lastGps,
       };
     }
@@ -161,6 +181,43 @@ export function serializeTripProgressNotes(progress: TripPickupProgress): string
   return JSON.stringify(progress);
 }
 
+export function parsePersistedVrpOrder(raw: string | null | undefined): PersistedVrpOrder | null {
+  if (!raw || typeof raw !== 'string') return null;
+  try {
+    const parsed = JSON.parse(raw) as PersistedVrpOrder;
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.stopOrderKeys)) {
+      return null;
+    }
+    return {
+      mode: parsed.mode === 'dropoff' ? 'dropoff' : 'pickup',
+      stopOrderKeys: parsed.stopOrderKeys.filter((k): k is string => typeof k === 'string' && k.length > 0),
+      baselineStopOrderKeys: Array.isArray(parsed.baselineStopOrderKeys)
+        ? parsed.baselineStopOrderKeys.filter((k): k is string => typeof k === 'string' && k.length > 0)
+        : undefined,
+      originalDistanceMeters:
+        typeof parsed.originalDistanceMeters === 'number' ? parsed.originalDistanceMeters : null,
+      originalDurationSec:
+        typeof parsed.originalDurationSec === 'number' ? parsed.originalDurationSec : null,
+      optimizedDistanceMeters:
+        typeof parsed.optimizedDistanceMeters === 'number' ? parsed.optimizedDistanceMeters : null,
+      optimizedDurationSec:
+        typeof parsed.optimizedDurationSec === 'number' ? parsed.optimizedDurationSec : null,
+      originalCoordinates: Array.isArray(parsed.originalCoordinates)
+        ? parsed.originalCoordinates.filter(
+            (pt): pt is [number, number] =>
+              Array.isArray(pt) &&
+              pt.length === 2 &&
+              typeof pt[0] === 'number' &&
+              typeof pt[1] === 'number'
+          )
+        : undefined,
+      appliedAt: typeof parsed.appliedAt === 'string' ? parsed.appliedAt : new Date().toISOString(),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function isValidCoordinate(lat: unknown, lng: unknown): lat is number {
   if (typeof lat !== 'number' || typeof lng !== 'number') return false;
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
@@ -169,7 +226,7 @@ export function isValidCoordinate(lat: unknown, lng: unknown): lat is number {
   return true;
 }
 
-function sanitizeOsrmBaseUrl(rawUrl: string | null | undefined): string {
+export function sanitizeOsrmBaseUrl(rawUrl: string | null | undefined): string {
   const fallback = 'https://router.project-osrm.org';
   if (!rawUrl || typeof rawUrl !== 'string') return fallback;
   try {
@@ -772,7 +829,20 @@ export async function buildCombinedBusRoute(params: {
     return { ok: true, route: scopeCombinedRouteForUser(fullResult, user, ownStudentIds) };
   }
 
-  // Check short-lived cache keyed by bus + mode + radius + origin + stops + pickup/dropoff + stopStates + school
+  const [busRouteRow] = await db
+    .select()
+    .from(routes)
+    .where(eq(routes.busId, busId))
+    .limit(1);
+  const persistedVrp = parsePersistedVrpOrder(busRouteRow?.optimizedOrderJson);
+  const appliedStopOrderKeys =
+    persistedVrp && persistedVrp.mode === tripMode
+      ? persistedVrp.stopOrderKeys
+      : tripMode === 'pickup' && tripProgress.optimizedStopOrder?.length
+      ? tripProgress.optimizedStopOrder
+      : null;
+
+  // Check short-lived cache keyed by bus + mode + radius + origin + stops + applied VRP + pickup/dropoff + stopStates + school
   const activeOrigin = liveBusLocation ?? busStartLocation;
   const cacheKey = [
     busId,
@@ -784,6 +854,7 @@ export async function buildCombinedBusRoute(params: {
     `${activeOrigin.lat.toFixed(4)},${activeOrigin.lng.toFixed(4)}`,
     liveBusLocation?.status ?? 'NONE',
     `${school.lat.toFixed(4)},${school.lng.toFixed(4)}`,
+    appliedStopOrderKeys ? appliedStopOrderKeys.join(',') : 'auto',
     groups
       .map(
         (g) =>
@@ -808,7 +879,22 @@ export async function buildCombinedBusRoute(params: {
   let tripDistanceMeters: number | null = null;
   let tripDurationSec: number | null = null;
 
-  if (groups.length === 1) {
+  if (appliedStopOrderKeys && appliedStopOrderKeys.length > 0 && groups.length > 0) {
+    const rankMap = new Map(appliedStopOrderKeys.map((k, idx) => [k, idx]));
+    const matched = groups
+      .filter((g) => rankMap.has(g.stopKey))
+      .sort((a, b) => (rankMap.get(a.stopKey) ?? 0) - (rankMap.get(b.stopKey) ?? 0));
+    const unmatched = groups.filter((g) => !rankMap.has(g.stopKey));
+    const tailAnchor =
+      matched.length > 0
+        ? { lat: matched[matched.length - 1].lat, lng: matched[matched.length - 1].lng }
+        : busStartLocation;
+    orderedGroups =
+      unmatched.length > 0
+        ? [...matched, ...nearestNeighborOrder(tailAnchor, unmatched)]
+        : matched;
+    optimizationStatus = groups.length === 1 ? 'single_stop' : 'vrp_applied';
+  } else if (groups.length === 1) {
     optimizationStatus = 'single_stop';
   } else if (groups.length >= 2) {
     const tripWaypoints = isDropOffMode
@@ -986,6 +1072,38 @@ export async function buildCombinedBusRoute(params: {
         : 'No assigned students have valid pickup coordinates; showing direct route from bus to school.';
   }
 
+  const tz = resolveSchoolTimeZone(school.lat, school.lng);
+  const estimatedArrivalTime =
+    totalDurationSec !== null && Number.isFinite(totalDurationSec)
+      ? formatSchoolTime(Date.now() + totalDurationSec * 1000, tz)
+      : null;
+
+  const vrpSummary =
+    persistedVrp && persistedVrp.mode === tripMode
+      ? {
+          applied: true,
+          appliedAt: persistedVrp.appliedAt,
+          originalDistanceMeters: persistedVrp.originalDistanceMeters ?? null,
+          originalDurationSec: persistedVrp.originalDurationSec ?? null,
+          distanceSavedMeters:
+            persistedVrp.originalDistanceMeters != null && totalDistanceMeters != null
+              ? persistedVrp.originalDistanceMeters - totalDistanceMeters
+              : persistedVrp.originalDistanceMeters != null &&
+                persistedVrp.optimizedDistanceMeters != null
+              ? persistedVrp.originalDistanceMeters - persistedVrp.optimizedDistanceMeters
+              : null,
+          timeSavedSec:
+            persistedVrp.originalDurationSec != null && totalDurationSec != null
+              ? persistedVrp.originalDurationSec - totalDurationSec
+              : persistedVrp.originalDurationSec != null &&
+                persistedVrp.optimizedDurationSec != null
+              ? persistedVrp.originalDurationSec - persistedVrp.optimizedDurationSec
+              : null,
+          originalCoordinates:
+            user.role === 'admin' ? persistedVrp.originalCoordinates : undefined,
+        }
+      : null;
+
   const fullResult: CombinedBusRouteData = {
     busId: bus.id,
     busReg: bus.reg,
@@ -1017,6 +1135,8 @@ export async function buildCombinedBusRoute(params: {
     coordinates,
     totalDistanceMeters,
     totalDurationSec,
+    estimatedArrivalTime,
+    vrpSummary,
     generatedAt: new Date().toISOString(),
   };
 
@@ -1030,4 +1150,3 @@ export async function buildCombinedBusRoute(params: {
 
 // Keep unused imports clean if needed
 void and;
-void routes;

@@ -27,6 +27,8 @@ interface SatelliteMapCanvasProps {
   }>;
   selectedBusId?: number | null;
   combinedRoute?: CombinedBusRouteData | null;
+  originalRouteCoords?: Array<[number, number]>;
+  showOriginalComparison?: boolean;
   onSelectBus?: (busId: number) => void;
   onPickLocation?: (lat: number, lng: number) => void;
   showAllBusRoutes?: boolean;
@@ -53,6 +55,8 @@ export const SatelliteMapCanvas: React.FC<SatelliteMapCanvasProps> = ({
   buses = [],
   selectedBusId,
   combinedRoute = null,
+  originalRouteCoords = [],
+  showOriginalComparison = false,
   onSelectBus,
   onPickLocation,
   showAllBusRoutes = false,
@@ -261,6 +265,30 @@ export const SatelliteMapCanvas: React.FC<SatelliteMapCanvasProps> = ({
       .bindTooltip(`School Arrival Alert Zone (${school.alertRadiusMeters}m)`)
       .addTo(overlayGroup);
 
+    // 2a. Optional Original Route Comparison Polyline (road-following dashed amber)
+    if (showOriginalComparison && originalRouteCoords.length >= 2) {
+      originalRouteCoords.forEach((pt) => allPoints.push(pt));
+      L.polyline(originalRouteCoords, {
+        color: '#FFFFFF',
+        weight: 6,
+        opacity: 0.55,
+        dashArray: '8 8',
+        lineCap: 'round',
+        lineJoin: 'round',
+      }).addTo(overlayGroup);
+
+      L.polyline(originalRouteCoords, {
+        color: '#F59E0B',
+        weight: 3.5,
+        opacity: 0.92,
+        dashArray: '8 8',
+        lineCap: 'round',
+        lineJoin: 'round',
+      })
+        .bindTooltip('Original Route (Before Optimization)', { sticky: true })
+        .addTo(overlayGroup);
+    }
+
     // 2. Single Continuous Combined Blue Road Route (NO straight-line fallback if OSRM unavailable)
     if (combinedRoute) {
       if (combinedRoute.geometryStatus === 'ok' && combinedRoute.coordinates.length >= 2) {
@@ -288,9 +316,9 @@ export const SatelliteMapCanvas: React.FC<SatelliteMapCanvasProps> = ({
           .bindTooltip(
             combinedRoute.tripMode === 'dropoff'
               ? `${escapeHtml(combinedRoute.busReg)} Combined Drop-Off Route${distKm}`
-              : `${escapeHtml(combinedRoute.busReg)} Combined Pickup Route → ${escapeHtml(
-                  school.name
-                )}${distKm}`,
+              : `${escapeHtml(combinedRoute.busReg)} ${
+                  combinedRoute.optimizationStatus === 'vrp_applied' ? 'VRP Optimized' : 'Combined'
+                } Pickup Route → ${escapeHtml(school.name)}${distKm}`,
             { sticky: true }
           )
           .addTo(overlayGroup);
@@ -561,6 +589,8 @@ export const SatelliteMapCanvas: React.FC<SatelliteMapCanvasProps> = ({
     }
   }, [
     combinedRoute,
+    originalRouteCoords,
+    showOriginalComparison,
     busToSchoolRoutes,
     stops,
     school,

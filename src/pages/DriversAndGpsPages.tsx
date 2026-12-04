@@ -102,7 +102,7 @@ export const DriverManagementPage: React.FC = () => {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-light-surface/90 backdrop-blur-md border border-light-outline-variant rounded-lg px-5 py-4 shadow-2xs">
         <div>
           <h1 className="font-headline text-[24px] font-bold text-light-on-surface">
             Driver Management — {state.school.name}
@@ -121,7 +121,7 @@ export const DriverManagementPage: React.FC = () => {
         </button>
       </div>
 
-      <section className="bg-white border border-light-outline-variant rounded-lg overflow-hidden">
+      <section className="bg-light-surface border border-light-outline-variant rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[840px] text-left border-collapse">
             <thead>
@@ -366,7 +366,7 @@ export const DriverManagementPage: React.FC = () => {
               <select
                 value={newBusId}
                 onChange={(e) => setNewBusId(e.target.value)}
-                className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[13px]"
+                className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface px-3 py-2 text-[13px]"
               >
                 <option value="">Unassigned</option>
                 {state.buses.map((b) => (
@@ -380,7 +380,7 @@ export const DriverManagementPage: React.FC = () => {
                 value={reassignNote}
                 onChange={(e) => setReassignNote(e.target.value)}
                 placeholder="Reason / shift note..."
-                className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[13px]"
+                className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface px-3 py-2 text-[13px]"
               />
               <button
                 type="submit"
@@ -549,7 +549,7 @@ export const GpsDeviceManagementPage: React.FC = () => {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-light-surface/90 backdrop-blur-md border border-light-outline-variant rounded-lg px-5 py-4 shadow-2xs">
         <div>
           <h1 className="font-headline text-[24px] font-bold text-light-on-surface">
             GPS Device Management
@@ -581,7 +581,7 @@ export const GpsDeviceManagementPage: React.FC = () => {
       </div>
 
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-light-outline-variant rounded-lg p-4 flex items-center justify-between">
+        <div className="bg-light-surface border border-light-outline-variant rounded-lg p-4 flex items-center justify-between">
           <div>
             <span className="text-[12px] font-semibold text-light-outline">Total Registered</span>
             <div className="font-headline text-[24px] font-bold text-light-on-surface tabular-nums">
@@ -590,7 +590,7 @@ export const GpsDeviceManagementPage: React.FC = () => {
           </div>
           <Smartphone className="w-5 h-5 text-light-primary" />
         </div>
-        <div className="bg-white border border-light-outline-variant rounded-lg p-4 flex items-center justify-between">
+        <div className="bg-light-surface border border-light-outline-variant rounded-lg p-4 flex items-center justify-between">
           <div>
             <span className="text-[12px] font-semibold text-light-outline">Online</span>
             <div className="font-headline text-[24px] font-bold text-success tabular-nums">
@@ -599,7 +599,7 @@ export const GpsDeviceManagementPage: React.FC = () => {
           </div>
           <Wifi className="w-5 h-5 text-success" />
         </div>
-        <div className="bg-white border border-light-outline-variant rounded-lg p-4 flex items-center justify-between">
+        <div className="bg-light-surface border border-light-outline-variant rounded-lg p-4 flex items-center justify-between">
           <div>
             <span className="text-[12px] font-semibold text-light-outline">Offline</span>
             <div className="font-headline text-[24px] font-bold text-offline tabular-nums">
@@ -608,7 +608,7 @@ export const GpsDeviceManagementPage: React.FC = () => {
           </div>
           <PowerOff className="w-5 h-5 text-offline" />
         </div>
-        <div className="bg-white border border-light-outline-variant rounded-lg p-4 flex items-center justify-between">
+        <div className="bg-light-surface border border-light-outline-variant rounded-lg p-4 flex items-center justify-between">
           <div>
             <span className="text-[12px] font-semibold text-light-outline">GPS Unavailable</span>
             <div className="font-headline text-[24px] font-bold text-light-error tabular-nums">
@@ -627,13 +627,13 @@ export const GpsDeviceManagementPage: React.FC = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search device name, bus, or driver..."
-            className="w-full pl-9 pr-3 py-2 rounded border border-light-outline-variant bg-white text-[14px]"
+            className="w-full pl-9 pr-3 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface text-[14px]"
           />
         </label>
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded border border-light-outline-variant bg-white text-[14px] py-2 px-3"
+          className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface text-[14px] py-2 px-3"
         >
           <option value="all">All Connection States</option>
           <option value="ONLINE">ONLINE</option>
@@ -642,7 +642,7 @@ export const GpsDeviceManagementPage: React.FC = () => {
         </select>
       </div>
 
-      <section className="bg-white border border-light-outline-variant rounded-lg overflow-hidden">
+      <section className="bg-light-surface border border-light-outline-variant rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1060px] text-left border-collapse">
             <thead>
@@ -699,7 +699,7 @@ export const GpsDeviceManagementPage: React.FC = () => {
                         onChange={(e) =>
                           updateGpsStatus(dev.id, e.target.value as GpsConnectionStatus)
                         }
-                        className="rounded border border-light-outline-variant bg-white text-[11px] font-semibold px-2 py-1"
+                        className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface text-[11px] font-semibold px-2 py-1"
                       >
                         <option value="ONLINE">ONLINE</option>
                         <option value="OFFLINE">OFFLINE</option>
@@ -984,7 +984,7 @@ export const GpsDeviceManagementPage: React.FC = () => {
                     setAssignDriverId(String(matchedBus.driverId));
                   }
                 }}
-                className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[14px]"
+                className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface px-3 py-2 text-[14px]"
               >
                 <option value="">Unpaired</option>
                 {state.buses.map((b) => (
@@ -999,7 +999,7 @@ export const GpsDeviceManagementPage: React.FC = () => {
               <select
                 value={assignDriverId}
                 onChange={(e) => setAssignDriverId(e.target.value)}
-                className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[14px]"
+                className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface px-3 py-2 text-[14px]"
               >
                 <option value="">Unassigned</option>
                 {state.drivers.map((d) => (
@@ -1105,7 +1105,7 @@ export const GpsDeviceManagementPage: React.FC = () => {
                 <select
                   value={editStatus}
                   onChange={(e) => setEditStatus(e.target.value as GpsConnectionStatus)}
-                  className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[13px]"
+                  className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface px-3 py-2 text-[13px]"
                 >
                   <option value="ONLINE">ONLINE</option>
                   <option value="OFFLINE">OFFLINE</option>
@@ -1119,7 +1119,7 @@ export const GpsDeviceManagementPage: React.FC = () => {
                 <select
                   value={editBusId}
                   onChange={(e) => setEditBusId(e.target.value)}
-                  className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[14px]"
+                  className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface px-3 py-2 text-[14px]"
                 >
                   <option value="">Unpaired</option>
                   {state.buses.map((b) => (
@@ -1134,7 +1134,7 @@ export const GpsDeviceManagementPage: React.FC = () => {
                 <select
                   value={editDriverId}
                   onChange={(e) => setEditDriverId(e.target.value)}
-                  className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[14px]"
+                  className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface px-3 py-2 text-[14px]"
                 >
                   <option value="">Unassigned</option>
                   {state.drivers.map((d) => (

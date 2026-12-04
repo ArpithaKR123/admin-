@@ -26,13 +26,13 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
               aria-pressed={active}
               className={`min-h-[40px] px-3.5 py-1.5 rounded-xl border text-[12.5px] font-semibold transition-colors flex items-center gap-1.5 ${
                 active
-                  ? 'bg-[#002550] text-white border-[#002550] shadow-xs'
-                  : 'bg-white text-[#0B1C30] border-[#E2E8F0] hover:bg-[#EFF4FF] hover:border-[#BFDBFE]'
+                  ? 'bg-light-primary text-white border-light-primary shadow-xs'
+                  : 'bg-light-surface text-light-on-surface border-light-outline-variant hover:bg-light-surface-container hover:border-light-primary/40'
               }`}
             >
               <span>{opt.nativeName}</span>
               {opt.nativeName !== opt.englishName && (
-                <span className={`text-[11px] ${active ? 'text-[#BFDBFE]' : 'text-[#64748B]'}`}>
+                <span className={`text-[11px] ${active ? 'text-white/80' : 'text-light-outline'}`}>
                   ({opt.englishName})
                 </span>
               )}
@@ -46,14 +46,14 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   if (variant === 'parent-pill') {
     return (
       <label
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[#DCE9FF] bg-[#F4F7FC] hover:bg-[#EFF4FF] text-[#002550] text-[12px] font-semibold cursor-pointer ${className}`}
+        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-light-outline-variant bg-light-surface hover:bg-light-surface-container text-light-on-surface text-[12px] font-semibold cursor-pointer ${className}`}
       >
-        <Languages className="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
+        <Languages className="w-3.5 h-3.5 text-light-primary shrink-0" />
         <select
           aria-label={t('lang.label')}
           value={language}
           onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
-          className="bg-transparent text-[12px] font-semibold text-[#002550] focus:outline-none cursor-pointer pr-1"
+          className="bg-transparent text-[12px] font-semibold text-light-on-surface focus:outline-none cursor-pointer pr-1 border-0"
         >
           {LANGUAGE_OPTIONS.map((opt) => (
             <option key={opt.code} value={opt.code}>
@@ -67,15 +67,15 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
 
   return (
     <label
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-light-outline-variant bg-white hover:bg-light-surface-container text-light-on-surface text-[12px] font-semibold cursor-pointer ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container text-light-on-surface text-[12px] font-semibold cursor-pointer ${className}`}
       title={t('lang.label')}
     >
-      <Languages className="w-3.5 h-3.5 text-light-secondary shrink-0" />
+      <Languages className="w-3.5 h-3.5 text-light-primary shrink-0" />
       <select
         aria-label={t('lang.label')}
         value={language}
         onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
-        className="bg-transparent text-[12px] font-semibold text-light-on-surface focus:outline-none cursor-pointer pr-1"
+        className="bg-transparent text-[12px] font-semibold text-light-on-surface focus:outline-none cursor-pointer pr-1 border-0"
       >
         {LANGUAGE_OPTIONS.map((opt) => (
           <option key={opt.code} value={opt.code}>

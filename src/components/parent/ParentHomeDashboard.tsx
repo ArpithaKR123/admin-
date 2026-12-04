@@ -315,19 +315,19 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
       </section>
 
       {students.length === 0 ? (
-        <section className="bg-white rounded-2xl border border-[#E2E8F0] p-8 text-center flex flex-col items-center gap-3 shadow-sm">
-          <div className="w-12 h-12 rounded-2xl bg-[#EFF4FF] text-[#2563EB] flex items-center justify-center">
+        <section className="bg-light-surface rounded-2xl border border-light-outline-variant p-8 text-center flex flex-col items-center gap-3 shadow-sm">
+          <div className="w-12 h-12 rounded-2xl bg-light-secondary-container text-light-primary flex items-center justify-center">
             <BusIcon className="w-6 h-6" />
           </div>
-          <h2 className="text-[17px] font-bold text-[#0B1C30]">No Students Linked Yet</h2>
-          <p className="text-[13px] text-[#43474F] max-w-md">
+          <h2 className="text-[17px] font-bold text-light-on-surface">No Students Linked Yet</h2>
+          <p className="text-[13px] text-light-outline max-w-md">
             Your parent account is active, but no student records are currently assigned by{' '}
             {school.name}. Contact the school transport office to link your child.
           </p>
           {school.phone && (
             <a
               href={`tel:${school.phone}`}
-              className="min-h-[44px] px-4 rounded-xl bg-[#002550] text-white text-[13px] font-semibold inline-flex items-center gap-2"
+              className="min-h-[44px] px-4 rounded-xl bg-light-primary hover:bg-light-primary-container text-white text-[13px] font-semibold inline-flex items-center gap-2"
             >
               <Phone className="w-4 h-4" />
               <span>Call School Office ({school.phone})</span>
@@ -340,22 +340,22 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
             {/* Active Child Card + Active Journey Card */}
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
               {/* Active Child Card */}
-              <section className="xl:col-span-6 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(18,59,112,0.04)] p-5 flex flex-col justify-between gap-4">
+              <section className="xl:col-span-6 bg-light-surface rounded-2xl border border-light-outline-variant shadow-[0_2px_10px_rgba(18,59,112,0.04)] dark:shadow-none p-5 flex flex-col justify-between gap-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-14 h-14 rounded-2xl bg-[#EFF4FF] border border-[#DBEAFE] text-[#123B70] font-bold text-[18px] flex items-center justify-center shrink-0">
+                    <div className="w-14 h-14 rounded-2xl bg-light-secondary-container border border-light-primary/25 text-light-on-secondary-container font-bold text-[18px] flex items-center justify-center shrink-0">
                       {getInitials(activeChild.name)}
                     </div>
                     <div className="min-w-0">
-                      <h2 className="text-[18px] font-bold text-[#0B1C30] truncate">
+                      <h2 className="text-[18px] font-bold text-light-on-surface truncate">
                         {activeChild.name}
                       </h2>
-                      <p className="text-[12.5px] text-[#43474F] truncate">
+                      <p className="text-[12.5px] text-light-outline truncate">
                         {activeChild.admissionNo} · {activeChild.className}
                       </p>
-                      <p className="text-[12px] text-[#64748B] truncate">{school.name}</p>
-                      <div className="mt-1 inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#123B70]">
-                        <BusIcon className="w-3.5 h-3.5 text-[#2563EB]" />
+                      <p className="text-[12px] text-light-outline truncate">{school.name}</p>
+                      <div className="mt-1 inline-flex items-center gap-1.5 text-[12px] font-semibold text-light-primary">
+                        <BusIcon className="w-3.5 h-3.5 text-light-primary" />
                         <span>
                           {activeBus ? activeBus.reg : 'Bus Unassigned'}
                           {activeRoute ? ` · ${activeRoute.shortName}` : ''}
@@ -367,7 +367,7 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigate('child-profile')}
-                    className="min-h-[40px] px-2.5 rounded-lg text-[12.5px] font-semibold text-[#2563EB] hover:bg-[#EFF4FF] inline-flex items-center gap-0.5 shrink-0"
+                    className="min-h-[40px] px-2.5 rounded-lg text-[12.5px] font-semibold text-light-primary hover:bg-light-surface-container inline-flex items-center gap-0.5 shrink-0"
                   >
                     <span>{t('parent.nav.profile')}</span>
                     <ChevronRight className="w-4 h-4" />
@@ -375,15 +375,15 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                 </div>
 
                 {/* Pickup & Drop-Off Summary Metrics Strip */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-[#F1F5F9] text-center">
-                  <div className="rounded-xl bg-[#F8FAFF] p-2.5">
-                    <div className="text-[11px] font-medium text-[#64748B]">Pickup</div>
-                    <div className="mt-0.5 text-[13px] font-bold text-[#0B1C30] tabular-nums">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-light-outline-variant text-center">
+                  <div className="rounded-xl bg-light-surface-container-low border border-light-outline-variant/60 p-2.5">
+                    <div className="text-[11px] font-medium text-light-outline">Pickup</div>
+                    <div className="mt-0.5 text-[13px] font-bold text-light-on-surface tabular-nums">
                       {activeStop?.pickupTime || t('parent.home.scheduled')}
                     </div>
                     <div
                       className={`mt-0.5 text-[11px] font-bold ${
-                        pickupState.pickedUp ? 'text-[#15803D]' : 'text-[#64748B]'
+                        pickupState.pickedUp ? 'text-success' : 'text-light-outline'
                       }`}
                     >
                       {pickupState.pickedUp
@@ -391,14 +391,14 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                         : t('parent.home.awaitingPickup')}
                     </div>
                   </div>
-                  <div className="rounded-xl bg-[#F8FAFF] p-2.5">
-                    <div className="text-[11px] font-medium text-[#64748B]">Drop-Off</div>
-                    <div className="mt-0.5 text-[13px] font-bold text-[#0B1C30] tabular-nums">
+                  <div className="rounded-xl bg-light-surface-container-low border border-light-outline-variant/60 p-2.5">
+                    <div className="text-[11px] font-medium text-light-outline">Drop-Off</div>
+                    <div className="mt-0.5 text-[13px] font-bold text-light-on-surface tabular-nums">
                       {activeStop?.dropOffTime || 'Afternoon'}
                     </div>
                     <div
                       className={`mt-0.5 text-[11px] font-bold ${
-                        dropOffState.droppedOff ? 'text-[#15803D]' : 'text-[#64748B]'
+                        dropOffState.droppedOff ? 'text-success' : 'text-light-outline'
                       }`}
                     >
                       {dropOffState.droppedOff
@@ -406,26 +406,28 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                         : 'Pending Drop-Off'}
                     </div>
                   </div>
-                  <div className="rounded-xl bg-[#F8FAFF] p-2.5">
-                    <div className="text-[11px] font-medium text-[#64748B]">{t('parent.home.estArrival')}</div>
-                    <div className="mt-0.5 text-[13.5px] font-bold text-[#2563EB] tabular-nums">
+                  <div className="rounded-xl bg-light-surface-container-low border border-light-outline-variant/60 p-2.5">
+                    <div className="text-[11px] font-medium text-light-outline">{t('parent.home.estArrival')}</div>
+                    <div className="mt-0.5 text-[13.5px] font-bold text-light-primary tabular-nums">
                       {isGpsOnline &&
                       activeBus?.etaMinutes !== null &&
                       activeBus?.etaMinutes !== undefined
                         ? `${activeBus.etaMinutes} min`
+                        : routeMode === 'pickup' && combinedRoute?.estimatedArrivalTime
+                        ? combinedRoute.estimatedArrivalTime
                         : t('parent.home.unavailable')}
                     </div>
-                    <div className="mt-0.5 text-[11px] text-[#64748B]">
+                    <div className="mt-0.5 text-[11px] text-light-outline">
                       {routeMode === 'dropoff' ? 'To Drop-Off' : 'To Campus'}
                     </div>
                   </div>
-                  <div className="rounded-xl bg-[#F8FAFF] p-2.5">
-                    <div className="text-[11px] font-medium text-[#64748B]">{t('parent.home.today')}</div>
+                  <div className="rounded-xl bg-light-surface-container-low border border-light-outline-variant/60 p-2.5">
+                    <div className="text-[11px] font-medium text-light-outline">{t('parent.home.today')}</div>
                     <div
                       className={`mt-0.5 text-[12.5px] font-bold ${
                         dropOffState.droppedOff || pickupState.pickedUp
-                          ? 'text-[#15803D]'
-                          : 'text-[#0B1C30]'
+                          ? 'text-success'
+                          : 'text-light-on-surface'
                       }`}
                     >
                       {dropOffState.droppedOff
@@ -436,7 +438,7 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                         ? t('parent.home.tripCompleted')
                         : t('parent.home.awaitingPickup')}
                     </div>
-                    <div className="mt-0.5 text-[11px] text-[#64748B] truncate">
+                    <div className="mt-0.5 text-[11px] text-light-outline truncate">
                       {activeChild.homeAddress || activeChild.pickupAddress || 'Assigned Stop'}
                     </div>
                   </div>
@@ -444,20 +446,20 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
               </section>
 
               {/* Active Journey Card */}
-              <section className="xl:col-span-6 bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(18,59,112,0.04)] p-5 flex flex-col justify-between gap-4">
+              <section className="xl:col-span-6 bg-light-surface rounded-2xl border border-light-outline-variant shadow-[0_2px_10px_rgba(18,59,112,0.04)] dark:shadow-none p-5 flex flex-col justify-between gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   {/* Shift / Mode Toggle */}
-                  <div className="inline-flex rounded-full bg-[#F1F5F9] p-1">
+                  <div className="inline-flex rounded-full bg-light-surface-container p-1 border border-light-outline-variant">
                     <button
                       type="button"
                       onClick={() => onChangeRouteMode('pickup')}
                       className={`px-3 py-1 rounded-full text-[11.5px] font-semibold inline-flex items-center gap-1 transition-colors ${
                         shiftFilter === 'Morning'
-                          ? 'bg-white text-[#002550] shadow-xs'
-                          : 'text-[#64748B]'
+                          ? 'bg-light-surface text-light-on-surface shadow-xs'
+                          : 'text-light-outline hover:text-light-on-surface'
                       }`}
                     >
-                      <Sun className="w-3.5 h-3.5 text-[#F59E0B]" />
+                      <Sun className="w-3.5 h-3.5 text-warning" />
                       <span>{t('parent.home.morning')} · Pickup</span>
                     </button>
                     <button
@@ -465,11 +467,11 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                       onClick={() => onChangeRouteMode('dropoff')}
                       className={`px-3 py-1 rounded-full text-[11.5px] font-semibold inline-flex items-center gap-1 transition-colors ${
                         shiftFilter === 'Afternoon'
-                          ? 'bg-white text-[#002550] shadow-xs'
-                          : 'text-[#64748B]'
+                          ? 'bg-light-surface text-light-on-surface shadow-xs'
+                          : 'text-light-outline hover:text-light-on-surface'
                       }`}
                     >
-                      <Moon className="w-3.5 h-3.5 text-[#2563EB]" />
+                      <Moon className="w-3.5 h-3.5 text-light-primary" />
                       <span>{t('parent.home.afternoon')} · Drop-Off</span>
                     </button>
                   </div>
@@ -477,7 +479,7 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigate('live-tracking')}
-                    className="min-h-[42px] px-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors"
+                    className="min-h-[42px] px-4 rounded-xl bg-light-primary hover:bg-light-primary-container text-white text-[13px] font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors"
                   >
                     <Navigation className="w-4 h-4" />
                     <span>{t('parent.home.trackNow')}</span>
@@ -485,43 +487,43 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                 </div>
 
                 <div>
-                  <div className="text-[12.5px] font-semibold text-[#2563EB]">
+                  <div className="text-[12.5px] font-semibold text-light-primary">
                     {activeTrip
                       ? `${activeTrip.shift} ${routeMode === 'dropoff' ? 'Drop-Off' : 'Pickup'} Journey (${activeTrip.tripCode})`
                       : `${shiftFilter} ${routeMode === 'dropoff' ? 'Drop-Off' : 'Pickup'} Journey`}
                   </div>
                   <div className="mt-0.5 text-[16px] font-bold">
                     {activeTrip?.status === 'ACTIVE' ? (
-                      <span className={isGpsOnline ? 'text-[#15803D]' : 'text-[#D97706]'}>
+                      <span className={isGpsOnline ? 'text-success' : 'text-warning'}>
                         In Progress · {isGpsOnline ? 'GPS Live' : 'GPS Offline'}
                       </span>
                     ) : activeTrip ? (
-                      <span className="text-[#0B1C30]">
+                      <span className="text-light-on-surface">
                         {activeTrip.status} · {isGpsOnline ? 'GPS Live' : 'GPS Offline'}
                       </span>
                     ) : (
-                      <span className={isGpsOnline ? 'text-[#15803D]' : 'text-[#64748B]'}>
+                      <span className={isGpsOnline ? 'text-success' : 'text-light-outline'}>
                         {isGpsOnline ? 'GPS Live · Standby' : 'Awaiting Active Trip'}
                       </span>
                     )}
                   </div>
 
-                  <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-[12.5px] text-[#43474F]">
+                  <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-[12.5px] text-light-outline">
                     <span>
                       Driver:{' '}
-                      <strong className="text-[#0B1C30]">
+                      <strong className="text-light-on-surface">
                         {activeDriver?.name || 'Not Assigned'}
                       </strong>
                     </span>
                     <span>
                       Bus Reg:{' '}
-                      <strong className="font-mono text-[#0B1C30]">
+                      <strong className="font-mono text-light-on-surface">
                         {activeBus?.reg || '—'}
                       </strong>
                     </span>
                   </div>
 
-                  <div className="mt-1.5 inline-flex items-center gap-1.5 text-[12px] text-[#64748B]">
+                  <div className="mt-1.5 inline-flex items-center gap-1.5 text-[12px] text-light-outline">
                     <Clock className="w-3.5 h-3.5 shrink-0" />
                     <span>
                       GPS Status:{' '}
@@ -534,8 +536,8 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                   </div>
 
                   {combinedRoute && combinedRoute.orderedStops.length > 0 && (
-                    <div className="mt-2 rounded-xl bg-[#F8FAFF] border border-[#DCE9FF] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[12px]">
-                      <span className="font-semibold text-[#002550] truncate">
+                    <div className="mt-2 rounded-xl bg-light-surface-container-low border border-light-outline-variant px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                      <span className="font-semibold text-light-on-surface truncate">
                         {(() => {
                           const arrivedStop = combinedRoute.orderedStops.find(
                             (s) => s.stopStatus === 'ARRIVED'
@@ -562,8 +564,16 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                           return 'Scheduled stops active';
                         })()}
                       </span>
-                      <span className="font-mono text-[11px] font-bold text-[#2563EB] shrink-0 tabular-nums">
-                        {combinedRoute.completedStopsCount}/{combinedRoute.orderedStops.length} Stops
+                      <span className="font-mono text-[11px] font-bold text-light-primary shrink-0 tabular-nums inline-flex items-center gap-1.5">
+                        {(combinedRoute.vrpSummary?.applied ||
+                          combinedRoute.optimizationStatus === 'vrp_applied') && (
+                          <span className="px-1.5 py-0.5 rounded bg-light-secondary-container text-light-on-secondary-container text-[9.5px] uppercase tracking-wider">
+                            VRP
+                          </span>
+                        )}
+                        <span>
+                          {combinedRoute.completedStopsCount}/{combinedRoute.orderedStops.length} Stops
+                        </span>
                       </span>
                     </div>
                   )}
@@ -572,7 +582,7 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                 {contactPhone ? (
                   <a
                     href={`tel:${contactPhone}`}
-                    className="min-h-[44px] w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] hover:bg-[#EFF4FF] text-[#15803D] text-[13px] font-semibold flex items-center justify-center gap-2 transition-colors"
+                    className="min-h-[44px] w-full rounded-xl border border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container text-success text-[13px] font-semibold flex items-center justify-center gap-2 transition-colors"
                   >
                     <Phone className="w-4 h-4" />
                     <span>{contactLabel}</span>
@@ -581,7 +591,7 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigate('emergency')}
-                    className="min-h-[44px] w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] hover:bg-[#EFF4FF] text-[#123B70] text-[13px] font-semibold flex items-center justify-center gap-2 transition-colors"
+                    className="min-h-[44px] w-full rounded-xl border border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container text-light-primary text-[13px] font-semibold flex items-center justify-center gap-2 transition-colors"
                   >
                     <Phone className="w-4 h-4" />
                     <span>{t('parent.home.viewEmergency')}</span>
@@ -620,42 +630,42 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('trip-details')}
-                  className="min-h-[76px] rounded-2xl bg-white/95 hover:bg-white p-3.5 text-left flex items-center gap-3 text-[#0B1C30] shadow-sm transition-colors"
+                  className="min-h-[76px] rounded-2xl bg-light-surface/95 hover:bg-light-surface border border-light-outline-variant/60 p-3.5 text-left flex items-center gap-3 text-light-on-surface shadow-sm transition-colors"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-[#EFF4FF] text-[#2563EB] flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-light-secondary-container text-light-primary flex items-center justify-center shrink-0">
                     <FileText className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
                     <div className="text-[14px] font-bold truncate">{t('parent.screen.tripDetails')}</div>
-                    <div className="text-[11.5px] text-[#64748B] truncate">{t('parent.home.stopsTimeline')}</div>
+                    <div className="text-[11.5px] text-light-outline truncate">{t('parent.home.stopsTimeline')}</div>
                   </div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => onNavigate('attendance')}
-                  className="min-h-[76px] rounded-2xl bg-white/95 hover:bg-white p-3.5 text-left flex items-center gap-3 text-[#0B1C30] shadow-sm transition-colors"
+                  className="min-h-[76px] rounded-2xl bg-light-surface/95 hover:bg-light-surface border border-light-outline-variant/60 p-3.5 text-left flex items-center gap-3 text-light-on-surface shadow-sm transition-colors"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-[#ECFDF5] text-[#10B981] flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-success-container text-on-success-container flex items-center justify-center shrink-0">
                     <CalendarDays className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
                     <div className="text-[14px] font-bold truncate">{t('parent.home.attendance')}</div>
-                    <div className="text-[11.5px] text-[#64748B] truncate">{t('parent.home.boardingLogs')}</div>
+                    <div className="text-[11.5px] text-light-outline truncate">{t('parent.home.boardingLogs')}</div>
                   </div>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => onNavigate('notifications')}
-                  className="min-h-[76px] rounded-2xl bg-white/95 hover:bg-white p-3.5 text-left flex items-center gap-3 text-[#0B1C30] shadow-sm transition-colors"
+                  className="min-h-[76px] rounded-2xl bg-light-surface/95 hover:bg-light-surface border border-light-outline-variant/60 p-3.5 text-left flex items-center gap-3 text-light-on-surface shadow-sm transition-colors"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-[#FFF7ED] text-[#F97316] flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-warning-container text-on-warning-container flex items-center justify-center shrink-0">
                     <Bell className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
                     <div className="text-[14px] font-bold truncate">{t('parent.alerts.title')}</div>
-                    <div className="text-[11.5px] text-[#64748B] truncate tabular-nums">
+                    <div className="text-[11.5px] text-light-outline truncate tabular-nums">
                       {unreadCount} unread alert{unreadCount === 1 ? '' : 's'}
                     </div>
                   </div>
@@ -664,16 +674,16 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
             </section>
 
             {/* Recent Activities Feed */}
-            <section className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(18,59,112,0.04)] p-5">
+            <section className="bg-light-surface rounded-2xl border border-light-outline-variant shadow-[0_2px_10px_rgba(18,59,112,0.04)] dark:shadow-none p-5">
               <div className="flex items-center justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#2563EB]" />
-                  <h2 className="text-[16px] font-bold text-[#0B1C30]">{t('parent.home.recentActivities')}</h2>
+                  <Sparkles className="w-4 h-4 text-light-primary" />
+                  <h2 className="text-[16px] font-bold text-light-on-surface">{t('parent.home.recentActivities')}</h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => onNavigate('notifications')}
-                  className="text-[12.5px] font-semibold text-[#2563EB] hover:underline inline-flex items-center gap-0.5"
+                  className="text-[12.5px] font-semibold text-light-primary hover:underline inline-flex items-center gap-0.5"
                 >
                   <span>{t('parent.home.viewAll')}</span>
                   <ChevronRight className="w-4 h-4" />
@@ -681,21 +691,21 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
               </div>
 
               {recentFeed.length === 0 ? (
-                <div className="rounded-xl bg-[#F8FAFF] border border-[#E2E8F0] p-4 text-[13px] text-[#64748B]">
+                <div className="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-4 text-[13px] text-light-outline">
                   No recent bus or boarding alerts yet. Live Socket.IO updates for{' '}
                   {activeChild.name}&apos;s route will appear here automatically.
                 </div>
               ) : (
-                <div className="divide-y divide-[#F1F5F9]">
+                <div className="divide-y divide-light-outline-variant">
                   {recentFeed.map((item) => (
                     <div key={item.id} className="py-3 first:pt-1 last:pb-1 flex items-start gap-3">
                       <div
                         className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
                           item.type === 'gps_off'
-                            ? 'bg-[#FEF2F2] text-[#BA1A1A]'
+                            ? 'bg-light-error-container text-light-on-error-container'
                             : item.type === 'approaching'
-                            ? 'bg-[#FFF7ED] text-[#D97706]'
-                            : 'bg-[#ECFDF5] text-[#10B981]'
+                            ? 'bg-warning-container text-on-warning-container'
+                            : 'bg-success-container text-on-success-container'
                         }`}
                       >
                         {item.type === 'trip' && item.title.startsWith('GPS Location Online') ? (
@@ -706,14 +716,14 @@ export const ParentHomeDashboard: React.FC<ParentHomeDashboardProps> = ({
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
-                          <div className="text-[13.5px] font-bold text-[#0B1C30] truncate">
+                          <div className="text-[13.5px] font-bold text-light-on-surface truncate">
                             {item.title}
                           </div>
-                          <span className="text-[11px] font-mono text-[#64748B] shrink-0 tabular-nums">
+                          <span className="text-[11px] font-mono text-light-outline shrink-0 tabular-nums">
                             {item.timestamp}
                           </span>
                         </div>
-                        <p className="text-[12.5px] text-[#43474F] mt-0.5 line-clamp-2">
+                        <p className="text-[12.5px] text-light-outline mt-0.5 line-clamp-2">
                           {item.message}
                         </p>
                       </div>

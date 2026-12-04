@@ -79,7 +79,7 @@ export const SchoolSettingsPage: React.FC = () => {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-light-surface/90 backdrop-blur-md border border-light-outline-variant rounded-lg px-5 py-4 shadow-2xs">
         <div>
           <h1 className="font-headline text-[24px] font-bold text-light-on-surface">
             School Settings (Single-School Destination)
@@ -96,7 +96,7 @@ export const SchoolSettingsPage: React.FC = () => {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         <form
           onSubmit={handleSave}
-          className="xl:col-span-6 bg-white border border-light-outline-variant rounded-lg p-6 flex flex-col gap-4"
+          className="xl:col-span-6 bg-light-surface border border-light-outline-variant rounded-lg p-6 flex flex-col gap-4"
         >
           <h2 className="font-title text-[17px] font-semibold text-light-on-surface">
             School Profile &amp; Arrival Alert Configuration
@@ -266,7 +266,7 @@ export const SchoolSettingsPage: React.FC = () => {
         </form>
 
         {/* Interactive Click-to-Set School Location Map */}
-        <section className="xl:col-span-6 bg-white border border-light-outline-variant rounded-lg overflow-hidden flex flex-col">
+        <section className="xl:col-span-6 bg-light-surface border border-light-outline-variant rounded-lg overflow-hidden flex flex-col">
           <header className="px-5 py-3.5 border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-title text-[16px] font-semibold text-light-on-surface flex items-center gap-1.5">
@@ -277,7 +277,7 @@ export const SchoolSettingsPage: React.FC = () => {
                 Click anywhere on the map to update your fixed school destination coordinates
               </p>
             </div>
-            <div className="inline-flex rounded border border-light-outline-variant bg-white p-0.5">
+            <div className="inline-flex rounded border border-light-outline-variant bg-light-surface p-0.5">
               <button
                 type="button"
                 onClick={() => setLayerMode('street')}
@@ -403,7 +403,7 @@ export const BusManagementPage: React.FC = () => {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-light-surface/90 backdrop-blur-md border border-light-outline-variant rounded-lg px-5 py-4 shadow-2xs">
         <div>
           <h1 className="font-headline text-[24px] font-bold text-light-on-surface">
             Bus Management
@@ -430,7 +430,7 @@ export const BusManagementPage: React.FC = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search bus reg or name..."
-            className="w-full pl-9 pr-3 py-2 rounded border border-light-outline-variant bg-white text-[14px]"
+            className="w-full pl-9 pr-3 py-2 rounded border border-light-outline-variant bg-light-surface text-[14px]"
           />
         </label>
         <span className="text-[12px] font-semibold text-light-outline tabular-nums">
@@ -438,7 +438,7 @@ export const BusManagementPage: React.FC = () => {
         </span>
       </div>
 
-      <section className="bg-white border border-light-outline-variant rounded-lg overflow-hidden">
+      <section className="bg-light-surface border border-light-outline-variant rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[960px] text-left border-collapse">
             <thead>

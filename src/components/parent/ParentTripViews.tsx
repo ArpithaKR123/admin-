@@ -79,31 +79,33 @@ export const ParentTripDetailsView: React.FC<ParentTripDetailsViewProps> = ({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+      <div className="bg-light-surface rounded-2xl border border-light-outline-variant px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
             aria-label="Back to dashboard"
             onClick={onBack}
-            className="w-11 h-11 rounded-full hover:bg-[#EFF4FF] text-[#0B1C30] flex items-center justify-center"
+            className="w-11 h-11 rounded-full hover:bg-light-surface-container text-light-on-surface flex items-center justify-center transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-[18px] font-bold text-[#0B1C30]">Trip Details</h1>
-            <p className="text-[12px] text-[#64748B]">
+            <h1 className="text-[18px] font-bold text-light-on-surface">Trip Details</h1>
+            <p className="text-[12px] text-light-outline">
               {activeBus ? `${activeBus.reg} · ` : ''}
               {activeRoute ? activeRoute.name : 'Assigned Route Manifest'}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-xl bg-[#F4F7FC] p-1 border border-[#E2E8F0]">
+          <div className="inline-flex rounded-xl bg-light-surface-container-low p-1 border border-light-outline-variant">
             <button
               type="button"
               onClick={() => onChangeRouteMode('pickup')}
               className={`px-3 py-1.5 rounded-lg text-[12px] font-bold transition-colors ${
-                routeMode === 'pickup' ? 'bg-[#002550] text-white' : 'text-[#43474F]'
+                routeMode === 'pickup'
+                  ? 'bg-[#002550] dark:bg-light-primary text-white'
+                  : 'text-light-outline hover:text-light-on-surface'
               }`}
             >
               Pickup
@@ -112,7 +114,9 @@ export const ParentTripDetailsView: React.FC<ParentTripDetailsViewProps> = ({
               type="button"
               onClick={() => onChangeRouteMode('dropoff')}
               className={`px-3 py-1.5 rounded-lg text-[12px] font-bold transition-colors ${
-                routeMode === 'dropoff' ? 'bg-[#002550] text-white' : 'text-[#43474F]'
+                routeMode === 'dropoff'
+                  ? 'bg-[#002550] dark:bg-light-primary text-white'
+                  : 'text-light-outline hover:text-light-on-surface'
               }`}
             >
               Drop-Off
@@ -121,7 +125,7 @@ export const ParentTripDetailsView: React.FC<ParentTripDetailsViewProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('live-tracking')}
-            className="min-h-[44px] px-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-bold inline-flex items-center gap-1.5"
+            className="min-h-[44px] px-4 rounded-xl bg-light-primary hover:bg-light-primary-container text-white text-[13px] font-bold inline-flex items-center gap-1.5 transition-colors"
           >
             <Navigation className="w-4 h-4" />
             <span>Live Map</span>
@@ -130,13 +134,13 @@ export const ParentTripDetailsView: React.FC<ParentTripDetailsViewProps> = ({
       </div>
 
       {/* Trip Summary Card */}
-      <section className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm flex flex-col gap-4">
+      <section className="bg-light-surface rounded-2xl border border-light-outline-variant p-5 shadow-sm flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="text-[11.5px] font-bold uppercase tracking-wider text-[#2563EB]">
+            <div className="text-[11.5px] font-bold uppercase tracking-wider text-light-primary">
               {activeTrip ? `${activeTrip.tripCode} · ${activeTrip.shift} Shift` : 'Route Summary'}
             </div>
-            <h2 className="text-[18px] font-bold text-[#0B1C30] mt-0.5">
+            <h2 className="text-[18px] font-bold text-light-on-surface mt-0.5">
               {activeTrip
                 ? activeTrip.status === 'ACTIVE'
                   ? `Active ${isDropOff ? 'Drop-Off' : 'Pickup'} Trip In Progress`
@@ -148,38 +152,38 @@ export const ParentTripDetailsView: React.FC<ParentTripDetailsViewProps> = ({
           <span
             className={`px-3 py-1 rounded-full text-[11.5px] font-bold uppercase ${
               activeTrip?.status === 'ACTIVE'
-                ? 'bg-[#EFF6FF] text-[#2563EB]'
+                ? 'bg-light-secondary-container text-light-on-secondary-container'
                 : activeTrip?.status === 'COMPLETED'
-                ? 'bg-[#ECFDF5] text-[#047857]'
-                : 'bg-[#F1F5F9] text-[#475569]'
+                ? 'bg-success-container text-on-success-container'
+                : 'bg-light-surface-container text-light-outline'
             }`}
           >
             {activeTrip?.status || 'STANDBY'}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-3 border-t border-[#F1F5F9]">
-          <div className="rounded-xl bg-[#F8FAFF] p-3">
-            <div className="text-[11px] text-[#64748B] font-medium">Bus &amp; Driver</div>
-            <div className="text-[13.5px] font-bold text-[#0B1C30] mt-0.5 truncate">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-3 border-t border-light-outline-variant">
+          <div className="rounded-xl bg-light-surface-container-low p-3">
+            <div className="text-[11px] text-light-outline font-medium">Bus &amp; Driver</div>
+            <div className="text-[13.5px] font-bold text-light-on-surface mt-0.5 truncate">
               {activeBus?.reg || '—'}
             </div>
-            <div className="text-[11.5px] text-[#43474F] truncate">
+            <div className="text-[11.5px] text-light-outline truncate">
               {activeDriver?.name || 'Pending'}
             </div>
           </div>
-          <div className="rounded-xl bg-[#F8FAFF] p-3">
-            <div className="text-[11px] text-[#64748B] font-medium">Started At</div>
-            <div className="text-[13.5px] font-bold text-[#0B1C30] mt-0.5 tabular-nums">
+          <div className="rounded-xl bg-light-surface-container-low p-3">
+            <div className="text-[11px] text-light-outline font-medium">Started At</div>
+            <div className="text-[13.5px] font-bold text-light-on-surface mt-0.5 tabular-nums">
               {activeTrip?.startedAt || 'Not started'}
             </div>
-            <div className="text-[11.5px] text-[#43474F]">
+            <div className="text-[11.5px] text-light-outline">
               {activeTrip?.endedAt ? `Ended ${activeTrip.endedAt}` : 'Live session'}
             </div>
           </div>
-          <div className="rounded-xl bg-[#F8FAFF] p-3">
-            <div className="text-[11px] text-[#64748B] font-medium">Route Distance</div>
-            <div className="text-[13.5px] font-bold text-[#0B1C30] mt-0.5 tabular-nums">
+          <div className="rounded-xl bg-light-surface-container-low p-3">
+            <div className="text-[11px] text-light-outline font-medium">Route Distance</div>
+            <div className="text-[13.5px] font-bold text-light-on-surface mt-0.5 tabular-nums">
               {combinedRoute?.totalDistanceMeters !== null &&
               combinedRoute?.totalDistanceMeters !== undefined
                 ? formatDistanceLabel(combinedRoute.totalDistanceMeters)
@@ -187,35 +191,39 @@ export const ParentTripDetailsView: React.FC<ParentTripDetailsViewProps> = ({
                 ? formatDistanceLabel(activeBus.distanceMeters)
                 : 'Unavailable'}
             </div>
-            <div className="text-[11.5px] text-[#43474F]">
+            <div className="text-[11.5px] text-light-outline tabular-nums">
               {combinedRoute?.totalDurationSec
-                ? `Est. ${formatDurationLabel(combinedRoute.totalDurationSec)}`
+                ? `Est. ${formatDurationLabel(combinedRoute.totalDurationSec)}${
+                    combinedRoute.estimatedArrivalTime
+                      ? ` · ETA ${combinedRoute.estimatedArrivalTime}`
+                      : ''
+                  }`
                 : 'OSRM path'}
             </div>
           </div>
-          <div className="rounded-xl bg-[#F8FAFF] p-3">
-            <div className="text-[11px] text-[#64748B] font-medium">Child Pickup</div>
+          <div className="rounded-xl bg-light-surface-container-low p-3">
+            <div className="text-[11px] text-light-outline font-medium">Child Pickup</div>
             <div
               className={`text-[13.5px] font-bold mt-0.5 ${
-                pickupState.pickedUp ? 'text-[#15803D]' : 'text-[#0B1C30]'
+                pickupState.pickedUp ? 'text-success' : 'text-light-on-surface'
               }`}
             >
               {pickupState.pickedUp ? 'Picked Up' : 'Awaiting Pickup'}
             </div>
-            <div className="text-[11px] text-[#43474F] tabular-nums">
+            <div className="text-[11px] text-light-outline tabular-nums">
               {pickupState.pickedUpAt || activeChild?.name || 'Student'}
             </div>
           </div>
-          <div className="rounded-xl bg-[#F8FAFF] p-3">
-            <div className="text-[11px] text-[#64748B] font-medium">Child Drop-Off</div>
+          <div className="rounded-xl bg-light-surface-container-low p-3">
+            <div className="text-[11px] text-light-outline font-medium">Child Drop-Off</div>
             <div
               className={`text-[13.5px] font-bold mt-0.5 ${
-                dropOffState.droppedOff ? 'text-[#1D4ED8]' : 'text-[#0B1C30]'
+                dropOffState.droppedOff ? 'text-light-primary' : 'text-light-on-surface'
               }`}
             >
               {dropOffState.droppedOff ? 'Dropped Off' : 'Pending Drop-Off'}
             </div>
-            <div className="text-[11px] text-[#43474F] tabular-nums">
+            <div className="text-[11px] text-light-outline tabular-nums">
               {dropOffState.droppedOffAt || activeChild?.homeAddress || 'Home Stop'}
             </div>
           </div>
@@ -223,35 +231,43 @@ export const ParentTripDetailsView: React.FC<ParentTripDetailsViewProps> = ({
       </section>
 
       {/* Stop-by-Stop Route Timeline */}
-      <section className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm flex flex-col gap-4">
+      <section className="bg-light-surface rounded-2xl border border-light-outline-variant p-5 shadow-sm flex flex-col gap-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Route className="w-4 h-4 text-[#2563EB]" />
-            <h3 className="text-[16px] font-bold text-[#0B1C30]">
+            <Route className="w-4 h-4 text-light-primary" />
+            <h3 className="text-[16px] font-bold text-light-on-surface">
               {isDropOff
                 ? 'Drop-Off Stops & Student Homes'
                 : 'Pickup Stops & School Destination'}
             </h3>
           </div>
           {combinedRoute && (
-            <span className="text-[12px] font-semibold text-[#64748B] tabular-nums">
-              {combinedRoute.completedStopsCount} / {combinedRoute.orderedStops.length} Stops ·{' '}
-              {isDropOff
-                ? `${combinedRoute.droppedOffStudentCount} / ${combinedRoute.validAssignedStudents} Dropped Off`
-                : `${combinedRoute.pickedUpStudentCount} / ${combinedRoute.validAssignedStudents} Picked Up`}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {(combinedRoute.vrpSummary?.applied ||
+                combinedRoute.optimizationStatus === 'vrp_applied') && (
+                <span className="px-2 py-0.5 rounded bg-light-secondary-container text-light-on-secondary-container text-[10.5px] font-bold uppercase tracking-wider">
+                  AI VRP Optimized
+                </span>
+              )}
+              <span className="text-[12px] font-semibold text-light-outline tabular-nums">
+                {combinedRoute.completedStopsCount} / {combinedRoute.orderedStops.length} Stops ·{' '}
+                {isDropOff
+                  ? `${combinedRoute.droppedOffStudentCount} / ${combinedRoute.validAssignedStudents} Dropped Off`
+                  : `${combinedRoute.pickedUpStudentCount} / ${combinedRoute.validAssignedStudents} Picked Up`}
+              </span>
+            </div>
           )}
         </div>
 
         <div className="flex flex-col gap-3">
           {isDropOff && (
-            <div className="rounded-xl border border-[#DBEAFE] bg-[#EFF4FF] p-3.5 flex items-center gap-3">
-              <div className="w-7 h-7 rounded-full bg-[#002550] text-white flex items-center justify-center shrink-0">
+            <div className="rounded-xl border border-light-primary/35 bg-light-secondary-container/40 p-3.5 flex items-center gap-3">
+              <div className="w-7 h-7 rounded-full bg-[#002550] dark:bg-light-primary text-white flex items-center justify-center shrink-0">
                 <SchoolIcon className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <div className="text-[14px] font-bold text-[#002550] truncate">{school.name}</div>
-                <div className="text-[12px] text-[#43474F] truncate">
+                <div className="text-[14px] font-bold text-light-on-surface truncate">{school.name}</div>
+                <div className="text-[12px] text-light-outline truncate">
                   Origin Campus · {school.address}
                 </div>
               </div>
@@ -279,44 +295,44 @@ export const ParentTripDetailsView: React.FC<ParentTripDetailsViewProps> = ({
                   key={stop.stopKey}
                   className={`rounded-xl border p-3.5 flex items-start gap-3 ${
                     isArrived
-                      ? 'bg-[#F0FDF4] border-[#15803D]'
+                      ? 'bg-success-container/50 border-success'
                       : isOwnStop || isNext
-                      ? 'bg-[#EFF4FF] border-[#93C5FD]'
-                      : 'bg-[#F8FAFF] border-[#E2E8F0]'
+                      ? 'bg-light-secondary-container/40 border-light-primary/40'
+                      : 'bg-light-surface-container-low border-light-outline-variant'
                   }`}
                 >
                   <div
                     className={`w-7 h-7 rounded-full text-[12px] font-bold flex items-center justify-center shrink-0 ${
                       isCompleted || isArrived
-                        ? 'bg-[#10B981] text-white'
+                        ? 'bg-success text-white'
                         : isOwnStop || isNext || isApproaching
-                        ? 'bg-[#2563EB] text-white'
-                        : 'bg-[#F59E0B] text-white'
+                        ? 'bg-light-primary text-white'
+                        : 'bg-warning text-white'
                     }`}
                   >
                     {isCompleted ? <Check className="w-4 h-4" /> : stop.order}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[14px] font-bold text-[#0B1C30]">
+                      <span className="text-[14px] font-bold text-light-on-surface">
                         Stop #{stop.order}: {stop.label}
                         {stopTime ? ` (${stopTime})` : ''}
                       </span>
                       <div className="flex items-center gap-1.5">
                         {isNext && !isCompleted && !isArrived && (
-                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#002550] text-white">
+                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#002550] dark:bg-light-primary text-white">
                             Next Stop
                           </span>
                         )}
                         <span
                           className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
                             isArrived
-                              ? 'bg-[#15803D] text-white'
+                              ? 'bg-success text-white'
                               : isCompleted
-                              ? 'bg-[#ECFDF5] text-[#047857]'
+                              ? 'bg-success-container text-on-success-container'
                               : isApproaching
-                              ? 'bg-[#DBEAFE] text-[#1D4ED8]'
-                              : 'bg-white text-[#64748B] border border-[#E2E8F0]'
+                              ? 'bg-light-secondary-container text-light-on-secondary-container'
+                              : 'bg-light-surface text-light-outline border border-light-outline-variant'
                           }`}
                         >
                           {stopStatus}
@@ -324,7 +340,7 @@ export const ParentTripDetailsView: React.FC<ParentTripDetailsViewProps> = ({
                       </div>
                     </div>
                     {(stop.arrivedAt || stop.completedAt || stop.distanceFromBusMeters != null) && (
-                      <div className="text-[11.5px] font-mono text-[#15803D] tabular-nums mt-1">
+                      <div className="text-[11.5px] font-mono text-success tabular-nums mt-1">
                         {stop.arrivedAt ? `Arrived at ${stop.arrivedAt}` : ''}
                         {stop.completedAt ? ` · Completed ${stop.completedAt}` : ''}
                         {!stop.arrivedAt && stop.distanceFromBusMeters != null
@@ -333,10 +349,10 @@ export const ParentTripDetailsView: React.FC<ParentTripDetailsViewProps> = ({
                       </div>
                     )}
                     {isOwnStop && activeChild && (
-                      <div className="text-[12px] font-semibold text-[#1D4ED8] mt-1">
+                      <div className="text-[12px] font-semibold text-light-primary mt-1">
                         Assigned {isDropOff ? 'drop-off' : 'pickup'} stop for {activeChild.name}
                         {ownEntry && (
-                          <span className="text-[#43474F] font-normal">
+                          <span className="text-light-outline font-normal">
                             {' '}
                             ·{' '}
                             {isDropOff
@@ -358,47 +374,51 @@ export const ParentTripDetailsView: React.FC<ParentTripDetailsViewProps> = ({
             routeStops.map((st) => (
               <div
                 key={st.id}
-                className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3.5 flex items-center justify-between gap-3"
+                className="rounded-xl border border-light-outline-variant bg-light-surface-container-low p-3.5 flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-7 h-7 rounded-full bg-[#123B70] text-white text-[12px] font-bold flex items-center justify-center shrink-0">
+                  <span className="w-7 h-7 rounded-full bg-[#002550] dark:bg-light-primary text-white text-[12px] font-bold flex items-center justify-center shrink-0">
                     {st.stopOrder}
                   </span>
                   <div className="min-w-0">
-                    <div className="text-[13.5px] font-bold text-[#0B1C30] truncate">{st.name}</div>
-                    <div className="text-[11.5px] text-[#64748B] tabular-nums">
+                    <div className="text-[13.5px] font-bold text-light-on-surface truncate">{st.name}</div>
+                    <div className="text-[11.5px] text-light-outline tabular-nums">
                       Pickup: {st.pickupTime} · Drop-Off: {st.dropOffTime || '15:30'}
                     </div>
                   </div>
                 </div>
-                <MapPin className="w-4 h-4 text-[#2563EB] shrink-0" />
+                <MapPin className="w-4 h-4 text-light-primary shrink-0" />
               </div>
             ))
           ) : (
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-4 text-[13px] text-[#64748B]">
+            <div className="rounded-xl border border-light-outline-variant bg-light-surface-container-low p-4 text-[13px] text-light-outline">
               No stops configured on this route yet.
             </div>
           )}
 
           {/* Final School Destination (Pickup mode) */}
           {!isDropOff && (
-            <div className="rounded-xl border border-[#DBEAFE] bg-[#EFF4FF] p-3.5 flex items-center justify-between gap-3">
+            <div className="rounded-xl border border-light-primary/35 bg-light-secondary-container/40 p-3.5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-7 h-7 rounded-full bg-[#002550] text-white flex items-center justify-center shrink-0">
+                <div className="w-7 h-7 rounded-full bg-[#002550] dark:bg-light-primary text-white flex items-center justify-center shrink-0">
                   <SchoolIcon className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[14px] font-bold text-[#002550] truncate">{school.name}</div>
-                  <div className="text-[12px] text-[#43474F] truncate">
+                  <div className="text-[14px] font-bold text-light-on-surface truncate">{school.name}</div>
+                  <div className="text-[12px] text-light-outline truncate">
                     Final Destination · {school.address}
                   </div>
                 </div>
               </div>
-              {combinedRoute?.destinationArrivedAt && (
-                <span className="text-[11.5px] font-mono font-bold text-[#15803D] shrink-0">
+              {combinedRoute?.destinationArrivedAt ? (
+                <span className="text-[11.5px] font-mono font-bold text-success shrink-0">
                   Arrived {combinedRoute.destinationArrivedAt}
                 </span>
-              )}
+              ) : combinedRoute?.estimatedArrivalTime ? (
+                <span className="text-[11.5px] font-mono font-semibold text-light-primary shrink-0 tabular-nums">
+                  Est. Arrival {combinedRoute.estimatedArrivalTime}
+                </span>
+              ) : null}
             </div>
           )}
         </div>
@@ -438,25 +458,25 @@ export const ParentTripHistoryView: React.FC<ParentTripHistoryViewProps> = ({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+      <div className="bg-light-surface rounded-2xl border border-light-outline-variant px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
             aria-label="Back to dashboard"
             onClick={onBack}
-            className="w-11 h-11 rounded-full hover:bg-[#EFF4FF] text-[#0B1C30] flex items-center justify-center"
+            className="w-11 h-11 rounded-full hover:bg-light-surface-container text-light-on-surface flex items-center justify-center transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-[18px] font-bold text-[#0B1C30]">Trip History</h1>
-            <p className="text-[12px] text-[#64748B]">
+            <h1 className="text-[18px] font-bold text-light-on-surface">Trip History</h1>
+            <p className="text-[12px] text-light-outline">
               Recorded trips for your children&apos;s assigned bus{buses.length === 1 ? '' : 'es'}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 bg-[#F4F7FC] p-1 rounded-xl">
+        <div className="flex items-center gap-1.5 bg-light-surface-container-low p-1 rounded-xl border border-light-outline-variant">
           {(['ALL', 'ACTIVE', 'COMPLETED', 'SCHEDULED'] as const).map((tab) => (
             <button
               key={tab}
@@ -464,8 +484,8 @@ export const ParentTripHistoryView: React.FC<ParentTripHistoryViewProps> = ({
               onClick={() => setStatusFilter(tab)}
               className={`px-3 py-1.5 rounded-lg text-[11.5px] font-bold transition-colors ${
                 statusFilter === tab
-                  ? 'bg-[#002550] text-white'
-                  : 'text-[#43474F] hover:bg-[#DCE9FF]'
+                  ? 'bg-[#002550] dark:bg-light-primary text-white'
+                  : 'text-light-outline hover:bg-light-surface-container hover:text-light-on-surface'
               }`}
             >
               {tab === 'ALL' ? 'All' : tab.charAt(0) + tab.slice(1).toLowerCase()}
@@ -475,9 +495,9 @@ export const ParentTripHistoryView: React.FC<ParentTripHistoryViewProps> = ({
       </div>
 
       {filteredTrips.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-8 text-center flex flex-col items-center gap-2 text-[#64748B]">
-          <BusIcon className="w-8 h-8 text-[#94A3B8]" />
-          <div className="text-[15px] font-bold text-[#0B1C30]">No Trips Found</div>
+        <div className="bg-light-surface rounded-2xl border border-light-outline-variant p-8 text-center flex flex-col items-center gap-2 text-light-outline">
+          <BusIcon className="w-8 h-8 text-light-outline" />
+          <div className="text-[15px] font-bold text-light-on-surface">No Trips Found</div>
           <p className="text-[13px] max-w-md">
             No {statusFilter === 'ALL' ? '' : statusFilter.toLowerCase() + ' '}trips have been
             recorded for your assigned bus yet.
@@ -499,58 +519,58 @@ export const ParentTripHistoryView: React.FC<ParentTripHistoryViewProps> = ({
             return (
               <div
                 key={trip.id}
-                className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-sm flex flex-wrap items-center justify-between gap-4"
+                className="bg-light-surface rounded-2xl border border-light-outline-variant p-4 shadow-sm flex flex-wrap items-center justify-between gap-4"
               >
                 <div className="flex items-start gap-3 min-w-0">
                   <div
                     className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
                       trip.status === 'ACTIVE'
-                        ? 'bg-[#EFF6FF] text-[#2563EB]'
+                        ? 'bg-light-secondary-container text-light-on-secondary-container'
                         : trip.status === 'COMPLETED'
-                        ? 'bg-[#ECFDF5] text-[#10B981]'
-                        : 'bg-[#F1F5F9] text-[#64748B]'
+                        ? 'bg-success-container text-on-success-container'
+                        : 'bg-light-surface-container text-light-outline'
                     }`}
                   >
                     <BusIcon className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-[14px] font-bold text-[#0B1C30]">
+                      <span className="font-mono text-[14px] font-bold text-light-on-surface">
                         {trip.tripCode}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full bg-[#F1F5F9] text-[#43474F] text-[11px] font-semibold">
+                      <span className="px-2 py-0.5 rounded-full bg-light-surface-container text-light-outline text-[11px] font-semibold">
                         {trip.shift}
                       </span>
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${
                           trip.status === 'ACTIVE'
-                            ? 'bg-[#DBEAFE] text-[#1D4ED8]'
+                            ? 'bg-light-secondary-container text-light-on-secondary-container'
                             : trip.status === 'COMPLETED'
-                            ? 'bg-[#ECFDF5] text-[#047857]'
-                            : 'bg-[#F1F5F9] text-[#475569]'
+                            ? 'bg-success-container text-on-success-container'
+                            : 'bg-light-surface-container text-light-outline'
                         }`}
                       >
                         {trip.status}
                       </span>
                       {childPicked && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#047857] text-[11px] font-bold">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-success-container text-on-success-container text-[11px] font-bold">
                           <CheckCircle2 className="w-3 h-3" />
                           <span>Picked Up</span>
                         </span>
                       )}
                       {childDropped && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EFF6FF] text-[#1D4ED8] text-[11px] font-bold">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container text-[11px] font-bold">
                           <CheckCircle2 className="w-3 h-3" />
                           <span>Dropped Off</span>
                         </span>
                       )}
                     </div>
-                    <div className="text-[12.5px] text-[#43474F] mt-1">
-                      Bus <strong className="font-mono">{bus?.reg || `#${trip.busId}`}</strong>
+                    <div className="text-[12.5px] text-light-outline mt-1">
+                      Bus <strong className="font-mono text-light-on-surface">{bus?.reg || `#${trip.busId}`}</strong>
                       {route ? ` · ${route.shortName}` : ''}
                       {driver ? ` · Driver ${driver.name}` : ''}
                     </div>
-                    <div className="text-[11.5px] text-[#64748B] mt-0.5 tabular-nums flex items-center gap-2">
+                    <div className="text-[11.5px] text-light-outline mt-0.5 tabular-nums flex items-center gap-2">
                       <Clock className="w-3.5 h-3.5" />
                       <span>
                         Started: {trip.startedAt}
@@ -563,7 +583,7 @@ export const ParentTripHistoryView: React.FC<ParentTripHistoryViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onInspectTrip(trip.busId)}
-                  className="min-h-[44px] px-4 rounded-xl bg-[#F4F7FC] hover:bg-[#EFF4FF] text-[#002550] text-[12.5px] font-bold"
+                  className="min-h-[44px] px-4 rounded-xl bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant text-light-on-surface text-[12.5px] font-bold transition-colors"
                 >
                   Inspect Route
                 </button>
@@ -627,19 +647,19 @@ export const ParentAttendanceView: React.FC<ParentAttendanceViewProps> = ({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] px-4 py-3 flex items-center justify-between gap-3 shadow-sm">
+      <div className="bg-light-surface rounded-2xl border border-light-outline-variant px-4 py-3 flex items-center justify-between gap-3 shadow-sm">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
             aria-label="Back to dashboard"
             onClick={onBack}
-            className="w-11 h-11 rounded-full hover:bg-[#EFF4FF] text-[#0B1C30] flex items-center justify-center"
+            className="w-11 h-11 rounded-full hover:bg-light-surface-container text-light-on-surface flex items-center justify-center transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-[18px] font-bold text-[#0B1C30]">Attendance &amp; Boarding Logs</h1>
-            <p className="text-[12px] text-[#64748B]">
+            <h1 className="text-[18px] font-bold text-light-on-surface">Attendance &amp; Boarding Logs</h1>
+            <p className="text-[12px] text-light-outline">
               {activeChild
                 ? `${activeChild.name} · Real recorded boarding confirmations`
                 : 'Select a child to inspect boarding logs'}
@@ -650,18 +670,18 @@ export const ParentAttendanceView: React.FC<ParentAttendanceViewProps> = ({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Calendar Card */}
-        <section className="lg:col-span-7 bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm">
+        <section className="lg:col-span-7 bg-light-surface rounded-2xl border border-light-outline-variant p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <CalendarDays className="w-4 h-4 text-[#2563EB]" />
-              <h2 className="text-[16px] font-bold text-[#0B1C30]">{monthLabel}</h2>
+              <CalendarDays className="w-4 h-4 text-light-primary" />
+              <h2 className="text-[16px] font-bold text-light-on-surface">{monthLabel}</h2>
             </div>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 aria-label="Previous month"
                 onClick={() => setMonthCursor(new Date(year, month - 1, 1))}
-                className="w-10 h-10 rounded-full hover:bg-[#EFF4FF] flex items-center justify-center text-[#0B1C30]"
+                className="w-10 h-10 rounded-full hover:bg-light-surface-container flex items-center justify-center text-light-on-surface transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -669,14 +689,14 @@ export const ParentAttendanceView: React.FC<ParentAttendanceViewProps> = ({
                 type="button"
                 aria-label="Next month"
                 onClick={() => setMonthCursor(new Date(year, month + 1, 1))}
-                className="w-10 h-10 rounded-full hover:bg-[#EFF4FF] flex items-center justify-center text-[#0B1C30]"
+                className="w-10 h-10 rounded-full hover:bg-light-surface-container flex items-center justify-center text-light-on-surface transition-colors"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-[#64748B] mb-2">
+          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-light-outline mb-2">
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
               <div key={d} className="py-1">
                 {d}
@@ -706,14 +726,14 @@ export const ParentAttendanceView: React.FC<ParentAttendanceViewProps> = ({
                   key={day}
                   className={`h-10 rounded-xl flex flex-col items-center justify-center text-[13px] font-semibold tabular-nums border ${
                     hasActiveBoarding
-                      ? 'bg-[#ECFDF5] border-[#86EFAC] text-[#047857]'
+                      ? 'bg-success-container border-success/50 text-on-success-container'
                       : isToday
-                      ? 'bg-[#002550] border-[#002550] text-white'
-                      : 'bg-[#F8FAFF] border-[#E2E8F0] text-[#0B1C30]'
+                      ? 'bg-[#002550] dark:bg-light-primary border-[#002550] dark:border-light-primary text-white'
+                      : 'bg-light-surface-container-low border-light-outline-variant text-light-on-surface'
                   }`}
                 >
                   <span>{day}</span>
-                  {hasActiveBoarding && <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />}
+                  {hasActiveBoarding && <span className="w-1.5 h-1.5 rounded-full bg-success" />}
                 </div>
               );
             })}
@@ -721,14 +741,14 @@ export const ParentAttendanceView: React.FC<ParentAttendanceViewProps> = ({
         </section>
 
         {/* Recorded Boarding & Drop-Off Events Feed */}
-        <section className="lg:col-span-5 bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-sm flex flex-col gap-3">
-          <h2 className="text-[16px] font-bold text-[#0B1C30]">
+        <section className="lg:col-span-5 bg-light-surface rounded-2xl border border-light-outline-variant p-5 shadow-sm flex flex-col gap-3">
+          <h2 className="text-[16px] font-bold text-light-on-surface">
             Recorded Pickup &amp; Drop-Off Events
           </h2>
           {Array.isArray(boardingEvents) ||
           (boardingEvents.childTrips.length === 0 &&
             boardingEvents.childNotifications.length === 0) ? (
-            <div className="rounded-xl bg-[#F8FAFF] border border-[#E2E8F0] p-5 text-[13px] text-[#64748B]">
+            <div className="rounded-xl bg-light-surface-container-low border border-light-outline-variant p-5 text-[13px] text-light-outline">
               No boarding or drop-off confirmations recorded yet for{' '}
               {activeChild?.name || 'this student'}. Real pickup &amp; drop-off confirmations from
               the school trip appear here automatically.
@@ -745,29 +765,29 @@ export const ParentAttendanceView: React.FC<ParentAttendanceViewProps> = ({
                 return (
                   <div
                     key={t.id}
-                    className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFF] p-3.5 flex items-center justify-between gap-3"
+                    className="rounded-xl border border-light-outline-variant bg-light-surface-container-low p-3.5 flex items-center justify-between gap-3"
                   >
                     <div>
-                      <div className="text-[13px] font-bold text-[#0B1C30]">
+                      <div className="text-[13px] font-bold text-light-on-surface">
                         {t.shift} Trip · <span className="font-mono">{t.tripCode}</span>
                       </div>
-                      <div className="text-[11.5px] text-[#64748B] tabular-nums">
+                      <div className="text-[11.5px] text-light-outline tabular-nums">
                         Started {t.startedAt}
                       </div>
                     </div>
                     <div className="flex flex-wrap items-center justify-end gap-1.5">
                       {picked && (
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#ECFDF5] text-[#047857]">
+                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-success-container text-on-success-container">
                           Picked Up
                         </span>
                       )}
                       {dropped && (
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#EFF6FF] text-[#1D4ED8]">
+                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-light-secondary-container text-light-on-secondary-container">
                           Dropped Off
                         </span>
                       )}
                       {!picked && !dropped && (
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FEF3C7] text-[#B45309]">
+                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-warning-container text-on-warning-container">
                           {t.status}
                         </span>
                       )}
@@ -779,13 +799,13 @@ export const ParentAttendanceView: React.FC<ParentAttendanceViewProps> = ({
               {boardingEvents.childNotifications.slice(0, 6).map((n) => (
                 <div
                   key={n.id}
-                  className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 flex items-start justify-between gap-2"
+                  className="rounded-xl border border-light-outline-variant bg-light-surface-container-low p-3.5 flex items-start justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="text-[13px] font-bold text-[#0B1C30] truncate">{n.title}</div>
-                    <p className="text-[12px] text-[#43474F] mt-0.5">{n.message}</p>
+                    <div className="text-[13px] font-bold text-light-on-surface truncate">{n.title}</div>
+                    <p className="text-[12px] text-light-outline mt-0.5">{n.message}</p>
                   </div>
-                  <span className="text-[11px] font-mono text-[#64748B] shrink-0 tabular-nums">
+                  <span className="text-[11px] font-mono text-light-outline shrink-0 tabular-nums">
                     {n.timestamp}
                   </span>
                 </div>

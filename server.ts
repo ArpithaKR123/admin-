@@ -80,6 +80,10 @@ import {
   serializeTripProgressNotes,
 } from './src/server/combinedRoute.ts';
 import {
+  applySmartPickupVrpPlan,
+  runSmartPickupVrpOptimization,
+} from './src/server/vrpOptimizer.ts';
+import {
   formatSchoolDate,
   formatSchoolDateTime,
   formatSchoolTime,
@@ -2707,6 +2711,139 @@ async function startServer() {
     } catch (err) {
       console.error('Combined route generation error:', err);
       res.status(500).json({ ok: false, error: 'Could not generate combined route.' });
+    }
+  });
+
+  // AI-Based Smart Pickup Route Optimization (VRP preview & comparison)
+  app.post('/api/routes/optimize', requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const school = await getSingletonSchool();
+      if (!school) {
+        res.status(500).json({ ok: false, error: 'School configuration not initialized.' });
+        return;
+      }
+      const b = (req.body || {}) as Record<string, unknown>;
+      const scope = b.scope === 'bus' ? 'bus' : 'fleet';
+      const busId =
+        typeof b.busId === 'number' && Number.isInteger(b.busId) && b.busId > 0 ? b.busId : null;
+      if (scope === 'bus' && !busId) {
+        res.status(400).json({ ok: false, error: 'A valid busId is required for single-bus optimization.' });
+        return;
+      }
+
+      const out = await runSmartPickupVrpOptimization({
+        school: {
+          name: school.name,
+          address: school.address,
+          lat: school.lat,
+          lng: school.lng,
+          osrmUrl: school.osrmUrl,
+        },
+        scope,
+        targetBusId: busId,
+      });
+
+      if (!out.ok || !out.result) {
+        res.status(400).json({ ok: false, error: out.error || 'Could not optimize pickup routes.' });
+        return;
+      }
+      res.json({ ok: true, optimization: out.result });
+    } catch (err) {
+      console.error('Smart VRP route optimization error:', err);
+      res.status(500).json({ ok: false, error: 'Could not optimize pickup routes.' });
+    }
+  });
+
+  // Apply VRP Optimized Pickup Sequence & Student Bus Assignments (syncs Admin + Parent Portals)
+  app.post('/api/routes/optimize/apply', requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const b = (req.body || {}) as Record<string, unknown>;
+      const rawPlans = Array.isArray(b.plans) ? b.plans : [];
+      if (rawPlans.length === 0) {
+        res.status(400).json({ ok: false, error: 'At least one bus optimization plan is required.' });
+        return;
+      }
+
+      const parsedPlans: Array<{
+        busId: number;
+        stopOrderKeys: string[];
+        studentIds: number[];
+        baselineStopOrderKeys?: string[];
+        originalDistanceMeters?: number | null;
+        originalDurationSec?: number | null;
+        optimizedDistanceMeters?: number | null;
+        optimizedDurationSec?: number | null;
+        originalCoordinates?: Array<[number, number]>;
+      }> = [];
+
+      for (const item of rawPlans) {
+        if (!item || typeof item !== 'object') continue;
+        const p = item as Record<string, unknown>;
+        const busId = Number(p.busId);
+        if (!Number.isInteger(busId) || busId <= 0) continue;
+        const stopOrderKeys = Array.isArray(p.stopOrderKeys)
+          ? p.stopOrderKeys.filter((k): k is string => typeof k === 'string' && k.trim().length > 0)
+          : [];
+        const studentIds = Array.isArray(p.studentIds)
+          ? p.studentIds.map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0)
+          : [];
+        const baselineStopOrderKeys = Array.isArray(p.baselineStopOrderKeys)
+          ? p.baselineStopOrderKeys.filter(
+              (k): k is string => typeof k === 'string' && k.trim().length > 0
+            )
+          : undefined;
+        const originalCoordinates = Array.isArray(p.originalCoordinates)
+          ? p.originalCoordinates.filter(
+              (pt): pt is [number, number] =>
+                Array.isArray(pt) &&
+                pt.length === 2 &&
+                typeof pt[0] === 'number' &&
+                typeof pt[1] === 'number'
+            )
+          : undefined;
+        parsedPlans.push({
+          busId,
+          stopOrderKeys,
+          studentIds,
+          baselineStopOrderKeys,
+          originalDistanceMeters:
+            typeof p.originalDistanceMeters === 'number' ? p.originalDistanceMeters : null,
+          originalDurationSec:
+            typeof p.originalDurationSec === 'number' ? p.originalDurationSec : null,
+          optimizedDistanceMeters:
+            typeof p.optimizedDistanceMeters === 'number' ? p.optimizedDistanceMeters : null,
+          optimizedDurationSec:
+            typeof p.optimizedDurationSec === 'number' ? p.optimizedDurationSec : null,
+          originalCoordinates,
+        });
+      }
+
+      if (parsedPlans.length === 0) {
+        res.status(400).json({ ok: false, error: 'Valid optimization plan entries are required.' });
+        return;
+      }
+
+      const applied = await applySmartPickupVrpPlan({ plans: parsedPlans });
+      if (!applied.ok) {
+        res.status(400).json({ ok: false, error: applied.error || 'Could not apply optimized routes.' });
+        return;
+      }
+
+      await emitFleetSync({
+        reason: 'vrp_route_optimized',
+        busIds: applied.appliedBusIds,
+        parentIds: applied.affectedParentIds,
+        syncRooms: true,
+      });
+
+      res.json({
+        ok: true,
+        appliedBusIds: applied.appliedBusIds,
+        affectedParentsCount: applied.affectedParentIds.length,
+      });
+    } catch (err) {
+      console.error('Apply VRP optimization error:', err);
+      res.status(500).json({ ok: false, error: 'Failed to apply optimized routes.' });
     }
   });
 

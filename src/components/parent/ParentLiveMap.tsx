@@ -458,7 +458,7 @@ export const ParentLiveMap: React.FC<ParentLiveMapProps> = ({
   return (
     <div
       className={`relative w-full ${minHeightClass} overflow-hidden select-none isolate z-0 ${
-        mode === 'satellite' ? 'bg-[#172836]' : 'bg-[#EFF4FF]'
+        mode === 'satellite' ? 'bg-[#172836]' : 'bg-light-surface-container'
       }`}
     >
       <div
@@ -470,9 +470,9 @@ export const ParentLiveMap: React.FC<ParentLiveMapProps> = ({
       {routeUnavailable && (
         <div
           role="status"
-          className="absolute bottom-3 left-3 z-[450] inline-flex items-center gap-2 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 px-3 py-1.5 text-[12px] font-semibold shadow-sm"
+          className="absolute bottom-3 left-3 z-[450] inline-flex items-center gap-2 rounded-xl bg-warning-container text-on-warning-container border border-warning/40 px-3 py-1.5 text-[12px] font-semibold shadow-sm"
         >
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+          <AlertTriangle className="w-4 h-4 text-warning shrink-0" />
           <span>Road route preview unavailable right now — live GPS pins remain active.</span>
         </div>
       )}

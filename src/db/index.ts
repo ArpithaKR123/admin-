@@ -138,6 +138,7 @@ CREATE TABLE IF NOT EXISTS routes (
   short_name TEXT NOT NULL,
   name TEXT NOT NULL,
   bus_id INTEGER,
+  optimized_order_json TEXT,
   created_at TIMESTAMP DEFAULT NOW()
 );
 
@@ -289,6 +290,9 @@ async function initDatabase(): Promise<void> {
     await pool
       .query('ALTER TABLE school_config ADD COLUMN IF NOT EXISTS stop_geofence_radius_meters INTEGER NOT NULL DEFAULT 50')
       .catch(() => {});
+    await pool
+      .query('ALTER TABLE routes ADD COLUMN IF NOT EXISTS optimized_order_json TEXT')
+      .catch(() => {});
     global._activeDb = drizzle(pool, { schema });
     return;
   }
@@ -328,6 +332,9 @@ async function initDatabase(): Promise<void> {
     .catch(() => {});
   await pglite
     .exec('ALTER TABLE school_config ADD COLUMN IF NOT EXISTS stop_geofence_radius_meters INTEGER NOT NULL DEFAULT 50')
+    .catch(() => {});
+  await pglite
+    .exec('ALTER TABLE routes ADD COLUMN IF NOT EXISTS optimized_order_json TEXT')
     .catch(() => {});
   global._activeDb = drizzlePglite(pglite, { schema });
 }

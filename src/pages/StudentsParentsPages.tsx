@@ -141,7 +141,7 @@ export const StudentManagementPage: React.FC = () => {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-light-surface/90 backdrop-blur-md border border-light-outline-variant rounded-lg px-5 py-4 shadow-2xs">
         <div>
           <h1 className="font-headline text-[24px] font-bold text-light-on-surface">
             Student Management — {state.school.name}
@@ -184,15 +184,15 @@ export const StudentManagementPage: React.FC = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name, admission no, class..."
-            className="w-full pl-9 pr-3 py-2 rounded border border-light-outline-variant bg-white text-[14px]"
+            className="w-full pl-9 pr-3 py-2 rounded border border-light-outline-variant bg-light-surface text-light-on-surface text-[14px]"
           />
         </label>
-        <span className="text-[12px] font-semibold text-light-outline tabular-nums">
+        <span className="text-[12px] font-semibold text-light-on-surface bg-light-surface/90 border border-light-outline-variant px-3 py-1.5 rounded tabular-nums">
           {students.length} Enrolled Students
         </span>
       </div>
 
-      <section className="bg-white border border-light-outline-variant rounded-lg overflow-hidden">
+      <section className="bg-light-surface border border-light-outline-variant rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1060px] text-left border-collapse">
             <thead>
@@ -462,7 +462,7 @@ export const StudentManagementPage: React.FC = () => {
               <select
                 value={busId}
                 onChange={(e) => setBusId(e.target.value)}
-                className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[14px]"
+                className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface px-3 py-2 text-[14px]"
               >
                 <option value="">Auto / Unassigned</option>
                 {state.buses.map((b) => (
@@ -492,7 +492,7 @@ export const StudentManagementPage: React.FC = () => {
                     }
                   }
                 }}
-                className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[14px]"
+                className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface px-3 py-2 text-[14px]"
               >
                 <option value="">Unassigned</option>
                 {state.busStops.map((sp) => (
@@ -619,7 +619,7 @@ export const ParentManagementPage: React.FC = () => {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-light-surface/90 backdrop-blur-md border border-light-outline-variant rounded-lg px-5 py-4 shadow-2xs">
         <div>
           <h1 className="font-headline text-[24px] font-bold text-light-on-surface">
             Parent Management — {state.school.name}
@@ -645,7 +645,7 @@ export const ParentManagementPage: React.FC = () => {
         </button>
       </div>
 
-      <section className="bg-white border border-light-outline-variant rounded-lg overflow-hidden">
+      <section className="bg-light-surface border border-light-outline-variant rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] text-left border-collapse">
             <thead>

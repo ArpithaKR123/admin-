@@ -84,7 +84,7 @@ export const RouteManagementPage: React.FC = () => {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-light-surface/90 backdrop-blur-md border border-light-outline-variant rounded-lg px-5 py-4 shadow-2xs">
         <div>
           <h1 className="font-headline text-[24px] font-bold text-light-on-surface">
             Route Management
@@ -109,7 +109,7 @@ export const RouteManagementPage: React.FC = () => {
         </button>
       </div>
 
-      <section className="bg-white border border-light-outline-variant rounded-lg overflow-hidden">
+      <section className="bg-light-surface border border-light-outline-variant rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[800px] text-left border-collapse">
             <thead>
@@ -204,7 +204,7 @@ export const RouteManagementPage: React.FC = () => {
       </section>
 
       {previewRoute && (
-        <section className="bg-white border border-light-outline-variant rounded-lg overflow-hidden flex flex-col">
+        <section className="bg-light-surface border border-light-outline-variant rounded-lg overflow-hidden flex flex-col">
           <header className="px-6 py-4 border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-title text-[17px] font-semibold text-light-on-surface">
@@ -257,7 +257,7 @@ export const RouteManagementPage: React.FC = () => {
                 <span>Numbered Pickup Stops</span>
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-navy-sidebar" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#001229] dark:bg-light-primary" />
                 <span>{state.school.name}</span>
               </span>
             </div>
@@ -303,7 +303,7 @@ export const RouteManagementPage: React.FC = () => {
             <select
               value={busId}
               onChange={(e) => setBusId(e.target.value)}
-              className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[14px]"
+              className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface px-3 py-2 text-[14px]"
             >
               <option value="">Unassigned</option>
               {state.buses.map((b) => (
@@ -539,7 +539,7 @@ export const BusStopManagementPage: React.FC = () => {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-light-surface/90 backdrop-blur-md border border-light-outline-variant rounded-lg px-5 py-4 shadow-2xs">
         <div>
           <h1 className="font-headline text-[24px] font-bold text-light-on-surface">
             Bus Stop Management
@@ -562,7 +562,7 @@ export const BusStopManagementPage: React.FC = () => {
         <select
           value={routeFilter}
           onChange={(e) => setRouteFilter(e.target.value)}
-          className="rounded border border-light-outline-variant bg-white text-[14px] py-2 px-3"
+          className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface text-[14px] py-2 px-3"
         >
           <option value="all">All Routes</option>
           {state.routes.map((r) => (
@@ -573,7 +573,7 @@ export const BusStopManagementPage: React.FC = () => {
         </select>
       </div>
 
-      <section className="bg-white border border-light-outline-variant rounded-lg overflow-hidden">
+      <section className="bg-light-surface border border-light-outline-variant rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[880px] text-left border-collapse">
             <thead>
@@ -684,7 +684,7 @@ export const BusStopManagementPage: React.FC = () => {
             <select
               value={routeId}
               onChange={(e) => setRouteId(e.target.value)}
-              className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[14px]"
+              className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface px-3 py-2 text-[14px]"
             >
               {state.routes.map((r) => (
                 <option key={r.id} value={String(r.id)}>
@@ -727,7 +727,7 @@ export const BusStopManagementPage: React.FC = () => {
                   value={newRouteName}
                   onChange={(e) => setNewRouteName(e.target.value)}
                   placeholder="e.g. Route 01 — Kadur to School"
-                  className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[13px]"
+                  className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface px-3 py-2 text-[13px]"
                 />
               </label>
               <label className="flex flex-col gap-1">
@@ -735,7 +735,7 @@ export const BusStopManagementPage: React.FC = () => {
                 <select
                   value={newRouteBusId}
                   onChange={(e) => setNewRouteBusId(e.target.value)}
-                  className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[13px]"
+                  className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface px-3 py-2 text-[13px]"
                 >
                   <option value="">Unassigned</option>
                   {state.buses.map((b) => (
@@ -893,7 +893,7 @@ export const TripManagementPage: React.FC = () => {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-light-surface/90 backdrop-blur-md border border-light-outline-variant rounded-lg px-5 py-4 shadow-2xs">
         <div>
           <h1 className="font-headline text-[24px] font-bold text-light-on-surface">
             Trip Management — {state.school.name}
@@ -912,7 +912,7 @@ export const TripManagementPage: React.FC = () => {
         </button>
       </div>
 
-      <section className="bg-white border border-light-outline-variant rounded-lg overflow-hidden">
+      <section className="bg-light-surface border border-light-outline-variant rounded-lg overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1040px] text-left border-collapse">
             <thead>
@@ -1130,7 +1130,7 @@ export const TripManagementPage: React.FC = () => {
                 <select
                   value={editShift}
                   onChange={(e) => setEditShift(e.target.value as 'Morning' | 'Afternoon')}
-                  className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[14px]"
+                  className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface px-3 py-2 text-[14px]"
                 >
                   <option value="Morning">Morning (Pickup)</option>
                   <option value="Afternoon">Afternoon (Drop-Off)</option>
@@ -1143,7 +1143,7 @@ export const TripManagementPage: React.FC = () => {
                 <select
                   value={editBusId}
                   onChange={(e) => setEditBusId(e.target.value)}
-                  className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[14px]"
+                  className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface px-3 py-2 text-[14px]"
                 >
                   {state.buses.map((b) => (
                     <option key={b.id} value={String(b.id)}>
@@ -1157,7 +1157,7 @@ export const TripManagementPage: React.FC = () => {
                 <select
                   value={editDriverId}
                   onChange={(e) => setEditDriverId(e.target.value)}
-                  className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[14px]"
+                  className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface px-3 py-2 text-[14px]"
                 >
                   <option value="">Unassigned</option>
                   {state.drivers.map((d) => (
@@ -1173,7 +1173,7 @@ export const TripManagementPage: React.FC = () => {
               <select
                 value={editStatus}
                 onChange={(e) => setEditStatus(e.target.value as TripStatus)}
-                className="rounded border border-light-outline-variant bg-white px-3 py-2 text-[14px]"
+                className="rounded border border-light-outline-variant bg-light-surface text-light-on-surface px-3 py-2 text-[14px]"
               >
                 <option value="SCHEDULED">SCHEDULED</option>
                 <option value="ACTIVE">ACTIVE</option>

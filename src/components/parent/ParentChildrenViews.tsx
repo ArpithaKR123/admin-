@@ -58,25 +58,25 @@ export const ParentChildrenListView: React.FC<ParentChildrenListViewProps> = ({
   return (
     <div className="flex flex-col gap-5">
       {/* Header */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] px-5 py-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+      <div className="bg-light-surface rounded-2xl border border-light-outline-variant px-5 py-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
         <div>
-          <h1 className="text-[20px] font-bold text-[#0B1C30]">My Children</h1>
-          <p className="text-[12.5px] text-[#64748B] tabular-nums">
+          <h1 className="text-[20px] font-bold text-light-on-surface">My Children</h1>
+          <p className="text-[12.5px] text-light-outline tabular-nums">
             {students.length} registered student{students.length === 1 ? '' : 's'} · {school.name}
           </p>
         </div>
         <button
           type="button"
           onClick={onOpenEmergency}
-          className="min-h-[44px] px-4 rounded-xl bg-[#F4F7FC] hover:bg-[#EFF4FF] border border-[#DCE9FF] text-[#002550] text-[12.5px] font-bold inline-flex items-center gap-1.5"
+          className="min-h-[44px] px-4 rounded-xl bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant text-light-on-surface text-[12.5px] font-bold inline-flex items-center gap-1.5 transition-colors"
         >
-          <Headset className="w-4 h-4 text-[#2563EB]" />
+          <Headset className="w-4 h-4 text-light-primary" />
           <span>School Desk</span>
         </button>
       </div>
 
       {students.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-[#E2E8F0] p-8 text-center text-[13.5px] text-[#64748B]">
+        <div className="bg-light-surface rounded-2xl border border-light-outline-variant p-8 text-center text-[13.5px] text-light-outline">
           No students are currently linked to your parent account.
         </div>
       ) : (
@@ -106,19 +106,19 @@ export const ParentChildrenListView: React.FC<ParentChildrenListViewProps> = ({
             return (
               <article
                 key={stu.id}
-                className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_2px_10px_rgba(18,59,112,0.04)] p-5 flex flex-col gap-4"
+                className="bg-light-surface rounded-2xl border border-light-outline-variant shadow-sm p-5 flex flex-col gap-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-13 h-13 rounded-2xl bg-[#EFF4FF] border border-[#DBEAFE] text-[#123B70] font-bold text-[16px] flex items-center justify-center shrink-0">
+                    <div className="w-13 h-13 rounded-2xl bg-light-secondary-container border border-light-primary/25 text-light-on-secondary-container font-bold text-[16px] flex items-center justify-center shrink-0">
                       {getInitials(stu.name)}
                     </div>
                     <div className="min-w-0">
-                      <h2 className="text-[17px] font-bold text-[#0B1C30] truncate">{stu.name}</h2>
-                      <p className="text-[12.5px] text-[#43474F] truncate">
+                      <h2 className="text-[17px] font-bold text-light-on-surface truncate">{stu.name}</h2>
+                      <p className="text-[12.5px] text-light-outline truncate">
                         {stu.admissionNo} · {stu.className}
                       </p>
-                      <p className="text-[12px] text-[#64748B] truncate">{school.name}</p>
+                      <p className="text-[12px] text-light-outline truncate">{school.name}</p>
                     </div>
                   </div>
 
@@ -126,38 +126,38 @@ export const ParentChildrenListView: React.FC<ParentChildrenListViewProps> = ({
                     type="button"
                     aria-label={`Open profile for ${stu.name}`}
                     onClick={() => onViewProfile(stu)}
-                    className="w-10 h-10 rounded-full hover:bg-[#EFF4FF] text-[#64748B] flex items-center justify-center shrink-0"
+                    className="w-10 h-10 rounded-full hover:bg-light-surface-container text-light-outline flex items-center justify-center shrink-0 transition-colors"
                   >
                     <ChevronRight className="w-5 h-5" />
                   </button>
                 </div>
 
-                <div className="border-t border-[#F1F5F9] pt-3 flex flex-col gap-2 text-[12.5px]">
+                <div className="border-t border-light-outline-variant pt-3 flex flex-col gap-2 text-[12.5px]">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-1.5 text-[#64748B]">
-                      <BusIcon className="w-4 h-4 text-[#2563EB]" />
+                    <span className="inline-flex items-center gap-1.5 text-light-outline">
+                      <BusIcon className="w-4 h-4 text-light-primary" />
                       <span>Assigned Bus</span>
                     </span>
-                    <span className="font-bold font-mono text-[#0B1C30] text-right">
+                    <span className="font-bold font-mono text-light-on-surface text-right">
                       {bus ? `${bus.reg}${route ? ` · ${route.shortName}` : ''}` : 'Unassigned'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-1.5 text-[#64748B]">
-                      <MapPin className="w-4 h-4 text-[#10B981]" />
+                    <span className="inline-flex items-center gap-1.5 text-light-outline">
+                      <MapPin className="w-4 h-4 text-success" />
                       <span>Pickup Stop</span>
                     </span>
-                    <span className="font-semibold text-[#0B1C30] text-right truncate max-w-[60%]">
+                    <span className="font-semibold text-light-on-surface text-right truncate max-w-[60%]">
                       {stop?.name || stu.pickupAddress || 'Configured Pickup Stop'}
                       {stop?.pickupTime ? ` · ${stop.pickupTime}` : ''}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-1.5 text-[#64748B]">
-                      <SchoolIcon className="w-4 h-4 text-[#F59E0B]" />
+                    <span className="inline-flex items-center gap-1.5 text-light-outline">
+                      <SchoolIcon className="w-4 h-4 text-warning" />
                       <span>Drop-off Stop (Home)</span>
                     </span>
-                    <span className="font-semibold text-[#0B1C30] text-right truncate max-w-[60%]">
+                    <span className="font-semibold text-light-on-surface text-right truncate max-w-[60%]">
                       {stu.homeAddress || stop?.name || 'Configured Home Drop-Off'}
                       {stop?.dropOffTime ? ` · ${stop.dropOffTime}` : ''}
                     </span>
@@ -165,7 +165,7 @@ export const ParentChildrenListView: React.FC<ParentChildrenListViewProps> = ({
                   {(pickupState.pickedUp || dropOffState.droppedOff) && (
                     <div className="mt-1 flex flex-wrap items-center gap-2">
                       {pickupState.pickedUp && (
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ECFDF5] text-[#047857] text-[11.5px] font-bold">
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-success-container text-on-success-container text-[11.5px] font-bold">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>
                             Picked Up{pickupState.pickedUpAt ? ` · ${pickupState.pickedUpAt}` : ''}
@@ -173,7 +173,7 @@ export const ParentChildrenListView: React.FC<ParentChildrenListViewProps> = ({
                         </div>
                       )}
                       {dropOffState.droppedOff && (
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EFF6FF] text-[#1D4ED8] text-[11.5px] font-bold">
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container text-[11.5px] font-bold">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>
                             Dropped Off{dropOffState.droppedOffAt ? ` · ${dropOffState.droppedOffAt}` : ''}
@@ -188,14 +188,14 @@ export const ParentChildrenListView: React.FC<ParentChildrenListViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onViewProfile(stu)}
-                    className="min-h-[44px] px-3 rounded-xl bg-[#F4F7FC] hover:bg-[#EFF4FF] text-[#002550] text-[13px] font-bold transition-colors"
+                    className="min-h-[44px] px-3 rounded-xl bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant text-light-on-surface text-[13px] font-bold transition-colors"
                   >
                     View Full Profile
                   </button>
                   <button
                     type="button"
                     onClick={() => onTrackChildBus(stu)}
-                    className="min-h-[44px] px-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-bold transition-colors inline-flex items-center justify-center gap-1.5"
+                    className="min-h-[44px] px-3 rounded-xl bg-light-primary hover:bg-light-primary-container text-white text-[13px] font-bold transition-colors inline-flex items-center justify-center gap-1.5"
                   >
                     <Navigation className="w-4 h-4" />
                     <span>Track Bus</span>
@@ -237,7 +237,7 @@ export const ParentChildProfileView: React.FC<ParentChildProfileViewProps> = ({
 }) => {
   if (!student) {
     return (
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] p-8 text-center text-[13.5px] text-[#64748B]">
+      <div className="bg-light-surface rounded-2xl border border-light-outline-variant p-8 text-center text-[13.5px] text-light-outline">
         Select a child from My Children to view their complete profile.
       </div>
     );
@@ -249,19 +249,19 @@ export const ParentChildProfileView: React.FC<ParentChildProfileViewProps> = ({
   return (
     <div className="flex flex-col gap-5">
       {/* Top Bar */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] px-4 py-3 flex items-center justify-between gap-3 shadow-sm">
+      <div className="bg-light-surface rounded-2xl border border-light-outline-variant px-4 py-3 flex items-center justify-between gap-3 shadow-sm">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
             aria-label="Back to My Children"
             onClick={onBack}
-            className="w-11 h-11 rounded-full hover:bg-[#EFF4FF] text-[#0B1C30] flex items-center justify-center"
+            className="w-11 h-11 rounded-full hover:bg-light-surface-container text-light-on-surface flex items-center justify-center transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-[18px] font-bold text-[#0B1C30]">Child Profile</h1>
-            <p className="text-[12px] text-[#64748B]">
+            <h1 className="text-[18px] font-bold text-light-on-surface">Child Profile</h1>
+            <p className="text-[12px] text-light-outline">
               {student.admissionNo} · {school.name}
             </p>
           </div>
@@ -269,7 +269,7 @@ export const ParentChildProfileView: React.FC<ParentChildProfileViewProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('live-tracking')}
-          className="min-h-[44px] px-4 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-bold inline-flex items-center gap-1.5"
+          className="min-h-[44px] px-4 rounded-xl bg-light-primary hover:bg-light-primary-container text-white text-[13px] font-bold inline-flex items-center gap-1.5 transition-colors"
         >
           <Navigation className="w-4 h-4" />
           <span>Track Bus</span>
@@ -313,47 +313,47 @@ export const ParentChildProfileView: React.FC<ParentChildProfileViewProps> = ({
 
       {/* Details Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <section className="bg-white rounded-2xl border border-[#E2E8F0] p-5 flex flex-col gap-3">
-          <h3 className="text-[14px] font-bold uppercase tracking-wider text-[#64748B]">
+        <section className="bg-light-surface rounded-2xl border border-light-outline-variant p-5 flex flex-col gap-3">
+          <h3 className="text-[14px] font-bold uppercase tracking-wider text-light-outline">
             Pickup &amp; Drop-Off Details
           </h3>
           <div className="flex flex-col gap-2.5 text-[13px]">
             <div className="flex items-start gap-2.5">
-              <MapPin className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
+              <MapPin className="w-4 h-4 text-light-primary shrink-0 mt-0.5" />
               <div>
-                <div className="font-semibold text-[#0B1C30]">Assigned Pickup Location</div>
-                <div className="text-[#43474F]">
+                <div className="font-semibold text-light-on-surface">Assigned Pickup Location</div>
+                <div className="text-light-outline">
                   {stop?.name ? `${stop.name} · ` : ''}
                   {student.pickupAddress || 'School Pickup Point'}
                 </div>
                 {Number.isFinite(student.pickupLat) && Number.isFinite(student.pickupLng) && (
-                  <div className="font-mono text-[11.5px] text-[#64748B] mt-0.5 tabular-nums">
+                  <div className="font-mono text-[11.5px] text-light-outline mt-0.5 tabular-nums">
                     {student.pickupLat.toFixed(5)}, {student.pickupLng.toFixed(5)}
                   </div>
                 )}
               </div>
             </div>
 
-            <div className="flex items-start gap-2.5 pt-2 border-t border-[#F1F5F9]">
-              <Clock className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 pt-2 border-t border-light-outline-variant">
+              <Clock className="w-4 h-4 text-warning shrink-0 mt-0.5" />
               <div>
-                <div className="font-semibold text-[#0B1C30]">Scheduled Stop Times</div>
-                <div className="text-[#43474F] tabular-nums">
+                <div className="font-semibold text-light-on-surface">Scheduled Stop Times</div>
+                <div className="text-light-outline tabular-nums">
                   Pickup: {stop?.pickupTime || 'Route schedule'} · Drop-Off:{' '}
                   {stop?.dropOffTime || 'Afternoon schedule'}
                 </div>
               </div>
             </div>
 
-            <div className="flex items-start gap-2.5 pt-2 border-t border-[#F1F5F9]">
-              <ShieldCheck className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2.5 pt-2 border-t border-light-outline-variant">
+              <ShieldCheck className="w-4 h-4 text-success shrink-0 mt-0.5" />
               <div>
-                <div className="font-semibold text-[#0B1C30]">Drop-Off / Home Address</div>
-                <div className="text-[#43474F]">{student.homeAddress || 'On file with school'}</div>
+                <div className="font-semibold text-light-on-surface">Drop-Off / Home Address</div>
+                <div className="text-light-outline">{student.homeAddress || 'On file with school'}</div>
                 {Number.isFinite(student.homeLat) &&
                   Number.isFinite(student.homeLng) &&
                   student.homeLat !== 0 && (
-                    <div className="font-mono text-[11.5px] text-[#64748B] mt-0.5 tabular-nums">
+                    <div className="font-mono text-[11.5px] text-light-outline mt-0.5 tabular-nums">
                       {student.homeLat.toFixed(5)}, {student.homeLng.toFixed(5)}
                     </div>
                   )}
@@ -362,41 +362,41 @@ export const ParentChildProfileView: React.FC<ParentChildProfileViewProps> = ({
           </div>
         </section>
 
-        <section className="bg-white rounded-2xl border border-[#E2E8F0] p-5 flex flex-col gap-3">
-          <h3 className="text-[14px] font-bold uppercase tracking-wider text-[#64748B]">
+        <section className="bg-light-surface rounded-2xl border border-light-outline-variant p-5 flex flex-col gap-3">
+          <h3 className="text-[14px] font-bold uppercase tracking-wider text-light-outline">
             Transport &amp; Driver Assignment
           </h3>
           <div className="flex flex-col gap-2.5 text-[13px]">
             <div className="flex items-center justify-between">
-              <span className="text-[#64748B]">Assigned Bus</span>
-              <span className="font-mono font-bold text-[#0B1C30]">
+              <span className="text-light-outline">Assigned Bus</span>
+              <span className="font-mono font-bold text-light-on-surface">
                 {bus ? `${bus.reg} (${bus.name})` : 'Unassigned'}
               </span>
             </div>
-            <div className="flex items-center justify-between pt-2 border-t border-[#F1F5F9]">
-              <span className="text-[#64748B]">Assigned Route</span>
-              <span className="font-semibold text-[#0B1C30]">
+            <div className="flex items-center justify-between pt-2 border-t border-light-outline-variant">
+              <span className="text-light-outline">Assigned Route</span>
+              <span className="font-semibold text-light-on-surface">
                 {route ? `${route.shortName} — ${route.name}` : 'School Route'}
               </span>
             </div>
-            <div className="flex items-center justify-between pt-2 border-t border-[#F1F5F9]">
-              <span className="text-[#64748B]">Driver</span>
-              <span className="font-semibold text-[#0B1C30]">
+            <div className="flex items-center justify-between pt-2 border-t border-light-outline-variant">
+              <span className="text-light-outline">Driver</span>
+              <span className="font-semibold text-light-on-surface">
                 {driver?.name || 'Pending Driver'}
               </span>
             </div>
-            <div className="flex items-center justify-between pt-2 border-t border-[#F1F5F9]">
-              <span className="text-[#64748B]">Driver Contact</span>
+            <div className="flex items-center justify-between pt-2 border-t border-light-outline-variant">
+              <span className="text-light-outline">Driver Contact</span>
               {driver?.phone ? (
                 <a
                   href={`tel:${driver.phone}`}
-                  className="inline-flex items-center gap-1 font-mono font-semibold text-[#15803D] hover:underline"
+                  className="inline-flex items-center gap-1 font-mono font-semibold text-success hover:underline"
                 >
                   <Phone className="w-3.5 h-3.5" />
                   <span>{driver.phone}</span>
                 </a>
               ) : (
-                <span className="text-[#64748B]">Not listed</span>
+                <span className="text-light-outline">Not listed</span>
               )}
             </div>
           </div>

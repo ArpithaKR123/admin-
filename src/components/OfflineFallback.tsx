@@ -55,7 +55,7 @@ export const OfflineFallback: React.FC = () => {
     <div
       role="alert"
       aria-live="assertive"
-      className="fixed bottom-4 left-4 right-4 sm:right-auto sm:max-w-md z-[95] rounded-lg border border-light-outline-variant bg-white p-4 shadow-xl"
+      className="fixed bottom-4 left-4 right-4 sm:right-auto sm:max-w-md z-[95] rounded-lg border border-light-outline-variant bg-light-surface p-4 shadow-xl"
     >
       <div className="flex items-start gap-3">
         <div className="w-9 h-9 rounded-md bg-warning/15 text-warning flex items-center justify-center shrink-0">

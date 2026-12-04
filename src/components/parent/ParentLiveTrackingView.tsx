@@ -130,21 +130,21 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
   return (
     <div className="flex flex-col gap-4">
       {/* Top HUD Bar */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-light-surface rounded-2xl border border-light-outline-variant shadow-sm px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             aria-label="Back to dashboard"
             onClick={() => onNavigate('dashboard')}
-            className="w-11 h-11 rounded-full hover:bg-[#EFF4FF] text-[#0B1C30] flex items-center justify-center shrink-0 transition-colors"
+            className="w-11 h-11 rounded-full hover:bg-light-surface-container text-light-on-surface flex items-center justify-center shrink-0 transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div className="min-w-0">
-            <h1 className="text-[17px] font-bold text-[#0B1C30] truncate leading-tight">
+            <h1 className="text-[17px] font-bold text-light-on-surface truncate leading-tight">
               Live Bus Tracking ({isDropOff ? 'Drop-Off' : 'Pickup'})
             </h1>
-            <p className="text-[12px] text-[#64748B] truncate">
+            <p className="text-[12px] text-light-outline truncate">
               {activeChild ? activeChild.name.split(' ')[0] : 'Student'} ·{' '}
               {activeBus ? activeBus.reg : 'No Bus Assigned'} ·{' '}
               {socketConnected ? 'Live Socket' : 'Server Disconnected'}
@@ -153,14 +153,14 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1 bg-[#F4F7FC] p-1 rounded-full border border-[#E2E8F0]">
+          <div className="inline-flex items-center gap-1 bg-light-surface-container-low p-1 rounded-full border border-light-outline-variant">
             <button
               type="button"
               onClick={() => onChangeRouteMode('pickup')}
               className={`px-3 py-1 rounded-full text-[11.5px] font-semibold transition-colors ${
                 routeMode === 'pickup'
-                  ? 'bg-[#002550] text-white'
-                  : 'text-[#43474F] hover:bg-[#DCE9FF]'
+                  ? 'bg-[#002550] dark:bg-light-primary text-white'
+                  : 'text-light-outline hover:text-light-on-surface hover:bg-light-surface-container'
               }`}
             >
               Pickup
@@ -170,8 +170,8 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
               onClick={() => onChangeRouteMode('dropoff')}
               className={`px-3 py-1 rounded-full text-[11.5px] font-semibold transition-colors ${
                 routeMode === 'dropoff'
-                  ? 'bg-[#002550] text-white'
-                  : 'text-[#43474F] hover:bg-[#DCE9FF]'
+                  ? 'bg-[#002550] dark:bg-light-primary text-white'
+                  : 'text-light-outline hover:text-light-on-surface hover:bg-light-surface-container'
               }`}
             >
               Drop-Off
@@ -179,7 +179,7 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
           </div>
 
           {students.length > 1 && (
-            <div className="hidden sm:flex items-center gap-1 bg-[#F4F7FC] p-1 rounded-full">
+            <div className="hidden sm:flex items-center gap-1 bg-light-surface-container-low p-1 rounded-full border border-light-outline-variant">
               {students.map((stu) => {
                 const selected = activeChild?.id === stu.id;
                 return (
@@ -189,8 +189,8 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
                     onClick={() => onSelectChild(stu)}
                     className={`px-3 py-1 rounded-full text-[11.5px] font-semibold transition-colors ${
                       selected
-                        ? 'bg-[#002550] text-white'
-                        : 'text-[#43474F] hover:bg-[#DCE9FF]'
+                        ? 'bg-[#002550] dark:bg-light-primary text-white'
+                        : 'text-light-outline hover:text-light-on-surface hover:bg-light-surface-container'
                     }`}
                   >
                     {stu.name.split(' ')[0]}
@@ -203,13 +203,13 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
           <span
             className={`px-3 py-1.5 rounded-full text-[11px] font-bold tracking-wide uppercase inline-flex items-center gap-1.5 ${
               isLiveGpsOnline
-                ? 'bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]'
-                : 'bg-[#BA1A1A] text-white'
+                ? 'bg-success-container text-on-success-container border border-success/40'
+                : 'bg-light-error text-white'
             }`}
           >
             <span
               className={`w-2 h-2 rounded-full ${
-                isLiveGpsOnline ? 'bg-[#10B981] animate-pulse' : 'bg-white/80'
+                isLiveGpsOnline ? 'bg-success animate-pulse' : 'bg-white/80'
               }`}
             />
             <span>{isLiveGpsOnline ? 'LIVE GPS' : activeDevice?.status || 'OFFLINE'}</span>
@@ -220,9 +220,9 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
       {!socketConnected && (
         <div
           role="status"
-          className="rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] px-4 py-2.5 flex items-center gap-2.5 text-[12.5px] font-semibold text-[#92400E]"
+          className="rounded-2xl bg-warning-container border border-warning/40 px-4 py-2.5 flex items-center gap-2.5 text-[12.5px] font-semibold text-on-warning-container"
         >
-          <WifiOff className="w-4 h-4 shrink-0 text-[#D97706]" />
+          <WifiOff className="w-4 h-4 shrink-0 text-warning" />
           <span>Server disconnected — reconnecting automatically to resume live bus updates.</span>
         </div>
       )}
@@ -231,9 +231,9 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
       {!isLiveGpsOnline && (
         <div
           role="status"
-          className="rounded-2xl bg-[#FEF2F2] border border-[#FECACA] px-4 py-3 flex items-center gap-2.5 text-[12.5px] font-semibold text-[#991B1B]"
+          className="rounded-2xl bg-light-error-container border border-light-error/35 px-4 py-3 flex items-center gap-2.5 text-[12.5px] font-semibold text-light-on-error-container"
         >
-          <WifiOff className="w-4 h-4 shrink-0 text-[#BA1A1A]" />
+          <WifiOff className="w-4 h-4 shrink-0 text-light-error" />
           <span>
             {hasAnyCoordinate && lastTimestamp
               ? `GPS offline. Showing last recorded coordinate (${lastTimestamp}) — not live.`
@@ -243,7 +243,7 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
       )}
 
       {/* Map + Floating Controls + Bottom Telemetry Sheet */}
-      <div className="bg-white rounded-3xl border border-[#E2E8F0] shadow-[0_8px_24px_rgba(18,59,112,0.08)] overflow-hidden flex flex-col">
+      <div className="bg-light-surface rounded-3xl border border-light-outline-variant shadow-[0_8px_24px_rgba(18,59,112,0.08)] dark:shadow-none overflow-hidden flex flex-col">
         <div className="relative min-h-[380px] sm:min-h-[450px]">
           <ParentLiveMap
             mode={layerMode}
@@ -258,14 +258,14 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
           />
 
           {/* Top-left Satellite / Street Map Switch */}
-          <div className="absolute top-3 left-3 z-[450] inline-flex items-center rounded-xl bg-white/95 backdrop-blur-md p-1 shadow-md border border-[#E2E8F0]">
+          <div className="absolute top-3 left-3 z-[450] inline-flex items-center rounded-xl bg-light-surface/95 backdrop-blur-md p-1 shadow-md border border-light-outline-variant">
             <button
               type="button"
               onClick={() => setLayerMode('satellite')}
               className={`min-h-[36px] px-3 py-1.5 rounded-lg text-[12px] font-bold transition-colors ${
                 layerMode === 'satellite'
-                  ? 'bg-[#002550] text-white'
-                  : 'text-[#43474F] hover:bg-[#EFF4FF]'
+                  ? 'bg-[#002550] dark:bg-light-primary text-white'
+                  : 'text-light-on-surface hover:bg-light-surface-container'
               }`}
             >
               Satellite
@@ -275,8 +275,8 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
               onClick={() => setLayerMode('street')}
               className={`min-h-[36px] px-3 py-1.5 rounded-lg text-[12px] font-bold transition-colors ${
                 layerMode === 'street'
-                  ? 'bg-[#002550] text-white'
-                  : 'text-[#43474F] hover:bg-[#EFF4FF]'
+                  ? 'bg-[#002550] dark:bg-light-primary text-white'
+                  : 'text-light-on-surface hover:bg-light-surface-container'
               }`}
             >
               Street Map
@@ -289,16 +289,16 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
               type="button"
               aria-label="Recenter map on bus and route"
               onClick={() => setRecenterSignal((v) => v + 1)}
-              className="w-11 h-11 rounded-full bg-[#002550] text-white shadow-lg flex items-center justify-center hover:bg-[#123B70] transition-colors"
+              className="w-11 h-11 rounded-full bg-[#002550] dark:bg-light-primary text-white shadow-lg flex items-center justify-center hover:bg-light-primary transition-colors"
             >
               <Crosshair className="w-5 h-5" />
             </button>
-            <div className="rounded-2xl bg-white/95 backdrop-blur-md shadow-lg border border-[#E2E8F0] flex flex-col overflow-hidden">
+            <div className="rounded-2xl bg-light-surface/95 backdrop-blur-md shadow-lg border border-light-outline-variant flex flex-col overflow-hidden">
               <button
                 type="button"
                 aria-label="Zoom in"
                 onClick={() => setZoomDeltaSignal((prev) => ({ seq: prev.seq + 1, delta: 1 }))}
-                className="w-11 h-11 flex items-center justify-center text-[#0B1C30] hover:bg-[#EFF4FF] border-b border-[#E2E8F0]"
+                className="w-11 h-11 flex items-center justify-center text-light-on-surface hover:bg-light-surface-container border-b border-light-outline-variant"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -306,7 +306,7 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
                 type="button"
                 aria-label="Zoom out"
                 onClick={() => setZoomDeltaSignal((prev) => ({ seq: prev.seq + 1, delta: -1 }))}
-                className="w-11 h-11 flex items-center justify-center text-[#0B1C30] hover:bg-[#EFF4FF]"
+                className="w-11 h-11 flex items-center justify-center text-light-on-surface hover:bg-light-surface-container"
               >
                 <Minus className="w-4 h-4" />
               </button>
@@ -315,24 +315,24 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
         </div>
 
         {/* Telemetry Sheet */}
-        <div className="p-5 flex flex-col gap-4 bg-white border-t border-[#E2E8F0]">
+        <div className="p-5 flex flex-col gap-4 bg-light-surface border-t border-light-outline-variant">
           {/* Driver & Vehicle Strip */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-12 h-12 rounded-full bg-[#EFF4FF] border border-[#DBEAFE] text-[#123B70] font-bold text-[15px] flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-full bg-light-secondary-container border border-light-primary/25 text-light-on-secondary-container font-bold text-[15px] flex items-center justify-center shrink-0">
                 {activeDriver ? getInitials(activeDriver.name) : <BusIcon className="w-5 h-5" />}
               </div>
               <div className="min-w-0">
-                <div className="text-[14.5px] font-bold text-[#0B1C30] truncate font-mono">
+                <div className="text-[14.5px] font-bold text-light-on-surface truncate font-mono">
                   {activeBus ? activeBus.reg : 'Bus Unassigned'}
                   {activeRoute ? ` · ${activeRoute.shortName}` : ''}
                 </div>
-                <div className="text-[12.5px] text-[#43474F] truncate">
-                  Driver: <strong className="text-[#0B1C30]">{activeDriver?.name || 'Pending Assignment'}</strong>
+                <div className="text-[12.5px] text-light-outline truncate">
+                  Driver: <strong className="text-light-on-surface">{activeDriver?.name || 'Pending Assignment'}</strong>
                 </div>
                 <div
                   className={`text-[12px] font-semibold ${
-                    isLiveGpsOnline ? 'text-[#2563EB]' : 'text-[#64748B]'
+                    isLiveGpsOnline ? 'text-light-primary' : 'text-light-outline'
                   }`}
                 >
                   {isLiveGpsOnline
@@ -348,7 +348,7 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
                 aria-label="Refresh live GPS state"
                 onClick={handleRefresh}
                 disabled={refreshing}
-                className="w-11 h-11 rounded-full bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#0B1C30] flex items-center justify-center transition-colors disabled:opacity-60"
+                className="w-11 h-11 rounded-full bg-light-surface-container hover:bg-light-outline-variant text-light-on-surface flex items-center justify-center transition-colors disabled:opacity-60"
               >
                 <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
               </button>
@@ -357,7 +357,7 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
                 <a
                   href={`tel:${activeDriver.phone}`}
                   aria-label="Call Driver"
-                  className="w-11 h-11 rounded-full bg-[#F1F5F9] hover:bg-[#DCFCE7] text-[#15803D] flex items-center justify-center transition-colors"
+                  className="w-11 h-11 rounded-full bg-light-surface-container hover:bg-success-container text-success flex items-center justify-center transition-colors"
                 >
                   <Phone className="w-4 h-4" />
                 </a>
@@ -365,7 +365,7 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
                 <a
                   href={`tel:${school.phone}`}
                   aria-label="Call School Helpdesk"
-                  className="w-11 h-11 rounded-full bg-[#F1F5F9] hover:bg-[#EFF4FF] text-[#123B70] flex items-center justify-center transition-colors"
+                  className="w-11 h-11 rounded-full bg-light-surface-container hover:bg-light-secondary-container text-light-primary flex items-center justify-center transition-colors"
                 >
                   <Headset className="w-4 h-4" />
                 </a>
@@ -374,9 +374,9 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('trip-details')}
-                className="min-h-[44px] px-4 rounded-xl bg-[#F4F7FC] hover:bg-[#EFF4FF] border border-[#DCE9FF] text-[#002550] text-[12.5px] font-bold inline-flex items-center gap-1.5 transition-colors"
+                className="min-h-[44px] px-4 rounded-xl bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant text-light-on-surface text-[12.5px] font-bold inline-flex items-center gap-1.5 transition-colors"
               >
-                <Route className="w-4 h-4 text-[#2563EB]" />
+                <Route className="w-4 h-4 text-light-primary" />
                 <span>Details</span>
               </button>
             </div>
@@ -384,53 +384,65 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
 
           {/* 4-Metric Telemetry Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div className="rounded-2xl bg-[#F4F7FC] border border-[#E2E8F0] p-3 text-center">
-              <div className="text-[11px] font-medium text-[#64748B]">Est. Arrival</div>
-              <div className="mt-0.5 text-[14px] font-bold text-[#002550] tabular-nums">
-                {etaDisplay}
+            <div className="rounded-2xl bg-light-surface-container-low border border-light-outline-variant p-3 text-center">
+              <div className="text-[11px] font-medium text-light-outline">Est. Arrival</div>
+              <div className="mt-0.5 text-[14px] font-bold text-light-on-surface tabular-nums">
+                {etaDisplay !== 'Unavailable'
+                  ? etaDisplay
+                  : !isDropOff && combinedRoute?.estimatedArrivalTime
+                  ? combinedRoute.estimatedArrivalTime
+                  : 'Unavailable'}
               </div>
             </div>
-            <div className="rounded-2xl bg-[#F4F7FC] border border-[#E2E8F0] p-3 text-center">
-              <div className="text-[11px] font-medium text-[#64748B]">Distance</div>
-              <div className="mt-0.5 text-[14px] font-bold text-[#002550] tabular-nums">
+            <div className="rounded-2xl bg-light-surface-container-low border border-light-outline-variant p-3 text-center">
+              <div className="text-[11px] font-medium text-light-outline">Distance</div>
+              <div className="mt-0.5 text-[14px] font-bold text-light-on-surface tabular-nums">
                 {distanceDisplay}
               </div>
             </div>
-            <div className="rounded-2xl bg-[#F4F7FC] border border-[#E2E8F0] p-3 text-center">
-              <div className="text-[11px] font-medium text-[#64748B]">Speed</div>
-              <div className="mt-0.5 text-[14px] font-bold text-[#002550] tabular-nums">
+            <div className="rounded-2xl bg-light-surface-container-low border border-light-outline-variant p-3 text-center">
+              <div className="text-[11px] font-medium text-light-outline">Speed</div>
+              <div className="mt-0.5 text-[14px] font-bold text-light-on-surface tabular-nums">
                 {speedDisplay}
               </div>
             </div>
-            <div className="rounded-2xl bg-[#F4F7FC] border border-[#E2E8F0] p-3 text-center">
-              <div className="text-[11px] font-medium text-[#64748B]">Updated</div>
-              <div className="mt-0.5 text-[13px] font-bold text-[#002550] tabular-nums truncate">
+            <div className="rounded-2xl bg-light-surface-container-low border border-light-outline-variant p-3 text-center">
+              <div className="text-[11px] font-medium text-light-outline">Updated</div>
+              <div className="mt-0.5 text-[13px] font-bold text-light-on-surface tabular-nums truncate">
                 {updatedDisplay}
               </div>
             </div>
           </div>
 
           {/* Expandable Road Route & Stops Timeline */}
-          <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFF] overflow-hidden">
+          <div className="rounded-2xl border border-light-outline-variant bg-light-surface-container-low overflow-hidden">
             <button
               type="button"
               onClick={() => setStopsExpanded((v) => !v)}
-              className="w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-[#EFF4FF] transition-colors"
+              className="w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-2 text-left hover:bg-light-surface-container transition-colors"
             >
-              <div className="text-[13px] font-bold text-[#0B1C30] tabular-nums">
-                {combinedRoute
-                  ? `${combinedRoute.completedStopsCount}/${combinedRoute.orderedStops.length} Stops · ${
-                      combinedRoute.totalDistanceMeters !== null
-                        ? `${(combinedRoute.totalDistanceMeters / 1000).toFixed(2)} km`
-                        : 'Active'
-                    }${
-                      combinedRoute.totalDurationSec !== null
-                        ? ` · ${formatDurationLabel(combinedRoute.totalDurationSec)}`
-                        : ''
-                    }`
-                  : 'Assigned Route & Stops'}
+              <div className="text-[13px] font-bold text-light-on-surface tabular-nums flex flex-wrap items-center gap-2">
+                <span>
+                  {combinedRoute
+                    ? `${combinedRoute.completedStopsCount}/${combinedRoute.orderedStops.length} Stops · ${
+                        combinedRoute.totalDistanceMeters !== null
+                          ? `${(combinedRoute.totalDistanceMeters / 1000).toFixed(2)} km`
+                          : 'Active'
+                      }${
+                        combinedRoute.totalDurationSec !== null
+                          ? ` · ${formatDurationLabel(combinedRoute.totalDurationSec)}`
+                          : ''
+                      }`
+                    : 'Assigned Route & Stops'}
+                </span>
+                {(combinedRoute?.vrpSummary?.applied ||
+                  combinedRoute?.optimizationStatus === 'vrp_applied') && (
+                  <span className="px-2 py-0.5 rounded bg-light-secondary-container text-light-on-secondary-container text-[10px] font-bold uppercase tracking-wider">
+                    VRP Optimized
+                  </span>
+                )}
               </div>
-              <span className="inline-flex items-center gap-1 text-[12.5px] font-bold text-[#2563EB]">
+              <span className="inline-flex items-center gap-1 text-[12.5px] font-bold text-light-primary">
                 <span>
                   Stops ({combinedRoute ? combinedRoute.orderedStops.length : 0})
                 </span>
@@ -442,12 +454,12 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
               </span>
             </button>
 
-            <div className="px-4 pb-3 border-t border-[#E2E8F0]/70 pt-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px]">
+            <div className="px-4 pb-3 border-t border-light-outline-variant/70 pt-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px]">
               <div className="flex flex-col gap-1 min-w-0">
-                <div className="flex items-center gap-2 text-[#0B1C30] truncate">
-                  <span className="w-2 h-2 rounded-full bg-[#10B981] shrink-0" />
+                <div className="flex items-center gap-2 text-light-on-surface truncate">
+                  <span className="w-2 h-2 rounded-full bg-success shrink-0" />
                   <span className="truncate">
-                    <strong className="text-[#43474F]">
+                    <strong className="text-light-outline">
                       {(() => {
                         const arrivedStop = combinedRoute?.orderedStops.find(
                           (s) => s.stopStatus === 'ARRIVED'
@@ -479,10 +491,10 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
                     })()}
                   </span>
                 </div>
-                <div className="flex items-center gap-2 text-[#0B1C30] truncate">
-                  <span className="w-2 h-2 rounded-full bg-[#BA1A1A] shrink-0" />
+                <div className="flex items-center gap-2 text-light-on-surface truncate">
+                  <span className="w-2 h-2 rounded-full bg-light-error shrink-0" />
                   <span className="truncate">
-                    <strong className="text-[#43474F]">
+                    <strong className="text-light-outline">
                       {isDropOff ? 'Destination:' : 'School:'}
                     </strong>{' '}
                     {endLabel}
@@ -492,8 +504,8 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
                   </span>
                 </div>
               </div>
-              <div className="flex flex-col items-end text-[11.5px] text-[#64748B] shrink-0">
-                <span className="inline-flex items-center gap-1 font-semibold text-[#2563EB]">
+              <div className="flex flex-col items-end text-[11.5px] text-light-outline shrink-0">
+                <span className="inline-flex items-center gap-1 font-semibold text-light-primary">
                   <Navigation className="w-3 h-3" />
                   <span>GPS Signal</span>
                 </span>
@@ -505,17 +517,17 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
             </div>
 
             {stopsExpanded && (
-              <div className="border-t border-[#E2E8F0] bg-white px-4 py-3 flex flex-col gap-3">
+              <div className="border-t border-light-outline-variant bg-light-surface px-4 py-3 flex flex-col gap-3">
                 {isDropOff && (
-                  <div className="flex items-start gap-3 pb-1 border-b border-[#F1F5F9]">
-                    <div className="w-6 h-6 rounded-full bg-[#002550] text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="flex items-start gap-3 pb-1 border-b border-light-outline-variant">
+                    <div className="w-6 h-6 rounded-full bg-[#002550] dark:bg-light-primary text-white flex items-center justify-center shrink-0 mt-0.5">
                       <SchoolIcon className="w-3.5 h-3.5" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-[13px] font-bold text-[#0B1C30] truncate">
+                      <div className="text-[13px] font-bold text-light-on-surface truncate">
                         {school.name}
                       </div>
-                      <div className="text-[11.5px] text-[#64748B] truncate">
+                      <div className="text-[11.5px] text-light-outline truncate">
                         Departure Campus · {school.address}
                       </div>
                     </div>
@@ -538,30 +550,30 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
                       ? stop.students.find((s) => s.id === activeChild.id)
                       : stop.students.find((s) => s.isOwnChild);
                     const badgeClass = isArrived
-                      ? 'bg-[#15803D] text-white'
+                      ? 'bg-success text-white'
                       : isCompleted
-                      ? 'bg-[#ECFDF5] text-[#047857]'
+                      ? 'bg-success-container text-on-success-container'
                       : isApproaching
-                      ? 'bg-[#DBEAFE] text-[#1D4ED8]'
-                      : 'bg-[#F1F5F9] text-[#64748B]';
+                      ? 'bg-light-secondary-container text-light-on-secondary-container'
+                      : 'bg-light-surface-container text-light-outline';
                     return (
                       <div
                         key={stop.stopKey}
                         className={`flex items-start gap-3 rounded-xl p-2 ${
                           isArrived
-                            ? 'bg-[#F0FDF4] border border-[#86EFAC]'
+                            ? 'bg-success-container/60 border border-success/50'
                             : isNext
-                            ? 'bg-[#EFF4FF] border border-[#BFDBFE]'
+                            ? 'bg-light-secondary-container/40 border border-light-primary/35'
                             : ''
                         }`}
                       >
                         <div
                           className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5 ${
                             isCompleted || isArrived
-                              ? 'bg-[#10B981] text-white'
+                              ? 'bg-success text-white'
                               : isOwnStop || isNext || isApproaching
-                              ? 'bg-[#2563EB] text-white'
-                              : 'bg-[#F59E0B] text-white'
+                              ? 'bg-light-primary text-white'
+                              : 'bg-amber-accent text-white'
                           }`}
                         >
                           {isCompleted ? <Check className="w-3.5 h-3.5" /> : stop.order}
@@ -571,10 +583,10 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
                             <span
                               className={`text-[13px] font-bold truncate ${
                                 isCompleted
-                                  ? 'text-[#64748B]'
+                                  ? 'text-light-outline'
                                   : isOwnStop
-                                  ? 'text-[#002550]'
-                                  : 'text-[#0B1C30]'
+                                  ? 'text-light-primary'
+                                  : 'text-light-on-surface'
                               }`}
                             >
                               {stop.label}
@@ -586,7 +598,7 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
                               {stopStatus}
                             </span>
                           </div>
-                          <div className="text-[11.5px] text-[#64748B] tabular-nums mt-0.5">
+                          <div className="text-[11.5px] text-light-outline tabular-nums mt-0.5">
                             {stop.arrivedAt
                               ? `Arrived ${stop.arrivedAt}${stop.completedAt ? ` · Completed ${stop.completedAt}` : ''}`
                               : stop.distanceFromBusMeters !== null &&
@@ -601,7 +613,7 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
                                 }`
                               : ''}
                             {ownEntry && (
-                              <span className="ml-2 font-semibold text-[#002550]">
+                              <span className="ml-2 font-semibold text-light-on-surface">
                                 ·{' '}
                                 {isDropOff
                                   ? ownEntry.droppedOff
@@ -618,7 +630,7 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
                     );
                   })
                 ) : (
-                  <p className="text-[12.5px] text-[#64748B]">
+                  <p className="text-[12.5px] text-light-outline">
                     No numbered intermediate {isDropOff ? 'drop-off' : 'pickup'} stops loaded yet for
                     this route.
                   </p>
@@ -626,18 +638,20 @@ export const ParentLiveTrackingView: React.FC<ParentLiveTrackingViewProps> = ({
 
                 {/* Final School Destination Step (Pickup mode) */}
                 {!isDropOff && (
-                  <div className="flex items-start gap-3 pt-1 border-t border-[#F1F5F9]">
-                    <div className="w-6 h-6 rounded-full bg-[#002550] text-white flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="flex items-start gap-3 pt-1 border-t border-light-outline-variant">
+                    <div className="w-6 h-6 rounded-full bg-[#002550] dark:bg-light-primary text-white flex items-center justify-center shrink-0 mt-0.5">
                       <SchoolIcon className="w-3.5 h-3.5" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-[13px] font-bold text-[#0B1C30] truncate">
+                      <div className="text-[13px] font-bold text-light-on-surface truncate">
                         {school.name}
                       </div>
-                      <div className="text-[11.5px] text-[#64748B] truncate">
+                      <div className="text-[11.5px] text-light-outline truncate">
                         Final Destination · {school.address}
                         {combinedRoute?.destinationArrivedAt
                           ? ` · Arrived ${combinedRoute.destinationArrivedAt}`
+                          : combinedRoute?.estimatedArrivalTime
+                          ? ` · Est. Arrival ${combinedRoute.estimatedArrivalTime}`
                           : ''}
                       </div>
                     </div>
