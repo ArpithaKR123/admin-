@@ -840,8 +840,12 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setCloudSyncError(null);
 
       const existing = firebaseAuth.currentUser;
-      if (existing && existing.emailVerified && !cloudSyncError) {
+      const needsAccountSwitch = Boolean(
+        cloudSyncError && cloudSyncError.toLowerCase().includes('permission')
+      );
+      if (existing && existing.emailVerified && !needsAccountSwitch) {
         setFirebaseUser(existing);
+        cloudRetryCountRef.current = 0;
         cloudReconciledKeyRef.current = null;
         setCloudReconcileNonce((n) => n + 1);
         return { ok: true };

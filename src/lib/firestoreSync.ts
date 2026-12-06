@@ -3,13 +3,19 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDoc,
-  getDocs,
+  getDocFromServer,
+  getDocsFromServer,
   serverTimestamp,
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
-import { firebaseAuth, firestoreDb, handleFirestoreError, OperationType } from './firebase';
+import {
+  firebaseAuth,
+  firestoreDb,
+  handleFirestoreError,
+  isFirestoreUnavailableError,
+  OperationType,
+} from './firebase';
 import type {
   AlertNotification,
   Bus,
@@ -125,7 +131,17 @@ export async function ensureAdminDoc(fbUser: User): Promise<void> {
   const docPath = `admins/${fbUser.uid}`;
   const ref = doc(firestoreDb, 'admins', fbUser.uid);
   try {
-    const snap = await getDoc(ref);
+    let snap;
+    try {
+      snap = await getDocFromServer(ref);
+    } catch (readErr) {
+      if (isFirestoreUnavailableError(readErr)) {
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        snap = await getDocFromServer(ref);
+      } else {
+        throw readErr;
+      }
+    }
     const payload = {
       uid: fbUser.uid.slice(0, 128),
       email: safeNonEmpty(fbUser.email, 'admin@school.edu', 200).toLowerCase(),
@@ -145,6 +161,9 @@ export async function ensureAdminDoc(fbUser: User): Promise<void> {
       });
     }
   } catch (err) {
+    if (isFirestoreUnavailableError(err)) {
+      throw err;
+    }
     // Non-admin verified users cannot write admins/{uid}; let caller inspect permission cleanly
     const msg = err instanceof Error ? err.message.toLowerCase() : '';
     if (!msg.includes('permission')) {
@@ -158,8 +177,9 @@ export async function loadFleetSnapshotFromFirestore(): Promise<FirestoreFleetSn
   const schoolRef = doc(firestoreDb, 'schoolConfig', 'primary');
   let schoolSnap;
   try {
-    schoolSnap = await getDoc(schoolRef);
+    schoolSnap = await getDocFromServer(schoolRef);
   } catch (err) {
+    if (isFirestoreUnavailableError(err)) throw err;
     handleFirestoreError(err, OperationType.GET, 'schoolConfig/primary');
   }
 
@@ -189,7 +209,7 @@ export async function loadFleetSnapshotFromFirestore(): Promise<FirestoreFleetSn
 
   const readCollection = async <T>(name: string): Promise<T[]> => {
     try {
-      const snap = await getDocs(collection(firestoreDb, name));
+      const snap = await getDocsFromServer(collection(firestoreDb, name));
       const rows: T[] = [];
       snap.forEach((docSnap) => {
         knownExistingDocs.add(`${name}/${docSnap.id}`);
@@ -197,6 +217,7 @@ export async function loadFleetSnapshotFromFirestore(): Promise<FirestoreFleetSn
       });
       return rows;
     } catch (err) {
+      if (isFirestoreUnavailableError(err)) throw err;
       handleFirestoreError(err, OperationType.LIST, name);
     }
   };
@@ -253,13 +274,13 @@ export async function loadFleetSnapshotFromFirestore(): Promise<FirestoreFleetSn
 async function ensureRegistryInitialized() {
   if (registryInitialized) return;
   try {
-    const schoolSnap = await getDoc(doc(firestoreDb, 'schoolConfig', 'primary'));
+    const schoolSnap = await getDocFromServer(doc(firestoreDb, 'schoolConfig', 'primary'));
     if (schoolSnap.exists()) {
       knownExistingDocs.add('schoolConfig/primary');
     }
     await Promise.all(
       OPERATIONAL_COLLECTIONS.map(async (colName) => {
-        const snap = await getDocs(collection(firestoreDb, colName));
+        const snap = await getDocsFromServer(collection(firestoreDb, colName));
         snap.forEach((docSnap) => {
           knownExistingDocs.add(`${colName}/${docSnap.id}`);
         });
@@ -267,6 +288,7 @@ async function ensureRegistryInitialized() {
     );
     registryInitialized = true;
   } catch (err) {
+    if (isFirestoreUnavailableError(err)) throw err;
     handleFirestoreError(err, OperationType.LIST, 'fleet_registry_init');
   }
 }
@@ -313,6 +335,7 @@ async function upsertDocIfChanged(
     }
     lastSyncedHashes.set(key, hash);
   } catch (err) {
+    if (isFirestoreUnavailableError(err)) throw err;
     handleFirestoreError(err, OperationType.WRITE, key);
   }
 }
@@ -335,6 +358,7 @@ async function deleteMissingDocs(collectionName: string, activeIds: Set<string>)
       knownExistingDocs.delete(key);
       lastSyncedHashes.delete(key);
     } catch (err) {
+      if (isFirestoreUnavailableError(err)) throw err;
       handleFirestoreError(err, OperationType.DELETE, key);
     }
   }

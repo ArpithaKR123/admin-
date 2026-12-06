@@ -2,6 +2,7 @@ import { getApps, initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import {
   doc,
+  enableNetwork,
   getDocFromServer,
   getFirestore,
   initializeFirestore,
@@ -16,7 +17,7 @@ function createFirestoreInstance(): Firestore {
   try {
     return initializeFirestore(
       app,
-      { experimentalForceLongPolling: true },
+      { experimentalAutoDetectLongPolling: true },
       databaseId
     );
   } catch {
@@ -105,12 +106,14 @@ export function isFirestoreUnavailableError(err: unknown): boolean {
 export async function testFirestoreConnection(): Promise<boolean> {
   const testRef = doc(firestoreDb, 'test', 'connection');
   try {
+    await enableNetwork(firestoreDb).catch(() => {});
     await getDocFromServer(testRef);
     return true;
   } catch (firstErr) {
     if (isFirestoreUnavailableError(firstErr)) {
       await new Promise((resolve) => setTimeout(resolve, 1000));
       try {
+        await enableNetwork(firestoreDb).catch(() => {});
         await getDocFromServer(testRef);
         return true;
       } catch (retryErr) {
